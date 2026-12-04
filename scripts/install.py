@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.0.1'
+VERSION = '1.1.0'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',

@@ -25,3 +25,5 @@ Both Reviewer tiers are read-only leaves with no Agent tool; request additional 
 For MCP registration, tool allowlists and runtime verification see [Codebase Memory MCP](docs/codebase-memory-mcp.md). Do not install or reconfigure the server or grant permissions automatically.
 
 All installed agents receive exact Codebase Memory MCP queries; native-only removes them from all. `--all-mcp-tools` restores the default exact query list while retaining the registered server name; verify the server version and supported tools first. Documentarian is a documentation-write leaf with no shell or delegation, uses parent-verified exact write paths, and cannot change normative policy, code or instructions. See [Documentarian](docs/documentarian.md).
+
+Optional host CBM provisioning is separate: on explicit operator request refer to [CBM installation](docs/cbm-installation.md). The skill must not automatically run `cbm.py apply`, approve a compatibility record, execute native preflight, change global settings, start/stop a daemon or enable services. Return a read-only plan and require the operator to verify native acceptance and apply approved operations.

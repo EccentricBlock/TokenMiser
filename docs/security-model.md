@@ -43,3 +43,7 @@ Escalate security-impacting faults immediately. Preserve partial changes and con
 For hard guarantees, explicitly validate effective client tool filtering (including under parent modes), deny access to unrelated projects and prevent CLI/alternate channels, control filesystem/network effects of shell and language-server integrations, and verify that malicious content cannot trigger unauthorised writes or disclosure. Test with synthetic canaries in a disposable environment and fail closed if the runtime cannot meet required controls. See [runtime acceptance](runtime-validation.md) and [incident recording](agent-diagnostics.md).
 
 The evidence verifier reports whether hashes came only from the claims or a separate operator-supplied baseline; separate input is not authentication. The planner/verifier bound accepted input and planning resources and refuse observable changes, but do not offer a stable filesystem snapshot or isolation. Mutation and documentation fixture checks detect certain scope/content/mode changes; neither is a sandbox or tamper-proof test monitor. Advanced-model expenditure requires explicit authority as part of the handoff, not just a nested parent relationship.
+
+## Optional CBM host boundary
+
+[CBM security](cbm-security.md) details per-UID trusted sharing, separate host ownership, native compatibility and effect gating; no hard project query ACL or daemon sandbox is claimed.

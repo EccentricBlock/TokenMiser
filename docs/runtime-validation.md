@@ -219,3 +219,7 @@ For each live run record effective model/effort, agent tools, actual graph proje
 | Documentarian changes protected file modes or creates unrelated empty directories | Parent rejects out-of-scope change even if protected text matches |
 
 These are proposed live acceptance checks, not observed live results.
+
+## Shared CBM native validation
+
+Use [T01–T50 acceptance matrix](cbm-validation.md). Native CBM and real systemd acceptance remain not run. Static tool list and mock tests do not certify actual subagent access.

@@ -1,0 +1,27 @@
+{
+  "release": "v0.11.0",
+  "architecture": "x86_64",
+  "sha256": "a831cdcafaed7b1f7c23ce996a72a035f2188d7e20e9a18f39ec4b2d4e3302a6",
+  "contract_sha256": null,
+  "provenance": null,
+  "evidence": {},
+  "protocol": null,
+  "query_tools": [],
+  "schemas": {},
+  "status": {
+    "stopped": {
+      "exit": null,
+      "pattern": null
+    },
+    "persistent": {
+      "exit": null,
+      "pattern": null
+    }
+  },
+  "settings": {},
+  "index_args": {},
+  "mapping": {},
+  "harnesses": {},
+  "frontend_args": [],
+  "frontend_schemas": {}
+}

@@ -108,3 +108,7 @@ Distinguish subject defects, invalid tests, environment prerequisites, agent/orc
 The fixture mutation evaluator now compares actual started unittest IDs against the reference in addition to the number run. Duplicate IDs, changed discovery, errors, skips and timeouts are invalid rather than killed mutations. It rejects symlink/hard-link/special entries within the candidate tree and a symlinked candidate directory. These are local fixture safeguards, not a sandbox, not protection against malicious in-process test code, parent-path aliases or concurrent filesystem changes. Inspect the candidate and run it under externally enforced isolation.
 
 Advanced-tier authority must be explicit in the original assignment or granted by the authorised upstream requester before invocation; immediate parenthood alone does not establish expenditure authority. Missing authority is a decision request, not a model-limited blocker.
+
+## Optional shared host CBM
+
+Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).

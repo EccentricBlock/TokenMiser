@@ -96,3 +96,7 @@ Recent upstream Codebase Memory MCP supports document sections and documentation
 
 See [retrieval and coverage design](document-investigation.md), [corpus planner contract](corpus-planner.md) and [live KB evaluation cases](../tests/kb-cases.json).
 
+
+## Optional shared host CBM
+
+Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).

@@ -26,7 +26,7 @@ class CleanReleaseTests(unittest.TestCase):
         self.run_cli('install')
         path = self.root / I.STATE
         original = json.loads(path.read_text())
-        self.assertEqual(('TokenMiser', '1.0.1'), (original['product'], original['version']))
+        self.assertEqual(('TokenMiser', '1.1.0'), (original['product'], original['version']))
         for key, val in [('product', 'Other'), ('version', '0.9.0'), ('version', '2.0.0'), ('schema', 1)]:
             path.write_text(json.dumps(dict(original, **{key: val})))
             before = self.snapshot()

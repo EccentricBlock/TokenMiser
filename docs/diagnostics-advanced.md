@@ -20,3 +20,7 @@ flowchart TD
 Use for complex or model-limited test work, with original requirements, verified baseline, existing tests, exact errors, hypotheses, attempt count and next discriminating check. Missing authority, dependencies or undefined invariants require owner action rather than model escalation. Parent verifies actual tests, mutation evidence and diff. Return complete/partial/blocked, subject behaviour, evidence, remaining gaps and incidents; a valid test discovering a defect does not imply product acceptance. See [runtime validation](runtime-validation.md).
 
 Advanced-tier authority must be explicit in the original assignment or granted by the authorised upstream requester before invocation; immediate parenthood alone does not establish expenditure authority. Missing authority is a decision request, not a model-limited blocker.
+
+## Optional shared host CBM
+
+Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).

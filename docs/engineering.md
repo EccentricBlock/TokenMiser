@@ -99,3 +99,7 @@ Engineer retains responsibility for implementation and basic regression tests. F
 ## Advanced-tier authority
 
 Engineer may invoke Diagnostics-Advanced only as immediate requester and only when its original assignment explicitly authorises the advanced tier's scope and expenditure. Otherwise return the escalation to its parent with prior attempts, test ownership, baseline and next discriminating check. Being the immediate parent is not itself spending authority. The shared handoff includes any approved advanced-tier authority/budget; no hard billing or runtime cap is enforced. Engineer never commissions its own final Reviewer acceptance.
+
+## Optional shared host CBM
+
+Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).

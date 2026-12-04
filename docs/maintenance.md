@@ -65,7 +65,7 @@ Unit tests use temporary fixture harnesses; no Claude client required. `tests/di
 ## Release checklist
 
 - All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
-- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.0.1`). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
+- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.1.0`). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
 - Run full regression discovery and record exit status, test count and command in `docs/test-results.txt`. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
@@ -76,3 +76,11 @@ Record issues with reproducible redacted evidence and explicit expected behaviou
 ### v1.0.1 regression focus
 
 Run `python3 -B -m unittest discover -s tests -p test_v101.py -v` for committed-operation failure recovery, collision scan failure, bounded corpus JSON/plan handling, independent baseline binding, cross-file changes and fixture integrity. For acceptance-critical evidence use the separate baseline mode, and keep the operator-captured map outside worker write scope. When changing oracle code, test positive reference behaviour, known defects and attempts that mutate the fixture or test suite; an invalid run is not a killed mutant. Treat test execution as trusted-only, not a sandbox. Update advanced-tier authority and budget in both handoff rules and worker prompts if changing escalation.
+
+## CBM maintenance
+
+Host subsystem files and tests: `scripts/cbm.py`, `cbm_state.py`, `cbm_protocol.py`, `cbm_preflight.py`, `tests/test_cbm.py`. See [agent entry point](../agent-start-here.md), [compatibility](cbm-compatibility.md) and [validation](cbm-validation.md). No live host mutations for tests. Native compatibility record requires independent evidence; update version in both scripts and bootstrap handshake. Do not introduce migration, automatic upstream updates or broad tool approvals.
+
+### v1.1.0 regression focus
+
+Review `scripts/cbm.py` state-machine paths `configure`, `start`, `reconcile`, `probe`, `launch`, `publish`, `remove`; `cbm_state.py` journal and `cbm_protocol.py` failed session handling. Reproduce intent interruption, conflicting settings, stale binding, reused-client removal and malformed journals in fixtures. Test read-only planning and exact reviewed query configuration. Keep native compatibility gate and actual acceptance evidence distinct. Update compatibility template when fields change; no migration across installed versions.

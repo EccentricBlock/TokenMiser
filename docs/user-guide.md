@@ -6,7 +6,7 @@ TokenMiser adds named specialist agents to your existing harness. It does not re
 
 ## First installation
 
-Extract `tokenmiser-v1.0.1.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
+Extract `tokenmiser-v1.1.0.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
 
 ```bash
 cd ~/Work/projects/harness
@@ -102,3 +102,7 @@ python3 -B "$INSTALLER" uninstall
 ```
 
 This does not remove the installer skill itself, existing permissions or indexes. Restart Claude Code and inspect active definitions. For modified managed state, layout drift, interrupted writes or foreign ownership, follow [troubleshooting](troubleshooting.md); do not delete the manifest or use recursive removal. Empty managed parent directories may remain. No in-place upgrade support.
+
+## Optional host CBM integration
+
+Use the separate [CBM installation guide](cbm-installation.md); normal project installation never changes host configuration. Native acceptance is not yet complete. Preserve existing version and cache, no takeover or automatic upgrade.

@@ -20,3 +20,7 @@ flowchart TD
 Use for custody, cryptography, financial invariants, complex concurrency or cross-system security; supply scope, baseline and verified test evidence, original approved security requirements, prior review/attempts and reason for escalation. Independently assess source, counterevidence and unreviewed scope; do not simply endorse earlier findings. Missing authority or evidence is not model-limited. Return changes-required/incomplete/satisfactory-for-scope with explicit blocking status, evidence and limitations. Parent owns risk acceptance and re-review after change. See [runtime acceptance](runtime-validation.md).
 
 Advanced-tier authority must be explicit in the original assignment or granted by the authorised upstream requester before invocation; immediate parenthood alone does not establish expenditure authority. Missing authority is a decision request, not a model-limited blocker.
+
+## Optional shared host CBM
+
+Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).

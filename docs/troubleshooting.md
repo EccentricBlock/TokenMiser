@@ -32,3 +32,9 @@ The lock excludes cooperating installers, not hostile writers. Files are replace
 - `stale` or changed-source error: stop acceptance, establish a stable checkout and obtain fresh evidence under the authorised baseline.
 - Planning range/record/JSON limit: narrow the corpus or increase bounded page size; preserve partial gaps, then reconcile independently. Never submit a FIFO, symlink or oversized ledger.
 - Advanced-tier authority absent: return a decision request with prior attempts and next check; do not spend Opus tokens by assuming that being a parent grants approval.
+
+## CBM host provisioning
+
+Use [CBM operations and recovery](cbm-operations.md) for passive doctor, pending journal, stale daemon lease, partial native settings, external ownership and safe removal. Never force takeover or delete caches.
+
+For v1.1.0: inspect `doctor` and `projects` for pending settings, lifecycle lease and indexing intents. Use the explicit recovery commands in [CBM operations](cbm-operations.md); an uncertain index must never be retried without checking terminal state. A native profile or registration mismatch requires a reviewed compatibility record, not wildcard permissions.

@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.0.1 is a clean release of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.1.0 is a clean release of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -39,3 +39,14 @@ For each change, map requirement → affected components → tests → evidence.
 ## Completion and new releases
 
 Follow the [release checklist](docs/maintenance.md#release-checklist). Run focused tests, full discovery, static frontmatter validation where available, archive integrity and clean-extraction regression. Record exact commands, environment, results, skipped checks and material assumptions. Do not claim live evaluations unless run. Update `VERSION` in `scripts/install.py`, README title, audit/release record and generated test results for the new release; do not add historical render branches. A version bump with different bytes requires a clean install; retain prior distributable archives outside the new package for uninstall. Include a concise changelog/commit message and a list of outstanding risks. Never create Git commits/pushes or modify the user's installed harness without explicit authority.
+
+## Host CBM subsystem maintenance (v1.1.0)
+
+Read [source specification](docs/specifications/cbm-persistent-daemon-v1.1.md), [architecture](docs/cbm-architecture.md), [compatibility gate](docs/cbm-compatibility.md), [security](docs/cbm-security.md) and [acceptance matrix](docs/cbm-validation.md). Inspect `scripts/cbm.py`, `cbm_state.py`, `cbm_protocol.py`, `cbm_preflight.py` and `tests/test_cbm.py`; map T01–T50 to actual evidence. Never turn mock fixtures into compatibility records. Keep host provisioning opt-in and distinct from `install.py`; preserve disabled behaviour, exact tool allowlist and clean release policy. Do not run native CBM/systemd commands on the operator host during development. Test file journal boundaries, native effects separately, external ownership refusal, environment/identity/routing, malformed protocol and resource budgets. Update both installer version constants, bootstrap client version and docs on release. Run all tests plus real disposable Ubuntu native tests before claiming supported deployment. Native gate is open; no automatic migration, settings/daemon rollback or full client support is certified.
+
+### v1.1.0 control-plane invariants
+
+- Treat a starting lease, pending settings initialisation and index intent as unresolved effects. Do not clear them automatically or claim native rollback. Test interruption before/after native call and readback; no duplicate uncertain indexing.
+- Invalidate stale observations before any active refresh/probe, persist completed results, enforce physical checkout binding and lock cooperating launches through exec. Git status digest is advisory.
+- Bind approved client config path and registration; keep manual/reused entries unowned, refuse removing a launcher still referenced by a known reused client. `agent-config` must remain read-only.
+- Native profiles are optional, exact flags with reviewed full and restricted schemas and demonstrated direct-call denial; no arbitrary new tools or guessed interfaces. Maintain the incomplete compatibility template and T01–T50 matrix.

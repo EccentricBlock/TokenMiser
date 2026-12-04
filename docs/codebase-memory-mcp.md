@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Investigator](investigator.md) · [Reviewer](reviewer.md)
 
-Codebase Memory MCP (CBM) is an optional external server providing structural, text and relationship discovery for indexed repositories. The agent installer configures exact tool names; it does not ship, install, update, launch, index or grant permissions to the server. Install or maintain a trusted pinned version separately using [upstream documentation](https://github.com/DeusData/codebase-memory-mcp). Review upstream installer side effects (hooks, instructions, permissions and background indexing) before running it. Do not assume a shared index is restricted to this harness.
+Codebase Memory MCP (CBM) is an optional external server providing structural, text and relationship discovery for indexed repositories. The agent installer configures exact tool names; it does not ship, install, update, launch, index or grant permissions to the server. Use the new optional host provisioning workflow in [CBM installation](cbm-installation.md), or maintain a trusted pinned version separately using [upstream documentation](https://github.com/DeusData/codebase-memory-mcp). Review upstream installer side effects (hooks, instructions, permissions and background indexing) before running it. Do not assume a shared index is restricted to this harness.
 
 ## Architecture and responsibility
 
@@ -88,3 +88,7 @@ For Documentarian, verify API names, documented architecture and dependencies ag
 Use explicit authorised project and snapshot identifiers wherever supported. In multi-repository harnesses do not assume the server's implicit default project is the current checkout. Verify cross-project edges before traversing; do not disclose unrelated project names or source. Record index generation and relevant dirty state where available. Use actual installed tool schemas for paging: upstream documents separate ranked/raw result limits and snapshot-bound change cursors. A non-advancing cursor or changed generation invalidates the continuation; restart only with a verified snapshot or return partial evidence. `check_index_coverage` with no recorded gap is not proof of completeness. Upstream `trace_path` excludes tests by default; verify the actual mode and inspect tests natively. Graph-derived test impact is advisory, never a replacement for mandatory validation. Upstream's Smart CI test-selection feature is experimental and language/harness dependent.
 
 References: [upstream tool and pagination documentation](https://github.com/DeusData/codebase-memory-mcp#readme), [Claude Code subagent tool controls](https://code.claude.com/docs/en/sub-agents).
+
+## Managed host integration
+
+See [architecture](cbm-architecture.md), [compatibility](cbm-compatibility.md), [project routing](cbm-project-management.md), [harness integration](cbm-harness-integration.md) and [native acceptance](cbm-validation.md). The host control plane is operator-only, not an agent capability. All seven retain their existing direct exact query configuration; use `--native-only` until a real harness enforces reviewed query-only access. Project route is supplied by parent; native scope and source verified. Do not administer the daemon, register/refresh indexes, or change host config from an agent assignment.

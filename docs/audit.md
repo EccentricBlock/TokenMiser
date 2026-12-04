@@ -1,4 +1,56 @@
-# TokenMiser v1.0.1 — release audit
+# TokenMiser v1.1.0 — implementation audit
+
+Baseline: actual v1.0.2 release archive; original [CBM specification v1.1](specifications/cbm-persistent-daemon-v1.1.md) retained unchanged. All existing seven specialist definitions, selection/dependency rules and original installer functionality retained. User approved trusted shared UID and clean/partial CBM installation, conservative multi-harness configuration. No native binary execution or operator-host mutation performed. No automatic updates, migration, new agent roles or widened permissions.
+
+| Finding | Priority | Source and correction |
+|---|---|---|
+| TM-1101 stale route after interrupted refresh | P0 | `cbm.py:reconcile/probe` now invalidate old observed mappings before sessions and persist completed roots. |
+| TM-1102 uncertain duplicate indexing | P0 | `index_intents`, `put_intent`, `reconcile`: durable pre-submission records; no automatic replay, explicit terminal-state confirmation. Stop, unregister and removal block unresolved submissions. |
+| TM-1103 uncertain daemon ownership | P0 | `start`: persist boot-bound starting intent before call; upgrade to confirmed identity only on verified success; refuse uncertain stop. |
+| TM-1104 partial configuration loss | P0 | `configure`: new empty-cache intent binds cache inode and contract; persist pending/completed values and check readback before explicit resume. `settings_check` identifies mismatches; never write unowned nonempty cache. |
+| TM-1105 unbound registration | P0 | `validate_record`, `publish`, `agent_config`: exact registration/path binding and exact query configuration output; no automatic permission approval. |
+| TM-1106 client lifetime | P0 | `publish/remove`: record reused consumers without owning their config; require detach before launcher removal. |
+| TM-1107 launch/revocation race | P0 | `main:launch`: same cooperative account lock, final binary digest, rooted identity checks. Existing sessions and arbitrary same-UID callers not controlled. |
+| TM-1108 path collision | P1 | `validate_domains`, `inspect_plan`, `stage`: disjoint resources and checkout roots, private existing cache/runtime, detect orphaned state/intent files; max 128 roots. |
+| TM-1109 freshness ambiguity | P1 | `git_observation`, `route`: include Git status digest, reject missing evidence as stale, recheck root identity. Does not hash dirty file content. |
+| TM-1110 malformed journal | P1 | `cbm_state.py:recover/transaction`: prevalidate every entry, reject duplicate or journal target and invalid modes; preserve conflicts. |
+| TM-1111 protocol error handling | P1 | `cbm_protocol.py:Session`: close idempotent, fail poisoned sessions, malformed shape rejection, cleanup partial initialisation. |
+| TM-1112 native tool profiles | P1 | Optional verified `scout`/`analysis` args, full/profile schema evidence and probe comparison; no default profile assumed. |
+| TM-1113 accidental state creation | P1 | Refuse non-provisioning operations when state absent; passive status includes pending intent counts. |
+| TM-1114 stop coordination | P1 | `unit_files`: PartOf relationship for health timer/reconcile; live systemd required. |
+
+## Unresolved specification obligations
+
+- **P0 native compatibility:** no installed CBM binary in this container; no verified runtime/tool/daemon semantics. v0.11.0 retained as candidate pin only; official v0.12.1 reference checked, still no documented `ignore_worktrees` key. No release certified. The mandatory policy cannot be silently relaxed. Operator must establish actual release, settings and watch-after-disconnect semantics or use external/native-only fallback.
+- **P0 interoperability/security:** T01–T50 native matrix remains not run. Real Ubuntu systemd boot/lingering, multi-harness and actual per-agent tool denial, cache-only indexing, canaries, daemon identity, resource controls and watcher semantics are release blockers for production support. Trusted account, no hard ACL; no claimed live savings.
+- **P0 transaction/lifecycle limitations:** file journal and durable intents do not make native SQLite operations or daemon effects atomic. Existing cache settings changes require manual coordinated reconciliation. No automatic takeover, async jobs, automatic transient retry or general native restore. Stop/start races with noncooperating native clients remain. Operator must verify terminal state before clearing intents.
+- **P0 client/inventory limitations:** strict JSON only; Codex TOML and JSONC/manual config templates, no effective scope discovery, no automatic orchestrator/worker changes. Exact cwd required; worktree/non-Git scope and hard project isolation unsupported. Native watch removal/refresh and full health aggregation incomplete. Existing sessions are not revoked by inventory change. Lock spans reconciliation, temporarily denying new managed launches.
+- **P1 resource/maintenance:** no automated download, automatic signature verification, measured index/CPU/memory budget, automated backup/restore, crash-atomic workspace installer, telemetry or adaptive routing. Python 3.9 grammar only; runtime testing uses available interpreter. Mermaid rendering not exercised.
+
+See [validation](cbm-validation.md), [compatibility](cbm-compatibility.md), [test results](test-results.txt) and [operations](cbm-operations.md). This is an implementation preview; native P0 gate is open. Full offline test and packaging results are recorded in the actual release test log.
+
+## Previous release audit (historical development context)
+
+### TokenMiser v1.0.2 — CBM implementation audit
+
+This release implements a separately staged CBM control plane against [specification v1.1](specifications/cbm-persistent-daemon-v1.1.md). Authorised assumptions: existing installed but unconfigured binary or fresh/partial state; trusted shared UID; conservative client publication. No live host operations performed. Native v0.11.0 candidate chosen from immutable release notes; executable digests pinned, actual binary absent. **P0 is incomplete**: native execution and actual harness permission/boot/interoperability checks not run; native interface adapter may require changes after evidence.
+
+| Area | Implemented | Remaining gap / deviation |
+|---|---|---|
+| Provision | explicit plan/apply, local archive extraction, digest verification, reuse, same-release state | no auto download, publisher attestation manually verified, partial foreign config requires manual reconciliation |
+| Ownership | private manifest/lock, exact product/version, journal CAS, external no lifecycle | binary retained; native settings and daemon effects not crash-atomic; no automated takeover |
+| Startup | staged units, passive liveness, boot ID lease, explicit configure/start | native status identity contract unverified, manual activation, no real systemd/boot tests |
+| Project management | explicit ordinary Git roots, sequential reconcile, disk guard, unique native ID, route | native schema/watch/status mapping unverified, synchronous only, no async/retry, no linked worktree/non-Git registration, no automatic freshness refresh or watch removal |
+| Client adapters | strict JSON merge/semantic key removal; Codex/manual custom templates; native exec launcher | no automatic TOML/JSONC or scope discovery, no live client/agent tests, exact cwd required, no automatic external agent edits |
+| Security | exact existing query subset, operator compatibility gate, native-only fallback | no server-side ACL, hard agent enforcement or verified native effects; operator evidence is attestation |
+| Health/operations | passive status and separate probe, timer, manual recovery | comprehensive unit/disk/project health aggregation, no-systemd managed removal, backup/restore and native validation outstanding |
+| Resource controls | bounded bootstrap/CLI, sequential disk threshold | no measured daemon resource budget or capacity benchmarks |
+
+The specification calls for full native acceptance and transactional lifecycle; do not report compliance solely from implementation or fixture tests. The original agent installer remains independent. See [T01–T50](cbm-validation.md) and [compatibility](cbm-compatibility.md). No automatic upgrades or migrations.
+
+## Prior release audit (historical development context)
+
+### v1.0.1 audit
 
 [Home](../README.md) · [Maintenance](maintenance.md) · [Security model](security-model.md)
 

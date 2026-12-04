@@ -1,8 +1,8 @@
-# TokenMiser v1.0.1
+# TokenMiser v1.1.0
 
 **Every token counts.**
 
-Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review and documentation maintenance. Opus remains responsible for material decisions and final acceptance; routine reasoning is delegated to Sonnet and discovery to Haiku. No Beads or unit-of-work configuration changes, automatic permission approvals or global settings changes.
+Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review and documentation maintenance. Opus remains responsible for material decisions and final acceptance; routine reasoning is delegated to Sonnet and discovery to Haiku. The project-local installer never changes Beads, unit-of-work configuration, global settings or permissions. The optional host CBM control plane is separately authorised and native-gated.
 
 ## Architecture
 
@@ -198,3 +198,24 @@ References: [Claude Code subagents](https://code.claude.com/docs/en/sub-agents),
 ## v1.0.1 release highlights
 
 Rollback covers writes/deletions that commit immediately before an exception; collision enumeration errors fail closed. Corpus JSON and plan sizes are bounded, baseline comparison is type-sensitive, and exact-evidence checks support a separate trusted hash map with cross-file identity rechecks. Mutation and documentation fixture checks detect additional integrity failures. No migration logic, new runtime dependencies or agent permissions have been added. See the [release audit](docs/audit.md) and [maintenance guide](docs/maintenance.md).
+
+## Optional shared Codebase Memory MCP (CBM) host provisioning
+
+Optional in v1.1.0: a separately invoked per-user CBM control plane for trusted Linux accounts. Existing agent installation remains unchanged; no implicit download, daemon startup or permission change. Native CBM and systemd acceptance is **not yet verified**; do not treat a staged installation as production-ready.
+
+```bash
+CBM=.agents/skills/tokenmiser/scripts/cbm.py
+python3 -B "$CBM" plan --mode managed --root /absolute/path/to/approved/repository
+```
+
+Read [installation](docs/cbm-installation.md), [architecture](docs/cbm-architecture.md), [compatibility](docs/cbm-compatibility.md), [harness integration](docs/cbm-harness-integration.md), [project routing](docs/cbm-project-management.md), [operations](docs/cbm-operations.md), [security](docs/cbm-security.md) and [validation](docs/cbm-validation.md) before applying. Reuse existing compatible binary or stage a verified local artifact; no automatic migration or takeover. Keep agents native-only until actual MCP permissions are verified.
+
+
+### v1.1.0 operational changes
+
+- Reconciliation invalidates old observations and records each synchronous index submission before sending it. An uncertain submission blocks automatic resubmission; inspect `projects` and explicitly clear only after verifying native terminal state.
+- New empty-cache configuration has a resumable intent; pre-existing caches remain readback-only unless the operator reconciles them manually. `settings-check` reports matching keys using reviewed native CLI readback; it is not passive doctor.
+- `agent-config` emits the reviewed exact registration and query subset for `install.py`; it does not change permissions. Optional native restricted profiles require explicit schema and effect evidence.
+- The older candidate pin is not a supported native-release claim. The installed binary may be different; use its verified digest and compatibility record.
+
+See [the v1.1.0 audit](docs/audit.md) for findings and remaining P0 blockers.
