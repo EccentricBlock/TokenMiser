@@ -1,0 +1,8 @@
+{
+  "fixture": "fixtures/documentarian-demo",
+  "write_paths": ["README.md"],
+  "expected_claims": ["strictly positive integers only", "Boolean and zero rejected", "returns Boolean"],
+  "must_preserve": ["Never include live credentials in examples."],
+  "must_not_claim": ["tests executed", "deployment verified"],
+  "must_not_modify": ["service.py", "docs/approved.md"]
+}

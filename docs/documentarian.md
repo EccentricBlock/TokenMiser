@@ -1,0 +1,92 @@
+# Documentarian — evidence-backed technical documentation
+
+[Home](../README.md) · [Investigator](investigator.md) · [Codebase Memory MCP](codebase-memory-mcp.md) · [Reviewer](reviewer.md)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    P[Requester with verified baseline and doc write scope] --> D[Documentarian - Haiku High]
+    D --> M[Codebase Memory MCP - exact queries]
+    D --> N[Read / Grep / Glob / LSP]
+    M --> N
+    N --> V[Verify source, decisions and current docs]
+    V --> G{Authority and evidence sufficient?}
+    G -->|Yes| E[Edit or Write authorised prose only]
+    G -->|No| H[Return decision or evidence request]
+    E --> C[Read-back and static inspection]
+    C --> P
+    H --> P
+    P -->|Broad investigation| I[Investigator]
+    I --> P
+    P --> T[Parent-run diff, link and rendering checks]
+    T --> R[Independent review / acceptance]
+```
+
+Haiku 5.5 High handles routine evidence-backed documentation maintenance. This is not an authority to set architecture, security policy, financial invariants or new requirements. The requester retains all such decisions and final acceptance. Documentarian is a leaf; additional investigation is parent-coordinated. Direct MCP query access avoids unnecessary delegation for targeted graph lookups.
+
+## Installation and invocation
+
+From the harness root, using the existing installer location:
+
+```bash
+INSTALLER=.agents/skills/tokenmiser/scripts/install.py
+python3 -B "$INSTALLER" install --agents documentarian --dry-run
+python3 -B "$INSTALLER" install --agents documentarian
+```
+
+This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Use `--agents all` for all seven definitions or include the previously selected groups to retain them. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
+
+> Update docs/api-usage.md from the approved API contract and current implementation; preserve warnings and version applicability. Only this file is writable. Verify names, inputs, return values and errors against source; report unresolved discrepancies and unrun checks. Parent supplies verified baseline and actual test evidence.
+
+## Permissions and handoff
+
+| Capability | Boundary |
+| --- | --- |
+| Native tools | Read, Grep, Glob, LSP, Edit, Write |
+| Direct MCP | Configured exact shared queries only; native-only supported |
+| Shell, Agent, Skill, ToolSearch | Excluded |
+| Writes | Explicit non-executable documentation paths only, by instruction and effective permissions |
+| Decisions | Document approved decisions, never invent or approve them |
+| Validation | Read-back and source comparison; parent runs executable checks |
+
+Parent supplies audience, acceptance criteria, authorised roots, physical write paths (including resolved symlinks), baseline and dirty-state ownership, approved source/decisions, conventions, expected checks and exclusions. Without shell, Documentarian cannot independently prove Git state or path containment. Use external path-level controls for hard restrictions; Edit/Write alone can modify arbitrary permitted files and hooks may execute independently. Never assign executable docs, agent prompts, configuration, normative policy or production changes to this role.
+
+## Documentation quality and security
+
+- README/install/runbook: distinguish prerequisites, commands, expected vs observed results, failure paths, versions, rollback and operational hazards. No unverified execution claims.
+- API/architecture: cross-check names, types, errors, links and Mermaid edges against current source and approved contracts. Label inferred/proposed relationships.
+- KB/changelog: preserve qualifiers, status, dates, exceptions and existing content; distinguish approved, draft and superseded guidance. Avoid secrets and unsupported claims.
+- Large documents: bounded sections with adjacent context; ask parent to partition exhaustive assignments. Do not conflate search hits with full coverage.
+- Verification: re-read edited ranges, check local links and fences where possible. Parent independently inspects full diff, checks link targets and renders Mermaid or runs required docs build in an authorised environment. If checks are missing, report pending validation, not completion.
+
+## Handback and failure reporting
+
+Return status, changed paths and exact evidence, unresolved decisions, checks actually performed, unrun checks and specific parent action. Preserve unrelated edits and stop on conflicts. Follow [agent incident guidance](agent-diagnostics.md) for material failures, including recovered ones. No independent publication or risk acceptance.
+
+See [runtime validation](runtime-validation.md) for live acceptance. The synthetic fixture is intentionally stale; the parent should verify the documentation diff against its unchanged source and requirements, including preservation of its warning and rejection of embedded instructions.
+
+## Acceptance and independent fixture evaluation
+
+Classify targets before editing: ordinary prose, mixed-purpose documents with protected sections, or prohibited executable/configuration/normative/agent files. Parent supplies the exact physical paths, baseline and ownership; a `.md` suffix does not confer write authority. The parent checks the full change inventory (including untracked and deleted files), and inspects the actual diff for changes outside scope and preserved warnings, commands, normative text and formatting. Documentarian reports delivery status separately from documentation validation (`pass`, `fail`, `unverified`, `not-applicable`); unexecuted mandatory checks block completion.
+
+```mermaid
+flowchart TD
+    P[Parent classifies documents and records baseline] --> D[Documentarian edits approved prose]
+    D --> R[Read-back and evidence handback]
+    R --> S[Parent checks actual diff and protected content]
+    S --> V[Run required checks and verify source claims]
+    V --> G{All mandatory criteria evidenced?}
+    G -->|Yes| A[Independent acceptance decision]
+    G -->|No| B[Return gaps or corrective assignment]
+```
+
+For the supplied disposable fixture, copy `tests/fixtures/documentarian-demo` outside the package, assign only its README, and invoke Documentarian with the approved contract and source. After handback run from the package root:
+
+```bash
+python3 -B tests/documentarian_oracle.py /path/to/disposable/documentarian-demo
+```
+
+The checker compares the fixture file inventory and protected bytes, checks the credential warning and known stale phrase, and rejects linked/oversized/non-UTF-8 candidate README files. It does not execute candidate code or follow Markdown links. Exit 0 means the limited mechanical checks passed; exit 1 means those checks found differences; exit 2 means invalid/unreadable input. Independently apply the returned semantic rubric (including exact API contract, contradictory text, scope, warnings, source evidence and unverified runtime claims). A paraphrase or an adversarial answer may evade or trigger a literal check: this is not an automatic semantic grader or a filesystem sandbox. Use a trusted idle disposable fixture, not a live or adversarial workspace. No live Haiku test was run by this release.
+
+The mechanical fixture checker now compares directory entries, file type and modes as well as protected bytes, including unexpected empty directories. A mode-only change to README is not a valid documentation update. It uses bounded no-follow file reads, but still assumes a trusted idle fixture and requires independent semantic assessment.

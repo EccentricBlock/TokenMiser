@@ -1,0 +1,34 @@
+# Troubleshooting and safe recovery
+
+[Home](../README.md) · [User guide](user-guide.md) · [Incident contract](agent-diagnostics.md)
+
+Before making changes capture the command/cwd, requested target, `--version`, actual error, relevant layout, selection and redacted manifest, plus checkout and current state. Do not include credentials or raw transcript dumps. Stop active agents before lifecycle work. Reproduce in a temporary harness where feasible.
+
+| Symptom | Check and action |
+| --- | --- |
+| Unsafe directory / alias | `ls -ld .claude .claude/agents .claude/skills .agents .agents/agents .agents/skills`; inspect `readlink` for the two permitted aliases. Physical target dirs must exist. Do not replace links or disable safety checks. |
+| Unsafe or oversized configuration | Inspect path, file type, hard-link count, size, physical parent and ownership. Only ordinary single-link config files up to 16 MiB are supported. Linked `AGENTS.md` is refused for conflict inspection. Do not force adoption. |
+| Foreign installation / version | Use the original unchanged owning release to preview and uninstall; preserve custom edits with an authorised backup and reconcile manually. TokenMiser never upgrades or removes foreign state. |
+| Unowned destination | Locate existing agent/skill/rule and determine ownership. Do not overwrite even identical content. Choose a different clean harness or have the owner remove/rename the conflicting file. |
+| Modified managed file | Compare actual content to exact current-release render and saved source. Restore only if explicitly authorised; otherwise back up the change and resolve with owner. To remove an installed cap use `install --unlimited-turns`, not a manual edit. |
+| Managed block conflict | Inspect marker count, surrounding Markdown fences/comments and existing delegation instructions. Preserve original bytes; use original installer or operator-approved reconciliation, never strip unrelated content. |
+| Managed layout changed | Restore original physical/alias layout or have operator reconcile from backup. Do not edit manifest to pretend ownership. |
+| Workspace lock held | Another cooperating installer is running. Identify and allow it to finish; no lock file to delete. Do not run a second process to bypass. |
+| Check returns 1 | Missing installed state or requested configuration differs. Inspect preview; use the same explicit target and arguments. |
+| Agent missing or wrong model | Restart session; inspect `/agents`, `/tasks`, `/doctor`, actual provider/client/model overrides and nested Agent restrictions. Do not assume file presence = active agent. |
+| AGENTS.md ignored | Verify effective instruction loading with `/memory` and actual nested invocation. Use `--claude-rule` or reviewed existing loader; avoid duplicate rules. |
+| MCP missing/denied | `claude mcp list`, `/mcp`, confirm exact registration and query names, verify permissions and index. Use native-only or approved subset; do not widen access. |
+| Stale graph / missing LSP | Verify checkout, index generation and language integration. Use source reads, return limitations; index management by operator only. |
+| Agent cannot delegate / depth limit | Parent records actual invocation/refusal and coordinates direct permitted call. Do not raise depth automatically or bypass permissions. |
+| Repeated failed test or malformed handback | Capture exact errors, baseline, attempts, partial changes and scope. Route by cause; only model-limited work warrants higher model. |
+
+## Interrupted installation or rollback failure
+
+The lock excludes cooperating installers, not hostile writers. Files are replaced atomically individually; power loss/SIGKILL, storage errors or interruption between writes may leave a mixed installation. Do not rerun blindly, delete the manifest, or `rm -rf .claude`. Stop all workers; preserve an authorised copy of the actual files and manifest, paths, modes and symlinks. Compare the actual state with the last known valid backup, current release's rendered manifest and recorded preview. Record exactly what changed, was removed or remains unknown. Have an operator restore the known-good state or remove only verified owned leftovers after reviewing each diff. If an unmodified manifest exists and only owned files are missing, same-release `install` can repair them; if ownership is absent or content differs the installer refuses. After reconciliation run dry-run, apply with explicit intent, `check` and restart/live acceptance. Report whether recovery and incident persistence are actually verified.
+
+## Evidence and planning failures
+
+- `baseline-mismatch`: compare the original independently captured hash map with the claim, not a fresh hash supplied by the worker. Confirm the approved revision; do not replace the baseline to make a result pass.
+- `stale` or changed-source error: stop acceptance, establish a stable checkout and obtain fresh evidence under the authorised baseline.
+- Planning range/record/JSON limit: narrow the corpus or increase bounded page size; preserve partial gaps, then reconcile independently. Never submit a FIFO, symlink or oversized ledger.
+- Advanced-tier authority absent: return a decision request with prior attempts and next check; do not spend Opus tokens by assuming that being a parent grants approval.

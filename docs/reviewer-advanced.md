@@ -1,0 +1,22 @@
+# Reviewer-Advanced — Opus escalation
+
+[Home](../README.md) · [Shared Reviewer methodology](reviewer.md) · [Codebase Memory MCP](codebase-memory-mcp.md)
+
+Opus 5.5 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Same native Read/Grep/Glob/LSP and exact configured MCP query allowlist as Reviewer. Leaf: no Agent, Bash, Edit, Write, tests or recursive escalation. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
+
+```mermaid
+flowchart TD
+    P[Independent requester] -->|Original requirements, actual diff, prior findings| A[Reviewer-Advanced]
+    A --> N[Read / Grep / Glob / LSP]
+    A --> M[Codebase Memory MCP queries]
+    N --> V[Independent high-risk assessment]
+    M --> V
+    V -->|Findings and additional evidence needs| P
+    P --> I[Investigator if necessary]
+    I --> P
+    P --> X[Remediation, expert decision or scoped acceptance]
+```
+
+Use for custody, cryptography, financial invariants, complex concurrency or cross-system security; supply scope, baseline and verified test evidence, original approved security requirements, prior review/attempts and reason for escalation. Independently assess source, counterevidence and unreviewed scope; do not simply endorse earlier findings. Missing authority or evidence is not model-limited. Return changes-required/incomplete/satisfactory-for-scope with explicit blocking status, evidence and limitations. Parent owns risk acceptance and re-review after change. See [runtime acceptance](runtime-validation.md).
+
+Advanced-tier authority must be explicit in the original assignment or granted by the authorised upstream requester before invocation; immediate parenthood alone does not establish expenditure authority. Missing authority is a decision request, not a model-limited blocker.

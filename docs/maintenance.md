@@ -1,0 +1,78 @@
+# Maintenance and release engineering
+
+[Agent entry point](../agent-start-here.md) · [Home](../README.md) · [Audit](audit.md)
+
+## Source map
+
+| Location | Responsibility |
+| --- | --- |
+| `scripts/install.py` | Current-release product/version, dependency closure, rendering, layout checks, manifest validation, plan/apply/rollback, CLI |
+| `templates/investigator.md` | Read-only source/KB investigation, exact evidence and coverage |
+| `templates/engineer.md` | Secure scoped implementation, handoff, tests and acceptance |
+| `templates/diagnostics.md` | Shared Sonnet/Opus independent test engineering and escalation contract |
+| `templates/reviewer.md` | Shared Sonnet/Opus read-only review contract |
+| `templates/documentarian.md` | Evidence-backed documentation, protected sections and delivery vs validation |
+| `templates/delegation.md` | Selection-filtered role routing, handoff and incident policy |
+| `templates/runtime-skill.md` | Both explicit investigation commands |
+| `templates/corpus.py`, `templates/verify_evidence.py` | Optional installed parent utilities (no extra agent tools) |
+| `tests/test_*.py` | Offline active-release regression tests; fixtures and independent oracles |
+| `docs/` | User guide, individual architectures, security, evaluation, troubleshooting and live acceptance |
+
+No historical template registry or installed-release fixtures. `VERSION` in the installer is the runtime release authority. The current `render()` determines exact bytes; changing templates changes owned hashes. Do not mutate distributed releases in place. Development and release maintenance are supported; in-place upgrades of installations are deliberately unsupported.
+
+## Installer lifecycle architecture
+
+```mermaid
+flowchart TD
+    A[Parse explicit action and options] --> B[Validate target and acquire advisory directory lock]
+    B --> C[Resolve supported physical layout]
+    C --> D[Read exact current-product/version manifest]
+    D --> E[Resolve groups and settings, render desired bytes]
+    E --> F[Validate ownership, block, collisions and current bytes]
+    F --> G[Compute ordered file changes]
+    G --> H{Action}
+    H -->|Check or preview| I[Report and exit without writing]
+    H -->|Install or uninstall| J[Recheck layout and baseline]
+    J --> K[Replace or remove each owned file]
+    K --> L[Commit manifest last]
+    K -->|Error| R[Reverse attempted changes where still safe]
+    L --> Z[Verify all planned bytes and layout]
+    Z -->|Match| M[Release lock and report]
+    Z -->|Mismatch| R
+    R --> M
+```
+
+`permissions` is read-only and returns a fragment after validating the target, owned configuration and requested subset. `resolve_roles()` returns canonical dependency-closed order. `render()` is deterministic given the release templates, validated configuration and resolved roles; no shell or network calls. `state()` accepts only this product and exact release, verifies shape, layout and hashes against render; shared block metadata is subsequently validated against exact expected text. `plan()` is read-only; ownership is neither inferred from file name nor adopted from an identical unmanaged file. File reads use bounded regular-file reads with metadata checks. Only exact `.claude/agents` and `.claude/skills` aliases accepted. `apply()` checks baselines and modes, uses temporary files in destination directories, fsyncs file contents, replaces atomically and verifies the entire planned state after application, and records each write/remove intent before calling the filesystem operation. On expected errors or interrupts it walks attempts in reverse: already-original bytes are left alone, exact intended bytes are restored, conflicting bytes are preserved and reported. Restored bytes are rechecked. This covers a write/delete that committed immediately before an exception, not an abrupt process crash. Directory enumeration errors in collision discovery now fail closed. It does not promise a transaction across files, crash recovery, directory fsync, ACL/xattr preservation, or safety under malicious filesystem races. Root directory `flock` is advisory, nonblocking and Linux-local; other editors and external installers may not cooperate. Keep workspace idle. Do not change these guarantees without updating security model and tests.
+
+## Development
+
+1. Read `agent-start-here.md` and establish authorised checkout and scope. Use a temporary directory for tests, no live configuration changes. Run baseline tests from the extracted package root: `python3 -B -m unittest discover -s tests -v`. Use `-B` to avoid bytecode caches.
+2. For prompt/frontmatter changes inspect native tools, model IDs, permissions, delegation rule and relevant worker counterpart. Avoid adding tools as a workaround for missing permissions. Keep agent prompts proportional; docs are not preloaded. Verify official current schema and effective client behaviour. Use explicit registration names and supported exact queries; no MCP wildcard. All advanced role templates are shared to avoid drift.
+3. For new agent roles update `ROLES`, `DEPENDENCIES`, `ROLE_FILES`, `FILES`, `render()`, and selection-aware rule prefixes; define exact model/effort/tool set, role boundary and parent escalation. Add every nonempty selection combination to dependency tests, collision/rollback/uninstall tests, named role docs with Mermaid architecture, user CLI and README matrix, synthetic evaluation and live acceptance. Ensure no unconditional instruction points to an uninstalled role; unavailable independent checks must be reported.
+4. For installer fixes cover dry-run, normal, repeat, selective and native-only configurations, exact shared aliases, foreign/invalid state, unowned/changed files, links, concurrent changes, partial failure/rollback, `check`, uninstall and shared document preservation. For retrieval changes verify boundary lines, huge lines, encoding, stale hashes, missing files, partial/truncated coverage, contradictory authority and prompt injection. For test oracles test reference plus defective variants and invalid execution; no real assets or live targets.
+5. Use authoritative requirement and exact source evidence. Verify source with the optional evidence helper, separate semantic review and trace-derived coverage. Never weaken a test to make a build pass. If a contract legitimately changes, update tests to assert the new behaviour and retain unchanged invariants. Include an independently reviewed diff and actual test evidence. Update documentation and known limitations alongside code. Do not add backward migration branches for future releases.
+
+## Test procedure
+
+```bash
+python3 -B -m unittest discover -s tests -v
+python3 -B -m unittest discover -s tests -p 'test_clean_release.py' -v
+python3 -B scripts/install.py --help
+```
+
+Unit tests use temporary fixture harnesses; no Claude client required. `tests/diagnostics_oracle.py` executes candidate Python tests in disposable copied fixtures against reference and mutants; `tests/engineer_oracle.py` imports candidate Python. They are **not sandboxes**. Only run inspected tests and code in isolated environments. `tests/documentarian_oracle.py` compares fixed fixture bytes/known wording; it cannot establish general semantic correctness. Run live cases separately using [runtime acceptance](runtime-validation.md), and track quality/cost as in [evaluation](evaluation.md). For YAML parsing use an available trusted parser in development (e.g. PyYAML, optional, not a runtime dependency) on *rendered* definitions in all default/native/subset layouts; verify exact tool list and no unresolved placeholders. A syntactic parse is not Claude runtime validation. Check relative Markdown links and Mermaid diagrams; use trusted renderer in an isolated environment if available; never claim rendering if not executed.
+
+## Release checklist
+
+- All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
+- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.0.1`). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
+- Run full regression discovery and record exit status, test count and command in `docs/test-results.txt`. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
+- Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
+
+## Operational support and future work
+
+Record issues with reproducible redacted evidence and explicit expected behaviour. Review [troubleshooting](troubleshooting.md), [incident guidance](agent-diagnostics.md), [evaluation](evaluation.md). Prioritise actual runtime evidence, permission enforcement, crash recovery and quality/cost measurement over adding speculative prompts. Any future telemetry must minimise sensitive data and require an approved destination; do not silently collect transcripts or mutate Beads. Updates to this source package do not imply automatic updates of installed harnesses.
+
+### v1.0.1 regression focus
+
+Run `python3 -B -m unittest discover -s tests -p test_v101.py -v` for committed-operation failure recovery, collision scan failure, bounded corpus JSON/plan handling, independent baseline binding, cross-file changes and fixture integrity. For acceptance-critical evidence use the separate baseline mode, and keep the operator-captured map outside worker write scope. When changing oracle code, test positive reference behaviour, known defects and attempts that mutate the fixture or test suite; an invalid run is not a killed mutant. Treat test execution as trusted-only, not a sandbox. Update advanced-tier authority and budget in both handoff rules and worker prompts if changing escalation.

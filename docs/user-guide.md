@@ -1,0 +1,104 @@
+# User guide — TokenMiser
+
+[Home](../README.md) · [Maintenance](maintenance.md) · [Troubleshooting](troubleshooting.md)
+
+TokenMiser adds named specialist agents to your existing harness. It does not replace your primary agent, orchestrator, unit-of-work agents, Beads, model configuration, or runtime. It is intended for a Linux Claude Code host; Windows clients connected through Remote SSH can use the Linux host installer. Native Windows is not supported by the POSIX filesystem operations and lock. Python 3.9+ is required, no third-party Python runtime packages. A sufficiently recent Claude Code client/provider must expose the named models and configured tools. The installer neither calls Claude nor verifies its availability; use [live acceptance](runtime-validation.md).
+
+## First installation
+
+Extract `tokenmiser-v1.0.1.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
+
+```bash
+cd ~/Work/projects/harness
+INSTALLER=.agents/skills/tokenmiser/scripts/install.py
+python3 -B "$INSTALLER" --version
+python3 -B "$INSTALLER" install --agents all --update-agents-md --dry-run
+python3 -B "$INSTALLER" install --agents all --update-agents-md
+python3 -B "$INSTALLER" check
+```
+
+`--update-agents-md` is opt-in: it appends a marked block to a physical root `AGENTS.md` (creates it if absent). Claude Code does not automatically load every provider's `AGENTS.md`; check `/memory` and real nested agent behaviour. If your harness does not load it, prefer `--claude-rule` (default on a fresh installation). Do not duplicate the managed instructions in both locations; no automatic import or `CLAUDE.md` edits. Restart the session. `/agents` and `/tasks` show configured/active agents; `/mcp` checks server registration. The `/tokenmiser install ...` skill is explicit user invocation and should preview then apply only on authorisation. A folder outside skill discovery must be invoked by script, not slash command.
+
+## Agent selection and installation dependencies
+
+| Group | Definition(s) | Automatically added groups |
+| --- | --- | --- |
+| investigator | Investigator | None |
+| engineer | Engineer | Investigator, Diagnostics |
+| diagnostics | Diagnostics, Diagnostics-Advanced | Investigator |
+| reviewer | Reviewer, Reviewer-Advanced | Investigator |
+| documentarian | Documentarian | Investigator |
+
+`--agents all` or no selection on a fresh harness installs seven definitions. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer, Diagnostics tiers and Documentarian. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime.
+
+## CLI reference
+
+All operations accept `--target PATH` (an existing authorised directory; default current directory). Filesystem root, home itself and a symlink target are refused. The supported linked layout requires physical `.claude` and `.agents` parents, with exact relative or absolute aliases for agents and skills. No arbitrary/chained/broken links or links to managed files. A physical root `AGENTS.md` is required if present for conflict inspection; linked/shared instruction documents must be resolved separately by the operator. The installer does not discover global or plugin definitions; inspect actual loaded names with `/agents`.
+
+| Operation or option | Meaning |
+| --- | --- |
+| `install` | Create or reconcile same-version owned state; omitted action defaults to install |
+| `install --dry-run` | Print exact file actions and resolved selection without writing |
+| `check` | Static integrity/desired-state comparison; optional install configuration flags select expected state |
+| `uninstall --dry-run` / `uninstall` | Preview/remove unchanged owned files and marked block; leave unrelated files/settings and empty directories |
+| `permissions` | Print a JSON permission fragment; does not grant it |
+| `--agents NAME ...` | Install/check desired capability groups or `all` alone |
+| `--update-agents-md` / `--claude-rule` | Mutually exclusive delegation locations; omission retains installed location |
+| `--mcp-server NAME` | Exact existing simple MCP registration name |
+| `--mcp-tools NAME ...` | Explicit subset of fixed query tools, no repeats |
+| `--native-only` | Remove MCP query names from all agent definitions |
+| `--all-mcp-tools` | Restore default 13 names; verify server support first |
+| `--max-turns N` / `--unlimited-turns` | Set Investigator cap (1–100) or omit it; fresh default no cap |
+| `--version` / `--help` | Display release and CLI reference |
+
+MCP subset/native/all options are mutually exclusive. `permissions` accepts server/query overrides, not selection/turn/rule/dry-run flags. `uninstall` accepts target and dry-run only. `check` is already read-only. Exit 0 means successful operation/static exact match; check exit 1 means pending/missing state; exit 2 means invalid input/conflict/error; interrupt exit 130. A dry-run is not a guarantee that later application will succeed if files change. Never use a modified manifest to force a change.
+
+## Managed layout
+
+```text
+harness/
+├── AGENTS.md                         # optional managed block; existing content retained
+├── .agents/agents/                   # if using the exact supported alias
+├── .agents/skills/tokenmiser/         # installer source, placed by operator
+└── .claude/
+    ├── agents/                       # physical or supported alias; seven names on full install
+    ├── skills/                       # physical or supported alias
+    │   ├── investigate/SKILL.md
+    │   └── investigate-codebase/SKILL.md
+    ├── rules/tokenmiser-delegation.md # only if not using AGENTS.md
+    ├── tokenmiser/
+    │   ├── corpus.py
+    │   └── verify_evidence.py
+    └── tokenmiser-install.json
+```
+
+Installer source and existing unit-of-work agents are not managed outputs. No global configuration, `.mcp.json`, settings, hook changes, project index creation, dependencies, or Beads state changes. The manifest binds layout, role closure, selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. For another version, uninstall using its exact release first, then clean-install the new one with reviewed desired configuration. There is no in-place migration. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
+
+## MCP and LSP
+
+Inspect `claude mcp list` and `/mcp`; ensure server is trusted, indexes are correct and server-side authorisation covers only intended projects. See [MCP guide](codebase-memory-mcp.md). All agents have direct exact query names if enabled; targeted queries are useful without delegating broad investigation. Start native-only if unsure. `permissions` prints a fragment for explicit review; merge only authorised entries with existing settings, do not replace deny/ask policies. Approvals are session-wide and not revoked by uninstall. LSP is optional and language-specific, requires a configured active server and correct checkout. Fallback to native source search; no auto-installation.
+
+## Routine usage examples
+
+Use the existing main agent with an explicit named delegation and objective. The following prompts are templates, not commands executed by this documentation:
+
+- Investigator: `/investigate Trace all authorisation call paths in repos/demo, targeted coverage, include exact code ranges, counterevidence and trust boundaries.` For exhaustive KB reviews supply exact authorised roots, suffixes, exclusions and stable inventory; see [large-file investigation](investigator.md) and [corpus planner](corpus-planner.md).
+- Engineer: `Use Engineer to implement the approved validation change in the specified checkout. Write only the assigned paths. Preserve the security invariant and run the approved tests.` Provide original requirements, exclusive ownership and baseline; Engineer delegates independent testing for substantive changes.
+- Diagnostics: `Use Diagnostics to independently test the approved tenant isolation and conservation requirements. Only modify tests/..., run the listed local test commands; report product defects separately.` If unresolved, requester decides whether Diagnostics-Advanced is warranted.
+- Reviewer: `Use Reviewer against the original requirement IDs, verified complete diff including untracked files, current source and actual test results; report blocking findings and limitations.` No shell or direct child delegation. Parent supplies further evidence. Use Reviewer-Advanced only for authorised high-risk/model-limited work.
+- Documentarian: `Use Documentarian to update docs/usage.md from approved changes; keep normative requirements and executable sections unchanged, provide source references and unrun checks.` No shell or direct delegation. Parent validates links, executable examples and rendering.
+
+## Handoff, review and incident handling
+
+A good handoff is self-contained, proportionate and scoped: objective, measurable acceptance criteria, authorised roots/baseline, explicit read/write/command scope, existing changes/ownership, relevant source/LSP evidence, dependencies, business/security rules and invariants, expected outputs and validation. Never assume inherited conversation. Unknown facts are unknown, not guesses. Parent retains independent acceptance and verifies actual diffs/tests; a successful sub-agent result is not approval. Keep assignments independent and avoid overlapping edits. For broad or exhaustive investigations partition into bounded file/line ranges, reconcile findings and verify actual tool trace coverage, not just the model's ledger. For failures, distinguish product/test faults from runtime, delegation, permission, environment, or requirement faults. Record minimal redacted reproduction and raise material recovered or unresolved incidents per [incident guidance](agent-diagnostics.md). Parent authorises persistence; no automatic issue tracking or telemetry.
+
+## Uninstall and recovery
+
+From the same harness with the same release source:
+
+```bash
+python3 -B "$INSTALLER" uninstall --dry-run
+python3 -B "$INSTALLER" uninstall
+```
+
+This does not remove the installer skill itself, existing permissions or indexes. Restart Claude Code and inspect active definitions. For modified managed state, layout drift, interrupted writes or foreign ownership, follow [troubleshooting](troubleshooting.md); do not delete the manifest or use recursive removal. Empty managed parent directories may remain. No in-place upgrade support.

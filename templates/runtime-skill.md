@@ -1,0 +1,13 @@
+---
+name: @SKILL_NAME@
+description: Explicitly request project-local read-only investigation of code, configuration, Markdown knowledge bases, documents and other local text with verified evidence.
+argument-hint: "[objective, authorised roots, targeted/exhaustive coverage]"
+disable-model-invocation: true
+context: fork
+agent: Investigator
+effort: high
+background: false
+---
+Investigate this objective: $ARGUMENTS
+
+If no objective is supplied, return blocked and ask for an objective. Use only authorised roots; default to targeted coverage within the narrowest identifiable harness root if safe. Exhaustive work requires explicit corpus scope; return blocked if missing. Follow the Investigator evidence contract: exact contiguous fenced excerpts, root-relative path and inclusive line ranges, coverage and limitations. For oversized work return partial evidence and specific remaining units for the parent/user. Never modify files or indexes, execute shell commands or delegate further.

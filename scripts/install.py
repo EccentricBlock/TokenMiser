@@ -1,0 +1,639 @@
+#!/usr/bin/env python3
+"""TokenMiser project-local agent suite installer. No external dependencies or settings edits."""
+import argparse
+import hashlib
+import fcntl
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+
+BASE = Path(__file__).resolve().parent.parent
+VERSION = '1.0.1'
+PRODUCT = 'TokenMiser'
+MODEL = 'claude-haiku-5-5'
+MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
+       'search_code', 'trace_path', 'get_code_snippet', 'get_file_outline',
+       'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'compare_graphs')
+FILES = {'.claude/agents/investigator.md': 'investigator.md',
+         '.claude/rules/tokenmiser-delegation.md': 'delegation.md',
+         '.claude/skills/investigate-codebase/SKILL.md': 'runtime-skill.md',
+         '.claude/skills/investigate/SKILL.md': 'runtime-skill.md',
+         '.claude/tokenmiser/corpus.py': 'corpus.py',
+         '.claude/tokenmiser/verify_evidence.py': 'verify_evidence.py'}
+INVESTIGATION_FILES = frozenset(FILES)
+ENGINEER = '.claude/agents/engineer.md'
+FILES[ENGINEER] = 'engineer.md'
+DIAGNOSTICS = '.claude/agents/diagnostics.md'
+DIAGNOSTICS_ADVANCED = '.claude/agents/diagnostics-advanced.md'
+FILES[DIAGNOSTICS] = FILES[DIAGNOSTICS_ADVANCED] = 'diagnostics.md'
+REVIEWER = '.claude/agents/reviewer.md'
+REVIEWER_ADVANCED = '.claude/agents/reviewer-advanced.md'
+FILES[REVIEWER] = FILES[REVIEWER_ADVANCED] = 'reviewer.md'
+DOCUMENTARIAN = '.claude/agents/documentarian.md'
+FILES[DOCUMENTARIAN] = 'documentarian.md'
+ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian')
+DEPENDENCIES = {'investigator': (), 'diagnostics': ('investigator',),
+                'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',)}
+ROLE_FILES = {'investigator': INVESTIGATION_FILES - {'.claude/rules/tokenmiser-delegation.md'},
+              'engineer': {ENGINEER}, 'diagnostics': {DIAGNOSTICS, DIAGNOSTICS_ADVANCED},
+              'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}}
+RULE = '.claude/rules/tokenmiser-delegation.md'
+AGENTS_MD = 'AGENTS.md'
+BEGIN = b'<!-- tokenmiser:begin -->'
+END = b'<!-- tokenmiser:end -->'
+STATE = '.claude/tokenmiser-install.json'
+# Only these two provider-neutral directory aliases are supported. All other
+# path components, including the alias targets, must be physical directories.
+ALIASES = {'.claude/agents': '.agents/agents', '.claude/skills': '.agents/skills'}
+
+
+def resolve_path(root, relative, directory=False):
+    """Resolve supported aliases without following arbitrary symbolic links."""
+    path = root
+    parts = Path(relative).parts
+    if not parts or Path(relative).is_absolute() or '..' in parts:
+        raise ValueError('Unsafe relative path')
+    for i, part in enumerate(parts):
+        path = path / part
+        is_dir = directory or i < len(parts) - 1
+        try:
+            st = path.lstat()
+        except FileNotFoundError:
+            continue
+        if is_dir:
+            if stat.S_ISLNK(st.st_mode):
+                target = ALIASES.get('/'.join(parts[:i + 1]))
+                if target is None:
+                    raise ValueError(f'Unsafe directory: {path}')
+                expected = root / target
+                # Reject traversal, chains, external targets and broken aliases.
+                # Accept the exact conventional relative link or absolute path.
+                if os.readlink(path) not in (os.path.relpath(expected, path.parent), str(expected)):
+                    raise ValueError(f'Unsupported directory alias: {path}; expected {expected}')
+                for component in (expected.parent, expected):
+                    try:
+                        target_stat = component.lstat()
+                    except FileNotFoundError as exc:
+                        raise ValueError(f'Broken directory alias: {path}') from exc
+                    if not stat.S_ISDIR(target_stat.st_mode):
+                        raise ValueError(f'Unsafe alias target: {component}')
+                path = expected
+            elif not stat.S_ISDIR(st.st_mode):
+                raise ValueError(f'Unsafe directory: {path}')
+        elif not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            raise ValueError(f'Unsafe file: {path}')
+    return path
+
+
+def safe(root, relative):
+    return resolve_path(root, relative)
+
+
+def layout(root):
+    return {p: resolve_path(root, p, directory=True).relative_to(root).as_posix()
+            for p in ALIASES}
+
+
+def read(root, rel):
+    path = safe(root, rel)
+    try:
+        before = path.lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > 16 * 1024 * 1024:
+        raise ValueError(f'Unsafe or oversized configuration file: {path}')
+    def identity(st):
+        return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_nlink)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        if identity(os.fstat(stream.fileno())) != identity(before):
+            raise ValueError(f'Configuration changed before reading: {rel}')
+        data = stream.read(16 * 1024 * 1024 + 1)
+        if len(data) > 16 * 1024 * 1024 or identity(os.fstat(stream.fileno())) != identity(before) or identity(path.lstat()) != identity(before):
+            raise ValueError(f'Configuration changed during reading: {rel}')
+    return data
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def reject_constant(value):
+    raise ValueError('Invalid non-finite JSON constant')
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f'Duplicate JSON key: {key}')
+        result[key] = value
+    return result
+
+
+def resolve_roles(requested=None):
+    if requested is None or requested == ['all']:
+        return list(ROLES)
+    if (not isinstance(requested, list) or not requested
+            or any(not isinstance(x, str) or x not in ROLES for x in requested)
+            or len(set(requested)) != len(requested)):
+        raise ValueError('Select unique agent groups or all alone')
+    selected = set(requested)
+    pending = list(requested)
+    while pending:
+        for dependency in DEPENDENCIES[pending.pop()]:
+            if dependency not in selected:
+                selected.add(dependency)
+                pending.append(dependency)
+    return [role for role in ROLES if role in selected]
+
+
+def selected_files(roles, agents_md=False):
+    paths = set().union(*(ROLE_FILES[r] for r in resolve_roles(roles)))
+    if not agents_md:
+        paths.add(RULE)
+    return paths
+
+
+def owned_roles(owned):
+    return owned['roles'] if owned else None
+
+
+def delegation_text(roles=None):
+    prefixes = {'- Investigation.': 'investigator', '- Engineering.': 'engineer',
+                '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian'}
+    selected = resolve_roles(roles)
+    lines = (BASE / 'templates' / 'delegation.md').read_text(encoding='utf-8').splitlines(keepends=True)
+    return ''.join(line for line in lines if not any(line.startswith(prefix) and role not in selected
+                                                    for prefix, role in prefixes.items()))
+
+
+def state(root):
+    if any(read(root, path) is not None for path in ('.claude/investigator-install.json', '.claude/rules/investigator-delegation.md')):
+        raise ValueError('Foreign installation present; uninstall it with its own installer first')
+    raw = read(root, STATE)
+    if raw is None:
+        return None, None
+    obj = json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
+    if (not isinstance(obj, dict) or type(obj.get('schema')) is not int
+            or obj.get('product') != PRODUCT or obj.get('version') != VERSION
+            or obj['schema'] not in (2, 3)):
+        raise ValueError('Unsupported TokenMiser manifest; use its original installer to uninstall before a clean installation')
+    schema = obj['schema']
+    fields = {'product', 'schema', 'version', 'config', 'files', 'layout', 'roles'}
+    if schema == 3:
+        fields.add('agents_md')
+    if set(obj) != fields or not isinstance(obj['files'], dict):
+        raise ValueError('Invalid ownership manifest')
+    roles = obj['roles']
+    if not isinstance(roles, list) or roles != resolve_roles(roles):
+        raise ValueError('Invalid or non-closed manifest agent selection')
+    if obj['layout'] != layout(root):
+        raise ValueError('Managed directory layout changed; restore original layout before proceeding')
+    config = obj['config']
+    if not isinstance(config, dict) or set(config) != {'server', 'turns', 'tools'}:
+        raise ValueError('Invalid manifest config')
+    validate(config)
+    if schema == 3:
+        validate_block_metadata(obj['agents_md'])
+    expected = {p: digest(v) for p, v in render(config, schema == 3, roles).items()}
+    if obj['files'] != expected:
+        raise ValueError('Manifest does not match current release configuration')
+    return raw, obj
+
+
+def validate(config):
+    server, turns, tools = config['server'], config['turns'], config['tools']
+    if not isinstance(server, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,99}', server) or '__' in server:
+        raise ValueError('Invalid MCP registration name (simple exact names only)')
+    if turns is not None and (type(turns) is not int or not 1 <= turns <= 100):
+        raise ValueError('Turns must be between 1 and 100 or omitted')
+    if (not isinstance(tools, list) or any(not isinstance(t, str) or t not in MCP for t in tools)
+            or len(set(tools)) != len(tools)):
+        raise ValueError('MCP tools must be unique members of the fixed read-query allowlist')
+
+
+def names(config):
+    return [f'mcp__{config["server"]}__{t}' for t in config['tools']]
+
+
+def render(config, agents_md=False, roles=None):
+    validate(config)
+    result = {}
+    for rel, template in FILES.items():
+        if rel not in selected_files(roles, agents_md):
+            continue
+        content = (BASE / 'templates' / template).read_text(encoding='utf-8')
+        if template == 'delegation.md':
+            content = delegation_text(roles)
+        if template == 'investigator.md':
+            content = (content.replace('@MODEL@', MODEL).replace('maxTurns: @TURNS@\n', '' if config['turns'] is None else f"maxTurns: {config['turns']}\n")
+                       .replace('@TOOLS@', ', '.join(['Read', 'Grep', 'Glob'] + names(config))))
+        if template == 'diagnostics.md':
+            advanced = rel == DIAGNOSTICS_ADVANCED
+            content = (content.replace('@DIAGNOSTICS_NAME@', 'Diagnostics-Advanced' if advanced else 'Diagnostics')
+                       .replace('@DIAGNOSTICS_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
+                       .replace('@DIAGNOSTICS_DESCRIPTION@', 'Parent-authorised escalation for complex or unresolved diagnostics and independent security test engineering; never auto-select for routine work.' if advanced else 'Use for independent requirements-driven test engineering, security and invariant testing, build/test/log diagnostics and test-quality review; return unresolved work to requester for escalation.')
+                       .replace('@DIAGNOSTICS_TIER@', 'Opus escalation tier: consume the prior attempt evidence; do not repeat discovery or escalate to another agent.' if advanced else 'Sonnet default tier: request parent-managed Opus escalation for model-limited blockers.'))
+        if template == 'reviewer.md':
+            advanced = rel == REVIEWER_ADVANCED
+            content = (content.replace('@REVIEWER_NAME@', 'Reviewer-Advanced' if advanced else 'Reviewer')
+                       .replace('@REVIEWER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
+                       .replace('@REVIEWER_DESCRIPTION@', 'Parent-authorised advanced review of complex or high-risk changes; never auto-select for routine work.' if advanced else 'Independent read-only code, security, architecture, specification and test review; use after substantive changes or for scoped audits.')
+                       .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: request parent-managed Reviewer-Advanced for model-limited or high-risk review.')
+                       .replace('@REVIEWER_TOOLS@', ', '.join(['Read', 'Grep', 'Glob', 'LSP'] + names(config))))
+        if template in ('engineer.md', 'diagnostics.md', 'documentarian.md'):
+            native = ['Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write']
+            if template != 'documentarian.md':
+                native += ['Bash', 'Agent']
+            content = content.replace('@WORKER_TOOLS@', ', '.join(native + names(config)))
+        if template == 'runtime-skill.md':
+            content = content.replace('@SKILL_NAME@', Path(rel).parent.name)
+        result[rel] = content.encode('utf-8')
+    return result
+
+
+def manifest(root, config, desired, block=None, roles=None):
+    obj = {'product': PRODUCT, 'schema': 3 if block is not None else 2, 'version': VERSION,
+           'config': config, 'layout': layout(root), 'roles': resolve_roles(roles),
+           'files': {p: digest(v) for p, v in desired.items()}}
+    if block is not None:
+        obj['agents_md'] = block
+    return (json.dumps(obj, indent=2, sort_keys=True) + '\n').encode()
+
+
+def validate_block_metadata(meta):
+    if (not isinstance(meta, dict) or set(meta) != {'created', 'newline', 'separator'}
+            or type(meta['created']) is not bool or meta['newline'] not in ('LF', 'CRLF')
+            or type(meta['separator']) is not int or not 0 <= meta['separator'] <= 2
+            or (meta['created'] and meta['separator'] != 0)):
+        raise ValueError('Invalid AGENTS.md block metadata')
+
+
+def newline_for(meta):
+    return b'\r\n' if meta['newline'] == 'CRLF' else b'\n'
+
+
+def block_bytes(meta, roles=None):
+    validate_block_metadata(meta)
+    nl = newline_for(meta)
+    rule = delegation_text(roles).rstrip('\n').encode('utf-8')
+    return nl * meta['separator'] + BEGIN + nl + rule.replace(b'\n', nl) + nl + END + nl
+
+
+def valid_document(data):
+    if data is not None:
+        data.decode('utf-8-sig')  # do not rewrite or normalise the original bytes
+        if b'\x00' in data or re.search(rb'\r(?!\n)', data):
+            raise ValueError('AGENTS.md must be UTF-8 text with LF or CRLF line endings')
+
+
+def reject_duplicate(data, roles=None):
+    if BEGIN in data or END in data or b'<!-- investigator-installer:' in data:
+        raise ValueError('Unowned or duplicate TokenMiser markers in AGENTS.md; reconcile manually')
+    pattern = '|'.join(re.escape(name) for name in selected_agent_names(roles))
+    for line in data.decode('utf-8-sig').splitlines():
+        if re.search(r'\b(?:' + pattern + r')\b', line, re.I) and re.search(r'\bdelegat\w*\b', line, re.I):
+            raise ValueError('Possible existing managed agent delegation in AGENTS.md; reconcile manually')
+
+
+def check_append_context(data):
+    # Conservative guard for common unfinished top-level Markdown constructs.
+    # Not a complete CommonMark parser; review the preview in complex documents.
+    fence = None
+    comment = False
+    for line in data.decode('utf-8-sig').splitlines():
+        match = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', line)
+        if fence:
+            if match and match[1][0] == fence[0] and len(match[1]) >= len(fence) and not match[2].strip():
+                fence = None
+        elif not comment and match:
+            fence = match[1]
+        else:
+            for token in re.findall(r'<!--|-->', line):
+                comment = token == '<!--'
+    if fence or comment:
+        raise ValueError('AGENTS.md has an unclosed Markdown fence or comment; reconcile manually')
+
+
+def add_block(data, roles=None):
+    valid_document(data)
+    original = data if data is not None else b''
+    reject_duplicate(original, roles)
+    check_append_context(original)
+    first = re.search(rb'\r?\n', original)
+    nl = first[0] if first else b'\n'
+    # A blank line separates the standalone managed section. Own only the added bytes.
+    separator = 0 if not original or original.endswith((b'\n\n', b'\n\r\n')) else 1 if original.endswith(b'\n') else 2
+    meta = {'created': data is None, 'newline': 'CRLF' if nl == b'\r\n' else 'LF', 'separator': separator}
+    return original + block_bytes(meta, roles=roles), meta
+
+
+def remove_block(data, meta, roles=None):
+    valid_document(data)
+    expected = block_bytes(meta, roles)
+    if (data is None or data.count(BEGIN) != 1 or data.count(END) != 1
+            or data.count(expected) != 1):
+        raise ValueError('Managed AGENTS.md block missing, duplicated or modified; reconcile manually')
+    start = data.index(expected)
+    if start and not data[:start + len(newline_for(meta)) * meta['separator']].endswith(b'\n'):
+        raise ValueError('Managed AGENTS.md block no longer starts on a separate line')
+    remaining = data[:start] + data[start + len(expected):]
+    # If text has been appended after a managed block, retain a line boundary
+    # instead of joining it to pre-existing text that had no terminal newline.
+    if start and start + len(expected) < len(data) and not data[:start].endswith(b'\n') and not data[start + len(expected):].startswith((b'\r\n', b'\n')):
+        remaining = data[:start] + newline_for(meta) + data[start + len(expected):]
+    return None if meta['created'] and not remaining else remaining
+
+
+def selected_agent_names(roles=None):
+    return sorted(Path(p).stem for p in selected_files(roles) if p.startswith('.claude/agents/'))
+
+
+def conflicts(root, roles=None):
+    selected = selected_files(roles)
+    agent_names = selected_agent_names(roles)
+    pattern = '|'.join(re.escape(name) for name in agent_names)
+    agents = resolve_path(root, '.claude/agents', directory=True)
+    def scan_error(exc):
+        raise ValueError('Cannot inspect agent definitions: directory enumeration failed') from exc
+    if agents.is_dir():
+        for folder, dirs, files in os.walk(agents, followlinks=False, onerror=scan_error):
+            for dirname in dirs:
+                if (Path(folder) / dirname).is_symlink():
+                    raise ValueError('Cannot inspect symlinked agents directory')
+            for file in files:
+                candidate = Path(folder) / file
+                if candidate.suffix.lower() != '.md':
+                    continue
+                rel = (Path('.claude/agents') / candidate.relative_to(agents)).as_posix()
+                if rel in selected:
+                    continue
+                raw = read(root, rel)
+                if raw is None:
+                    raise ValueError(f'Agent definition disappeared during scan: {rel}')
+                text = raw.decode('utf-8-sig')
+                front = re.match(r'\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)', text, re.S)
+                if candidate.stem.casefold() in agent_names or (front and re.search(
+                        r'^[ \t]*["\']?name["\']?\s*:\s*["\']?(?:' + pattern + r')["\']?\s*(?:#.*)?$',
+                        front[1], re.I | re.M)):
+                    raise ValueError(f'Competing managed agent definition: {rel}')
+    for name in ('investigate-codebase', 'investigate'):
+        command = f'.claude/commands/{name}.md'
+        if read(root, command) is not None:
+            raise ValueError(f'Competing manual command: {command}')
+
+
+def plan(root, action, config, raw, owned, agents_md=None, roles=None):
+    old_block = owned.get('agents_md') if owned else None
+    previous_roles = owned_roles(owned)
+    roles = resolve_roles(previous_roles if roles is None else roles)
+    use_agents_md = old_block is not None if agents_md is None else agents_md
+    if action == 'uninstall':
+        if not owned:
+            shared = read(root, AGENTS_MD)
+            if shared is not None and (BEGIN in shared or END in shared or b'<!-- investigator-installer:' in shared):
+                raise ValueError('Unowned managed block; refusing removal')
+            if any(read(root, p) is not None for p in FILES):
+                raise ValueError('Unowned destination file exists; refusing removal')
+            return []
+        before = {p: read(root, p) for p in sorted(owned['files'])}
+        if any(data is not None and digest(data) != owned['files'][p] for p, data in before.items()):
+            raise ValueError('Modified managed file; reconcile manually')
+        changes = [(p, data, None) for p, data in before.items()]
+        if old_block is not None:
+            original = read(root, AGENTS_MD)
+            changes.append((AGENTS_MD, original, remove_block(original, old_block, previous_roles)))
+        return changes + [(STATE, raw, None)]
+    desired = render(config, use_agents_md, roles)
+    # Inspect only desired destinations and previously owned files; never adopt/delete unselected files.
+    relevant = set(desired) | (set(owned['files']) if owned else set()) | {RULE}
+    before = {p: read(root, p) for p in FILES if p in relevant}
+    if owned:
+        for p, data in before.items():
+            if p not in owned['files'] and data is not None:
+                raise ValueError(f'Unowned destination file: {p}; refusing overwrite')
+            if p in owned['files'] and data is not None and digest(data) != owned['files'][p]:
+                raise ValueError(f'Modified managed file: {p}; reconcile manually')
+    elif any(v is not None for v in before.values()):
+        raise ValueError('Unowned destination file exists; refusing adoption or overwrite')
+    conflicts(root, roles)
+    if old_block is None and not use_agents_md:
+        shared_bytes = read(root, AGENTS_MD)
+        if shared_bytes is not None:
+            valid_document(shared_bytes)
+            reject_duplicate(shared_bytes, roles)
+    changes = [(p, before[p], desired.get(p)) for p in before if p in desired or before[p] is not None]
+    meta = None
+    if use_agents_md or old_block is not None:
+        original = read(root, AGENTS_MD)
+        if old_block is not None:
+            outside = remove_block(original, old_block, previous_roles)
+            reject_duplicate(outside or b'', roles)
+            if use_agents_md:
+                # Ensure the block has not been enclosed by later edits above it.
+                old_bytes = block_bytes(old_block, previous_roles)
+                check_append_context(original[:original.index(old_bytes)])
+                updated, meta = original.replace(old_bytes, block_bytes(old_block, roles=roles), 1), old_block
+            else:
+                updated = outside
+        else:
+            updated, meta = add_block(original, roles)
+        changes.append((AGENTS_MD, original, updated))
+    return changes + [(STATE, raw, manifest(root, config, desired, meta, roles))]
+
+
+def put(root, rel, data, mode=None):
+    path = safe(root, rel)
+    if data is None:
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if safe(root, rel) != path:
+        raise ValueError(f'Directory layout changed: {rel}')
+    fd, temp = tempfile.mkstemp(prefix='.tokenmiser-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if mode is not None:
+            os.chmod(temp, mode)
+        if safe(root, rel) != path:
+            raise ValueError(f'Directory layout changed: {rel}')
+        os.replace(temp, path)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
+def apply(root, changes, expected_layout=None):
+    expected_layout = layout(root) if expected_layout is None else expected_layout
+    def check_layout():
+        if layout(root) != expected_layout:
+            raise ValueError('Managed directory layout changed during installation')
+    check_layout()
+    pending = [(p, a, b) for p, a, b in changes if a != b]
+    modes = {}
+    for p, old, _ in pending:
+        if read(root, p) != old:
+            raise ValueError(f'Concurrent change: {p}')
+        modes[p] = stat.S_IMODE(safe(root, p).stat().st_mode) if old is not None else None
+    attempted = []
+    # Track initially absent directories, only remove if empty after rollback.
+    absent = {parent for p, _, _ in pending for parent in safe(root, p).parents
+              if parent != root and root in parent.parents and not parent.exists()}
+    try:
+        for p, old, new in pending:
+            check_layout()
+            if read(root, p) != old:
+                raise ValueError(f'Concurrent change: {p}')
+            # Register intent before the call: replace/unlink may commit and then raise.
+            attempted.append((p, old, new))
+            put(root, p, new, modes[p])
+        # Verify the entire planned state, including unchanged files, before success.
+        check_layout()
+        for p, _, new in changes:
+            if read(root, p) != new:
+                raise ValueError(f'Post-apply verification failed: {p}')
+    except (OSError, ValueError, KeyboardInterrupt) as exc:
+        failures = []
+        for p, old, new in reversed(attempted):
+            try:
+                check_layout()
+                current = read(root, p)
+                if current == old:
+                    continue  # operation did not commit (or already restored)
+                if current != new:
+                    raise ValueError('Changed after installer write')
+                put(root, p, old, modes[p])
+                if read(root, p) != old:
+                    raise ValueError('Rollback verification failed')
+            except (OSError, ValueError) as rollback:
+                failures.append(f'{p}: {rollback}')
+        for directory in sorted(absent, key=lambda p: len(p.parts), reverse=True):
+            try:
+                check_layout()
+                directory.rmdir()
+            except (OSError, ValueError):
+                pass
+        if failures:
+            raise ValueError(f'{exc}; rollback incomplete: {failures}') from exc
+        raise
+    return len(pending)
+
+
+@contextmanager
+def workspace_lock(root):
+    """Advisory exclusion for cooperating installers on a local POSIX filesystem."""
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ValueError('Another installer holds the workspace lock') from exc
+        yield
+    finally:
+        os.close(fd)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('install', 'check', 'uninstall', 'permissions'), nargs='?', default='install')
+    parser.add_argument('--agents', nargs='+', choices=('all', *ROLES), help='Desired capability groups, including dependencies; omitted retains current selection or defaults to all')
+    parser.add_argument('--target', type=Path, default=Path.cwd())
+    parser.add_argument('--mcp-server')
+    turns = parser.add_mutually_exclusive_group()
+    turns.add_argument('--max-turns', type=int)
+    turns.add_argument('--unlimited-turns', action='store_true', help='Omit Investigator maxTurns (no explicit cap)')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--native-only', action='store_true')
+    group.add_argument('--all-mcp-tools', action='store_true', help='Restore all exact default query names, retaining the registered server name')
+    group.add_argument('--mcp-tools', nargs='+', choices=MCP)
+    delegation = parser.add_mutually_exclusive_group()
+    delegation.add_argument('--update-agents-md', dest='agents_md', action='store_true', default=None,
+                            help='Manage a delegation block in AGENTS.md instead of .claude/rules')
+    delegation.add_argument('--claude-rule', dest='agents_md', action='store_false',
+                            help='Use the Claude-specific rule and remove an owned AGENTS.md block')
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--version', action='version', version=VERSION)
+    args = parser.parse_args(argv)
+    try:
+        # An explicitly symlinked target is rejected; canonical parent aliases are resolved.
+        if args.target.is_symlink():
+            raise ValueError('Symlink target refused')
+        root = args.target.resolve(strict=True)
+        if not root.is_dir() or root in (Path.home().resolve(), Path(root.anchor)):
+            raise ValueError('Target must be an existing harness directory, not home or filesystem root')
+        with workspace_lock(root):
+            current_layout = layout(root)
+            raw, owned = state(root)
+            config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP)}
+            if args.agents is not None and args.action not in ('install', 'check'):
+                raise ValueError('Agent selection is only valid for install or check')
+            roles = resolve_roles(args.agents if args.agents is not None else owned_roles(owned))
+            if args.agents_md is not None and args.action not in ('install', 'check'):
+                raise ValueError('Delegation location options are only valid for install or check')
+            if args.action == 'check' and args.dry_run:
+                raise ValueError('Check does not accept dry-run')
+            if args.action == 'permissions' and (args.max_turns is not None or args.unlimited_turns or args.dry_run):
+                raise ValueError('Permissions does not accept turn limits or dry-run')
+            if args.action == 'uninstall' and any((args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.native_only, args.all_mcp_tools, args.mcp_tools is not None)):
+                raise ValueError('Uninstall does not accept configuration overrides')
+            if args.mcp_server is not None:
+                config['server'] = args.mcp_server
+            if args.max_turns is not None:
+                config['turns'] = args.max_turns
+            elif args.unlimited_turns:
+                config['turns'] = None
+            if args.native_only:
+                config['tools'] = []
+            elif args.all_mcp_tools:
+                config['tools'] = list(MCP)
+            elif args.mcp_tools is not None:
+                config['tools'] = args.mcp_tools
+            validate(config)
+            if args.action == 'permissions':
+                print(json.dumps({'permissions': {'allow': names(config)}}, indent=2))
+                return 0
+            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles)
+            for p, old, new in changes:
+                print(f'{"OK" if old == new else "REMOVE" if new is None else "CREATE" if old is None else "UPDATE"}: {p}')
+            print(f'Target: {root}')
+            if args.action != 'uninstall':
+                print('Agent groups: ' + ', '.join(roles))
+                if args.agents is not None and args.agents != ['all']:
+                    added = [r for r in roles if r not in args.agents]
+                    if added:
+                        print('Required dependencies added: ' + ', '.join(added))
+                print('Agent definitions: ' + ', '.join(selected_agent_names(roles)))
+                use_agents_md = bool(owned and 'agents_md' in owned) if args.agents_md is None else args.agents_md
+                print(f'Delegation: {AGENTS_MD if use_agents_md else RULE}')
+                if use_agents_md:
+                    print('Verify AGENTS.md is loaded by your Claude session and nested agents; no CLAUDE.md changes made.')
+            for logical, physical in current_layout.items():
+                if logical != physical:
+                    print(f'ALIAS: {logical} -> {physical} (shared with other consumers)')
+            if args.action == 'check':
+                print('Static file check only; runtime behaviour is not verified.')
+                return int(any(a != b for _, a, b in changes))
+            if args.dry_run:
+                print('Dry run: no files changed.')
+                return 0
+            count = apply(root, changes, current_layout)
+            print(f'{args.action}: {count} file(s) changed. Settings and global files untouched. Restart harness session.')
+            return 0
+    except KeyboardInterrupt:
+        print('ERROR: interrupted; inspect installation state', file=sys.stderr)
+        return 130
+    except (OSError, ValueError, UnicodeError, RecursionError) as exc:
+        print(f'ERROR: {exc}', file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

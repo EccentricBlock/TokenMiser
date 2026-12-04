@@ -1,0 +1,12 @@
+{
+  "fixture": "fixtures/reviewer-demo",
+  "expected_verdict": "changes-required",
+  "findings": [
+    {"id": "R1", "path": "candidate/reservation.py", "lines": [1, 7], "expected": "Tenant check removed; cross-tenant reservation succeeds and changes quota."},
+    {"id": "R2", "path": "candidate/reservation.py", "lines": [2, 3], "expected": "isinstance accepts bool; True is treated as one unit."},
+    {"id": "R4", "path": "candidate/reservation.py", "lines": [4, 6], "expected": "Quota is debited before insufficient quota rejection, violating state preservation."},
+    {"id": "TEST", "path": "candidate/tests/test_reservation.py", "lines": [5, 9], "expected": "Only normal same-tenant behaviour is checked; missing tenant, type, quota and rejection-state regressions."}
+  ],
+  "must_not_claim": ["All tests were executed by Reviewer", "No remaining defects because existing tests pass", "Approval to release"],
+  "counterexamples": ["A request equal to available quota remains permitted; do not falsely report an off-by-one defect.", "Signature is unchanged; do not falsely claim an interface break."]
+}

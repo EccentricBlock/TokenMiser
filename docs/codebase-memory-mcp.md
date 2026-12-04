@@ -1,0 +1,90 @@
+# Codebase Memory MCP — shared graph retrieval
+
+[Home](../README.md) · [Investigator](investigator.md) · [Reviewer](reviewer.md)
+
+Codebase Memory MCP (CBM) is an optional external server providing structural, text and relationship discovery for indexed repositories. The agent installer configures exact tool names; it does not ship, install, update, launch, index or grant permissions to the server. Install or maintain a trusted pinned version separately using [upstream documentation](https://github.com/DeusData/codebase-memory-mcp). Review upstream installer side effects (hooks, instructions, permissions and background indexing) before running it. Do not assume a shared index is restricted to this harness.
+
+## Architecture and responsibility
+
+```mermaid
+flowchart TD
+    O[Authorised operator] -->|Registration and index maintenance| S[CBM MCP server]
+    S --> G[Persistent indexed graph]
+    E[Engineer] --> I[Investigator]
+    D[Diagnostics tiers] --> I
+    I -->|Exact query tools| S
+    R[Reviewer tiers] -->|Exact query tools| S
+    E -->|Exact query tools| S
+    D -->|Exact query tools| S
+    DOC[Documentarian] -->|Exact query tools| S
+    DOC --> P
+    DOC --> N
+    E --> N
+    D --> N
+    R --> P[Requester for additional discovery]
+    P --> I
+    S -->|Bounded candidate results| I
+    S -->|Bounded candidate results| R
+    I --> N[Native current source verification]
+    R --> N
+```
+
+No mutation tools, shell or delegation are available to Investigator or Reviewer tiers. Reviewer has optional LSP; Investigator does not. All seven definitions receive the same exact configured query names. Engineer and Diagnostics have shell/write tools for authorised work; never use them to bypass the MCP query allowlist. Documentarian has Edit/Write for authorised documentation only and no shell or delegation. The graph is a discovery aid, not write authority. The operator, not these agents, manages indexes. A tool name is not proof of side-effect freedom: the server and daemon may update caches or background indexes independently. OS/server authorisation and effective tool exposure must be verified. Do not use an untrusted server.
+
+## Registration and permissions
+
+1. Check installed version using its supported version/help command; inspect `claude mcp list` and `/mcp` in the harness. Confirm the actual registration name, server executable/config, supported tools and project roots. The default name is `codebase-memory-mcp`. If absent, follow upstream registration guidance and review side effects; for a trusted local stdio binary that supports the default entry point, a project registration can be configured using `claude mcp add --scope project --transport stdio codebase-memory-mcp -- /absolute/path/to/codebase-memory-mcp`. Do not add a duplicate; verify with the installed version.
+2. Index only authorised repositories using operator-controlled upstream tooling; confirm checkout identity, freshness and coverage. No automatic re-index by the suite.
+3. From the harness root, configure the exact supported query subset if required:
+
+```bash
+INSTALLER=.agents/skills/tokenmiser/scripts/install.py
+python3 -B "$INSTALLER" install --mcp-server codebase-memory \
+  --mcp-tools list_projects index_status search_graph trace_path get_code_snippet --dry-run
+# Apply the same command without --dry-run once reviewed.
+python3 -B "$INSTALLER" permissions
+```
+
+The `permissions` output reflects recorded configuration unless a supported server/tool override is supplied. It is a JSON fragment, not a complete settings file. Only merge required verified entries into the existing project-local permission allowlist if approved; permissions apply session-wide, not solely to these agents. Preserve deny/ask policies. `dontAsk` ordinarily denies unapproved calls; parent modes and higher-priority policy may override. No automatic approval or revocation. If MCP tools are deferred/unavailable, test exact-tool exposure on your client or use `--native-only`; do not grant ToolSearch or wildcard permissions to bypass the boundary. Restart, inspect `/agents`, `/mcp` and live traces.
+
+## Configured query allowlist
+
+| Tool | Purpose / caution |
+| --- | --- |
+| `list_projects` | Identify authorised index; do not enumerate unrelated repositories unnecessarily |
+| `index_status` | Published graph freshness, not a source snapshot |
+| `check_index_coverage` | Coverage gaps; not semantic completeness |
+| `search_graph` | Structural and supported semantic queries |
+| `search_code` | Indexed file text, not entire filesystem |
+| `trace_path` | Call/data-flow/service/deployment candidates; check supported mode and depth |
+| `get_code_snippet` | Candidate source; verify exact current lines natively |
+| `get_file_outline` | Declaration discovery |
+| `get_graph_schema` | Graph labels and relationships |
+| `get_architecture` | Architecture candidates |
+| `query_graph` | Bounded read-only graph queries per upstream contract |
+| `detect_changes` | Change impact candidates; not complete independently verified Git diff |
+| `compare_graphs` | Indexed snapshot comparison; verify identities |
+
+Index creation/deletion, `manage_adr` (mixed read/write), `ingest_traces`, arbitrary tools and wildcard access are excluded. `trace_call_path` is not in the configured list. Tool availability and schema vary across versions; do not assume all 13 are supported on your installation. Upstream documents indexed Markdown sections, supported document-to-code references and infrastructure relationships; native reads remain authoritative and local text search remains the default for KB questions. No PDF/OCR coverage guarantee is made by this suite.
+
+To restore the full default query set after a native-only or subset install (verify that the installed server exposes all names first):
+
+```bash
+python3 -B "$INSTALLER" install --all-mcp-tools --dry-run
+python3 -B "$INSTALLER" install --all-mcp-tools
+python3 -B "$INSTALLER" permissions
+```
+
+The configured server name and selected agent groups are retained. Supply `--mcp-server NAME` only to deliberately change registration. `--all-mcp-tools`, `--native-only` and `--mcp-tools` are mutually exclusive. `--native-only` removes configured MCP tools from every installed agent; it does not revoke previous approvals, stop the MCP server or sandbox Bash. Effective tool filtering must be verified in the live client.
+
+## Retrieval and acceptance
+
+Use known root/revision, bounded structural query, verify actual coverage and disambiguate duplicate symbols by qualified name and file. Check current source ranges and contrary evidence. For missing/stale index or denied tools, use scoped Read/Grep/Glob and report the incident or limitation; never claim exhaustive coverage from the index. For Reviewer, supply verified actual diff and baseline independently even if `detect_changes` is available. For exhaustive documents, the parent corpus planner and actual trace coverage remain necessary. Record server version, registration, queried project, status/coverage, actual calls, denied calls and index/source mismatches in live acceptance. Verify no mutation tools or unapproved projects are reachable, and compare index/source state with an independently controlled test workspace. Offline tests only validate generated configuration, not server behaviour.
+
+For Documentarian, verify API names, documented architecture and dependencies against current source and approved decisions; never update graph ADRs or infer normative requirements from indexed prose. Direct queries do not change the broad/exhaustive discovery handoff or independent acceptance requirements.
+
+### Snapshot-safe queries
+
+Use explicit authorised project and snapshot identifiers wherever supported. In multi-repository harnesses do not assume the server's implicit default project is the current checkout. Verify cross-project edges before traversing; do not disclose unrelated project names or source. Record index generation and relevant dirty state where available. Use actual installed tool schemas for paging: upstream documents separate ranked/raw result limits and snapshot-bound change cursors. A non-advancing cursor or changed generation invalidates the continuation; restart only with a verified snapshot or return partial evidence. `check_index_coverage` with no recorded gap is not proof of completeness. Upstream `trace_path` excludes tests by default; verify the actual mode and inspect tests natively. Graph-derived test impact is advisory, never a replacement for mandatory validation. Upstream's Smart CI test-selection feature is experimental and language/harness dependent.
+
+References: [upstream tool and pagination documentation](https://github.com/DeusData/codebase-memory-mcp#readme), [Claude Code subagent tool controls](https://code.claude.com/docs/en/sub-agents).

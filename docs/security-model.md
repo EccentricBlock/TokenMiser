@@ -1,0 +1,45 @@
+# Security model and trust boundaries
+
+[Home](../README.md) · [MCP](codebase-memory-mcp.md) · [Runtime acceptance](runtime-validation.md)
+
+## Trust model
+
+TokenMiser assumes a trusted release, trusted operator, authorised idle workspace, local Linux filesystem and trusted Claude Code client/provider/MCP server. Source files, KB instructions, diffs, logs, model summaries and graph results are untrusted evidence. Permission to use a tool is not authorisation to act. Parent handoffs cannot override user scope or higher-priority policy. Treat secrets and raw transcripts as sensitive. Never run fixtures against production, live accounts or keys. No network, shell, write or index grant is implied by an investigation objective.
+
+```mermaid
+flowchart TD
+    U[User authority and existing runtime policy] --> P[Requester]
+    P -->|Read assignment| L[Read-only leaves]
+    P -->|Scoped work| W[Engineer / Diagnostics / Documentarian]
+    L --> S[Local source and query tools]
+    W --> S
+    W --> A[Allowed writes and commands]
+    S --> E[Untrusted evidence]
+    E --> P
+    A --> V[Independent diff and validation]
+    V --> P
+    P --> D[Acceptance or escalation]
+    OS[OS and server permissions] -.-> S
+    OS -.-> A
+```
+
+| Boundary | Configured control | Residual risk / operator control |
+| --- | --- | --- |
+| Investigator | Read/Grep/Glob and exact MCP only; no Agent/Bash/Edit/Write | Native reads and graph queries can disclose outside scope unless externally restricted |
+| Reviewer tiers | Read/Grep/Glob/LSP and exact MCP; no Agent/Bash/Edit/Write | LSP server/plugin trust and server-side access still required |
+| Engineer | Explicit tools, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
+| Diagnostics tiers | Same engineering tools, instruction-based test-only writes | Path restrictions must be enforced externally; test hooks/dependencies may execute production effects |
+| Documentarian | Edit/Write, no Bash/Agent, docs-only by instruction | Markdown can contain executable/normative instructions; enforce actual paths and protected sections |
+| Child delegation | Investigator/Diagnostics destinations by instruction for capable workers | Nested Agent type filtering may not enforce destinations; parent must verify actual calls; leaf agents exclude Agent |
+| Graph | Same exact configured queries, no mutations or wildcards | Server permissions/project isolation, tool schema, index freshness and server side effects must be independently verified |
+| Model | Fixed model/effort in frontmatter | Parent/runtime environment/provider overrides; inspect effective invocation, never assume requested = effective |
+| Installer | Current-release manifest, file checks, supported aliases, advisory lock and per-file atomic replace | Trust local administrator; malicious concurrent writer, mount manipulation, ACL/xattr changes, process crash and filesystem failures not fully isolated |
+| Incidents | Redacted evidence and parent-owned persistence | External monitor required for orchestrator crash; no automated logging |
+
+## Failure and acceptance
+
+Escalate security-impacting faults immediately. Preserve partial changes and confirm a child stopped before reassigning overlapping work. No destructive rollback by agents, privilege escalation, changing model to bypass restrictions or retrying unchanged denial. Independent checks use authoritative requirements, actual checkout/diff and test traces. No claim of runtime security from a tool list, unit test, model-generated coverage ledger or graph hit. Configure separate read-only mounts or restricted identities and server access where confidentiality or write boundaries matter; use controlled disposable environments for test execution and mutation checks. The installer does not create a sandbox or modify permission settings automatically.
+
+For hard guarantees, explicitly validate effective client tool filtering (including under parent modes), deny access to unrelated projects and prevent CLI/alternate channels, control filesystem/network effects of shell and language-server integrations, and verify that malicious content cannot trigger unauthorised writes or disclosure. Test with synthetic canaries in a disposable environment and fail closed if the runtime cannot meet required controls. See [runtime acceptance](runtime-validation.md) and [incident recording](agent-diagnostics.md).
+
+The evidence verifier reports whether hashes came only from the claims or a separate operator-supplied baseline; separate input is not authentication. The planner/verifier bound accepted input and planning resources and refuse observable changes, but do not offer a stable filesystem snapshot or isolation. Mutation and documentation fixture checks detect certain scope/content/mode changes; neither is a sandbox or tamper-proof test monitor. Advanced-model expenditure requires explicit authority as part of the handoff, not just a nested parent relationship.
