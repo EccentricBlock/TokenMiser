@@ -1,4 +1,4 @@
-# TokenMiser v1.1.0
+# TokenMiser v1.1.1
 
 **Every token counts.**
 
@@ -219,3 +219,7 @@ Read [installation](docs/cbm-installation.md), [architecture](docs/cbm-architect
 - The older candidate pin is not a supported native-release claim. The installed binary may be different; use its verified digest and compatibility record.
 
 See [the v1.1.0 audit](docs/audit.md) for findings and remaining P0 blockers.
+
+## Managed delegation anchor (v1.1.1)
+
+The generated delegation section contains the searchable comment `<!-- TOKENMISER — AGENT DELEGATION -->`. The shared `AGENTS.md` block also has the existing `tokenmiser:begin` and `tokenmiser:end` delimiters. Both destinations use the same anchor. Do not add these comments manually; the installer writes them. An orphaned marker/anchor or verbatim current-release rule is refused; ordinary custom delegation and review policies are preserved. Ownership still requires the exact release manifest and rendered bytes. Review semantic policy overlaps separately.

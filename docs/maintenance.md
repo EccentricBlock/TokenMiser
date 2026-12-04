@@ -65,7 +65,7 @@ Unit tests use temporary fixture harnesses; no Claude client required. `tests/di
 ## Release checklist
 
 - All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
-- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.1.0`). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
+- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.1.1`). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
 - Run full regression discovery and record exit status, test count and command in `docs/test-results.txt`. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
@@ -84,3 +84,7 @@ Host subsystem files and tests: `scripts/cbm.py`, `cbm_state.py`, `cbm_protocol.
 ### v1.1.0 regression focus
 
 Review `scripts/cbm.py` state-machine paths `configure`, `start`, `reconcile`, `probe`, `launch`, `publish`, `remove`; `cbm_state.py` journal and `cbm_protocol.py` failed session handling. Reproduce intent interruption, conflicting settings, stale binding, reused-client removal and malformed journals in fixtures. Test read-only planning and exact reviewed query configuration. Keep native compatibility gate and actual acceptance evidence distinct. Update compatibility template when fields change; no migration across installed versions.
+
+## Managed delegation anchor (v1.1.1)
+
+The generated delegation section contains the searchable comment `<!-- TOKENMISER — AGENT DELEGATION -->`. The shared `AGENTS.md` block also has the existing `tokenmiser:begin` and `tokenmiser:end` delimiters. Both destinations use the same anchor. Do not add these comments manually; the installer writes them. An orphaned marker/anchor or verbatim current-release rule is refused; ordinary custom delegation and review policies are preserved. Ownership still requires the exact release manifest and rendered bytes. Review semantic policy overlaps separately.

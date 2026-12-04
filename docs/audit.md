@@ -1,3 +1,7 @@
+# TokenMiser v1.1.1 — delegation identification fix
+
+The v1.1.0 case-insensitive regex rejected ordinary policy containing both a delegation verb and an agent name, including the reported independent-review rule. The patch removes this heuristic, adds an explicit HTML anchor to both generated rule locations, preserves exact ownership verification and refuses orphaned markers and verbatim current-release rules. Custom rules may conflict semantically; operator review remains necessary. CBM behaviour is unchanged apart from release identity. Native acceptance remains unverified. No live configuration was modified.
+
 # TokenMiser v1.1.0 — implementation audit
 
 Baseline: actual v1.0.2 release archive; original [CBM specification v1.1](specifications/cbm-persistent-daemon-v1.1.md) retained unchanged. All existing seven specialist definitions, selection/dependency rules and original installer functionality retained. User approved trusted shared UID and clean/partial CBM installation, conservative multi-harness configuration. No native binary execution or operator-host mutation performed. No automatic updates, migration, new agent roles or widened permissions.

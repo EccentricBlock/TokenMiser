@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.1.0'
+VERSION = '1.1.1'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -44,6 +44,7 @@ ROLE_FILES = {'investigator': INVESTIGATION_FILES - {'.claude/rules/tokenmiser-d
               'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}}
 RULE = '.claude/rules/tokenmiser-delegation.md'
 AGENTS_MD = 'AGENTS.md'
+ANCHOR = '<!-- TOKENMISER — AGENT DELEGATION -->'.encode('utf-8')
 BEGIN = b'<!-- tokenmiser:begin -->'
 END = b'<!-- tokenmiser:end -->'
 STATE = '.claude/tokenmiser-install.json'
@@ -293,13 +294,26 @@ def valid_document(data):
             raise ValueError('AGENTS.md must be UTF-8 text with LF or CRLF line endings')
 
 
+def anchor_count(data):
+    return sum(line.strip() == ANCHOR.decode('utf-8')
+               for line in data.decode('utf-8-sig').splitlines())
+
+
+def has_managed_markers(data):
+    return (BEGIN in data or END in data or b'<!-- investigator-installer:' in data
+            or anchor_count(data) > 0)
+
+
 def reject_duplicate(data, roles=None):
-    if BEGIN in data or END in data or b'<!-- investigator-installer:' in data:
-        raise ValueError('Unowned or duplicate TokenMiser markers in AGENTS.md; reconcile manually')
-    pattern = '|'.join(re.escape(name) for name in selected_agent_names(roles))
-    for line in data.decode('utf-8-sig').splitlines():
-        if re.search(r'\b(?:' + pattern + r')\b', line, re.I) and re.search(r'\bdelegat\w*\b', line, re.I):
-            raise ValueError('Possible existing managed agent delegation in AGENTS.md; reconcile manually')
+    # Ordinary user policy may mention delegates and named agents. Only explicit
+    # markers or a verbatim current-release rule indicate a possible duplicate.
+    if has_managed_markers(data):
+        raise ValueError('Unowned or duplicate TokenMiser markers/anchor in AGENTS.md; reconcile manually')
+    rendered_rules = {line for line in delegation_text().splitlines()
+                      if line.startswith('- ')}
+    for lineno, line in enumerate(data.decode('utf-8-sig').splitlines(), 1):
+        if line in rendered_rules:
+            raise ValueError(f'Verbatim managed agent delegation in AGENTS.md:{lineno}; reconcile manually')
 
 
 def check_append_context(data):
@@ -338,7 +352,7 @@ def remove_block(data, meta, roles=None):
     valid_document(data)
     expected = block_bytes(meta, roles)
     if (data is None or data.count(BEGIN) != 1 or data.count(END) != 1
-            or data.count(expected) != 1):
+            or data.count(expected) != 1 or anchor_count(data) != 1):
         raise ValueError('Managed AGENTS.md block missing, duplicated or modified; reconcile manually')
     start = data.index(expected)
     if start and not data[:start + len(newline_for(meta)) * meta['separator']].endswith(b'\n'):
@@ -397,7 +411,7 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None):
     if action == 'uninstall':
         if not owned:
             shared = read(root, AGENTS_MD)
-            if shared is not None and (BEGIN in shared or END in shared or b'<!-- investigator-installer:' in shared):
+            if shared is not None and has_managed_markers(shared):
                 raise ValueError('Unowned managed block; refusing removal')
             if any(read(root, p) is not None for p in FILES):
                 raise ValueError('Unowned destination file exists; refusing removal')

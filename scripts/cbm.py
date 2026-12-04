@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from cbm_state import (checked, read, load, encode, private_dir, lock, transaction, recover, atomic, LIMIT)
 from cbm_protocol import Session, strict_json
 
-VERSION='1.1.0'
+VERSION='1.1.1'
 TAG='v0.11.0'
 PINS={'x86_64':'a831cdcafaed7b1f7c23ce996a72a035f2188d7e20e9a18f39ec4b2d4e3302a6',
       'aarch64':'7812062c19030de15ae21ec2d30746447bb2c27bc72f3bf21924ba0e2dacd7e0'}

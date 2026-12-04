@@ -116,7 +116,8 @@ class AgentsMarkdownTests(unittest.TestCase):
         self.run_cli('install', '--update-agents-md')
         good = p.read_bytes()
         for corrupt in (None, b'original\n', good.replace(b'MUST delegate', b'MAY delegate'), good + good,
-                        good.replace(I.BEGIN, b'removed marker')):
+                        good.replace(I.BEGIN, b'removed marker'), good.replace(I.ANCHOR, b'removed anchor'),
+                        good + I.ANCHOR + b'\n'):
             with self.subTest(corrupt=str(corrupt)[:80]):
                 if corrupt is None:
                     p.unlink()
@@ -129,12 +130,78 @@ class AgentsMarkdownTests(unittest.TestCase):
                 p.write_bytes(good)
 
     def test_unmanaged_markers_and_obvious_duplicate_refused(self):
-        for data in (I.BEGIN, I.END, b'- Investigation. Delegate substantive work to `Investigator`.'):
+        for data in (I.BEGIN, I.END, I.ANCHOR, b'<!-- investigator-installer:begin -->',
+                     next(line.encode() for line in I.delegation_text().splitlines() if line.startswith('- Investigation.'))):
             with self.subTest(data=data):
                 (self.root / 'AGENTS.md').write_bytes(data)
                 before = self.snapshot()
                 self.run_cli('install', '--update-agents-md', expected=2)
                 self.assertEqual(before, self.snapshot())
+
+    def test_generic_review_policy_preserved_in_both_rule_locations(self):
+        self.shared()
+        data = (b'# Rules\n'
+                b'- Independent review. MUST delegate non-trivial work to a separate, read-only adversarial review agent when supported; otherwise perform explicit self-review and disclose the limitation. The reviewer must assess original requirements against actual artefacts and form findings independently of implementation conclusions.\n'
+                b'- Sub-agent orchestration. Default to delegating suitable work to sub-agents.\n'
+                b'- Custom engineering policy. Delegate approved work to an engineer.\n'
+                b'- Custom review policy. Delegate independent review to `Reviewer` where supported.\n'
+                b'- Review. Delegate work to `Reviewer`.\n'
+                b'- Investigation. Delegate substantive work to `Investigator`.\n'
+                b'- Delegate test work to Diagnostics.\n')
+        p = self.root / 'AGENTS.md'
+        p.write_bytes(data)
+        (self.root / 'CLAUDE.md').symlink_to('AGENTS.md')
+        for flag in ('--claude-rule', '--update-agents-md'):
+            with self.subTest(flag=flag):
+                before = self.snapshot()
+                self.run_cli('install', '--agents', 'all', '--unlimited-turns', flag, '--dry-run')
+                self.assertEqual(before, self.snapshot())
+                self.run_cli('install', '--agents', 'all', '--unlimited-turns', flag)
+                self.run_cli('check')
+                self.assertTrue(p.read_bytes().startswith(data))
+                if flag == '--claude-rule':
+                    self.assertEqual(data, p.read_bytes())
+                    self.assertEqual(1, (self.root / RULE).read_bytes().count(I.ANCHOR))
+                else:
+                    self.assertEqual(1, p.read_bytes().count(I.ANCHOR))
+                    self.assertIn(I.BEGIN + b'\n' + I.ANCHOR, p.read_bytes())
+                self.assertTrue((self.root / 'CLAUDE.md').is_symlink())
+                self.run_cli('uninstall')
+                self.assertEqual(before, self.snapshot())
+                self.assertEqual(data, p.read_bytes())
+
+    def test_verbatim_duplicate_rules_refused_with_line_number(self):
+        for line in (line for line in I.delegation_text().splitlines() if line.startswith('- ')):
+            for flag in ('--claude-rule', '--update-agents-md'):
+                with self.subTest(line=line[:50], flag=flag):
+                    self.write('AGENTS.md', '# Existing\n' + line + '\n')
+                    before = self.snapshot()
+                    _, err = self.run_cli('install', flag, expected=2)
+                    self.assertIn('AGENTS.md:2;', err)
+                    self.assertEqual(before, self.snapshot())
+
+    def test_orphan_anchor_refused_in_both_locations_and_uninstall(self):
+        for marker in (I.ANCHOR, I.BEGIN, I.END):
+            p = self.root / 'AGENTS.md'
+            p.write_bytes(b'# Existing\r\n' + marker + b'\r\n')
+            before = self.snapshot()
+            for args in (('install', '--claude-rule'), ('install', '--update-agents-md'), ('uninstall',)):
+                self.run_cli(*args, expected=2)
+                self.assertEqual(before, self.snapshot())
+
+    def test_anchor_selection_and_line_endings(self):
+        for group in I.ROLES:
+            with self.subTest(group=group):
+                p = self.root / 'AGENTS.md'
+                data = b'# Rules\r\n'
+                p.write_bytes(data)
+                self.run_cli('install', '--agents', group, '--update-agents-md')
+                result = p.read_bytes()
+                self.assertEqual(1, result.count(I.ANCHOR))
+                self.assertIn(I.BEGIN + b'\r\n' + I.ANCHOR + b'\r\n', result)
+                self.run_cli('check')
+                self.run_cli('uninstall')
+                self.assertEqual(data, p.read_bytes())
 
     def test_invalid_document_and_unclosed_constructs_refused(self):
         for data in (b'\xff', b'abc\x00', b'old\rline', b'```md\nexample', b'<!-- unfinished'):

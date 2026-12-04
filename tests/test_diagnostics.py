@@ -50,7 +50,7 @@ class DiagnosticsInstallerTests(unittest.TestCase):
 
 
     def test_rejects_unowned_delegation_in_agents_md(self):
-        self.write('AGENTS.md', '- Delegate test work to Diagnostics.\n')
+        self.write('AGENTS.md', next(line for line in I.delegation_text().splitlines() if line.startswith('- Diagnostics.')) + '\n')
         before = self.snapshot()
         self.run_cli('install', '--update-agents-md', expected=2)
         self.assertEqual(before, self.snapshot())

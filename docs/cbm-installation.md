@@ -4,7 +4,7 @@
 
 ## Readiness notice
 
-v1.1.0 delivers the opt-in control-plane implementation, fixture tests and native acceptance runbook. **It is not a native-validated CBM deployment.** No native CBM binary, network download or real systemd user session was available in development. The compatibility record intentionally ships incomplete; never fill it with guessed output or fixture values. The original agent installer is independent, continues to work with `--native-only`, and does not launch this subsystem. No changes to the user's live host were made.
+v1.1.1 retains the opt-in control-plane implementation, fixture tests and native acceptance runbook. **It is not a native-validated CBM deployment.** No native CBM binary, network download or real systemd user session was available in development. The compatibility record intentionally ships incomplete; never fill it with guessed output or fixture values. The original agent installer is independent, continues to work with `--native-only`, and does not launch this subsystem. No changes to the user's live host were made.
 
 ## Deployment choice
 

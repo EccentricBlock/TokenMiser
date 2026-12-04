@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.1.0 is a clean release of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.1.1 is a clean release of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -50,3 +50,7 @@ Read [source specification](docs/specifications/cbm-persistent-daemon-v1.1.md), 
 - Invalidate stale observations before any active refresh/probe, persist completed results, enforce physical checkout binding and lock cooperating launches through exec. Git status digest is advisory.
 - Bind approved client config path and registration; keep manual/reused entries unowned, refuse removing a launcher still referenced by a known reused client. `agent-config` must remain read-only.
 - Native profiles are optional, exact flags with reviewed full and restricted schemas and demonstrated direct-call denial; no arbitrary new tools or guessed interfaces. Maintain the incomplete compatibility template and T01–T50 matrix.
+
+## Managed delegation anchor (v1.1.1)
+
+The generated delegation section contains the searchable comment `<!-- TOKENMISER — AGENT DELEGATION -->`. The shared `AGENTS.md` block also has the existing `tokenmiser:begin` and `tokenmiser:end` delimiters. Both destinations use the same anchor. Do not add these comments manually; the installer writes them. An orphaned marker/anchor or verbatim current-release rule is refused; ordinary custom delegation and review policies are preserved. Ownership still requires the exact release manifest and rendered bytes. Review semantic policy overlaps separately.

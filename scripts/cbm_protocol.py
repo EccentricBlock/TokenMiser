@@ -48,7 +48,7 @@ class Session:
     def __enter__(self):
         try:
             reply = self.request('initialize', {'protocolVersion': self.protocol, 'capabilities': {},
-                                               'clientInfo': {'name': 'tokenmiser-bootstrap', 'version': '1.1.0'}})
+                                               'clientInfo': {'name': 'tokenmiser-bootstrap', 'version': '1.1.1'}})
             if reply.get('protocolVersion') != self.protocol or 'tools' not in reply.get('capabilities', {}):
                 raise ValueError('unsupported protocol or tool capability')
             self.send({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, time.monotonic()+self.timeout)
