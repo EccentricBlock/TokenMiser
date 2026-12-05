@@ -37,3 +37,7 @@ Use exact physical paths. Preview where available, obtain explicit approval for 
 ## Clean-release replacement
 
 If v1.1.1 is already installed, retain its original skill and use its own installer for owned agent uninstall and (if staged) coordinated CBM removal before replacing it. Preserve existing CBM binary and graph cache, record approved roots/settings and reapprove them explicitly. No in-place upgrade or import of old manifests. See [operations](cbm-operations.md) for pending transactions and daemon shutdown.
+
+## Optional sub-agent recorder
+
+The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.

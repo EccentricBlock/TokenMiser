@@ -1,3 +1,32 @@
+# TokenMiser v1.3.0 — self-review of v1.2.2
+
+Baseline: exact v1.2.2 archive, SHA-256 `2e87d285a26d7cce990e5d8222b3375f06807623f4471ea351fcba5028e084fe`, compared with v1.2.0. Reviewed recorder settings, configuration, paths, correlation, terminal state, import, quota, pruning, feedback and export; inspected installer ownership and CBM discovery/selection and existing regression coverage. This was a self-review, not a separate independently invoked reviewer. No production configuration modified. No agent prompt, tool policy, CBM binary trust, collection or installer ownership change beyond version bump.
+
+| Finding | Priority | Correction and evidence |
+|---|---|---|
+| Post-only prompt misrepresented as original | P0 | `recorder.py:handle` records request source; `test_post_only_and_auto_mode`. |
+| Rewritten role attributed to original agent | P0 | Flag conflict without capturing wrong-role response; `test_changed_agent_is_not_attributed_to_original`. |
+| Terminal conflicts could overwrite status or leave stale exportable results | P0 | Retain first content, exclude conflicts; two terminal/result regression tests. |
+| Historical/live overlap could merge unrelated provenance | P0 | Retain first historical record and flag conflict; `test_import_overlap_never_merges_sources`. |
+| Distinct identical handbacks collapsed into one; unknown types admitted | P0 | Count distinct tool-use events, exclude explicitly unknown agent types; sticky ambiguity. |
+| Completed auto-mode tool text could be an acknowledgement | P0 | Require explicit unclassified inclusion for auto/unknown mode; dedicated handback preferred; no claim of final delivery. |
+| Hook settings write interruption could leave an unowned orphan | P0 | Durable disabled pending intent and exact-match retry; simulated post-publication/removal failures. |
+| Settings clobber and long lock contention | P1 | Compare-before-replace, directory fsync, bounded hook wait; external editors still not atomic participants. |
+| Prune could remove lifecycle evidence still referenced by retained records | P1 | Disable prerequisite and retain linked lifecycle evidence; explicit retention test. |
+| Weak stored identity/feedback validation and duplicate-key parsing | P1 | Strict JSON, invocation ID recomputation, feedback hash and schema check; corruption tests. |
+| Literal redaction could corrupt structured schema values | P1 | Redact free text only, compile once, keep enums and identifiers stable. |
+| No independent recorded review workflow | P1 | `evals/recorded.py` offline role-neutral binding, eligibility and rubric aggregation; five tests. |
+
+Remaining gaps: hook delivery can be rewritten by other hooks, parent-received transcript matching is not implemented, background/resume identity may remain ambiguous, partial quota captures are possible, corpus scans are O(n), fail-open drops are not a durable counter, historical import is bounded and may be partial, raw corpus not tamper-resistant against same UID. No full Inspect implementation, native Claude Code/CBM, isolated task MCP, real semantic graders or live agent evaluation. No full independent security audit or live integration claim. See [recorder](recorder.md), [evaluation bridge](../evals/README.md), [test results](test-results.txt), [changelog](../CHANGELOG.md).
+
+# TokenMiser v1.2.2 — corpus curation
+
+Adds separate append-only operator/agent feedback, explicit candidate classification and private JSONL export with optional literal redaction. Raw observed outputs are not ground truth. No automatic sharing, judging or Inspect dependency. See [recorder](recorder.md).
+
+# TokenMiser v1.2.1 — opt-in recorder
+
+Adds independent project-local hook management, private bounded local capture, exact original prompt and structured parent results, lifecycle correlation and optional transcript snapshots. No inference, no automatic upload, no change to agent prompts or CBM behaviour. Hook payload fixtures are not a live Claude Code compatibility test. See [recorder](recorder.md). Previous release audits below are historical.
+
 # TokenMiser v1.1.2 — management and routine task administration
 
 ## Release findings and decisions

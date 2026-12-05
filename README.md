@@ -1,4 +1,4 @@
-# TokenMiser v1.2.0
+# TokenMiser v1.3.0
 
 **Every token counts.**
 
@@ -277,3 +277,15 @@ See [the v1.1.0 audit](docs/audit.md) for findings and remaining P0 blockers.
 ## Managed delegation anchor (v1.1.1)
 
 The generated delegation section contains the searchable comment `<!-- TOKENMISER — AGENT DELEGATION -->`. The shared `AGENTS.md` block also has the existing `tokenmiser:begin` and `tokenmiser:end` delimiters. Both destinations use the same anchor. Do not add these comments manually; the installer writes them. An orphaned marker/anchor or verbatim current-release rule is refused; ordinary custom delegation and review policies are preserved. Ownership still requires the exact release manifest and rendered bytes. Review semantic policy overlaps separately.
+
+## Optional sub-agent recorder
+
+The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](docs/recorder.md) for commands, privacy, retention, hook correlation and live validation.
+
+### Corpus feedback and export (v1.2.2)
+
+Use `/tokenmiser` to rate captured invocations and export explicitly selected evaluation candidates to private JSONL. Feedback is separate from original captures, and export never marks observations as ground truth. See [recorder feedback and export](docs/recorder.md#feedback-and-evaluation-corpus-v122).
+
+## v1.3.0 — recorder integrity and offline evaluation
+
+Recording is still opt-in. This release hardens event provenance, conflict handling, interrupted hook changes, pruning and export. The [offline evaluation bridge](evals/README.md) binds independently supplied review criteria and judgements to exported observations for any of the eight roles. It is not the complete Inspect AI evaluation framework; no live model, MCP or CBM quality measurements are claimed. See [CHANGELOG.md](CHANGELOG.md), [audit](docs/audit.md) and [recorder](docs/recorder.md).

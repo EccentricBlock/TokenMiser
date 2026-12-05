@@ -1,0 +1,41 @@
+# Offline recorded evaluation bridge
+
+This is a small dependency-free foundation for the proposed [generic Inspect AI framework](../docs/specifications/agent-evaluation-framework-v1.0.md), not a replacement live inference engine. It works for any TokenMiser role. It does not generate gold answers or evaluate semantic accuracy by itself. It aggregates an independently prepared review against the exact observation and versioned criteria. No network access, new runtime dependency or agent installation changes.
+
+## Workflow
+
+1. Enable the recorder explicitly, collect representative tasks, annotate useful failures and [export](../docs/recorder.md#feedback-and-evaluation-corpus-v122) to private JSONL. Keep the raw corpus separate from candidate-visible data.
+2. Inventory observations; inspect actual request, delivered report, source snapshot and independent effect evidence. A reviewable observation is only a candidate for review, not a verified correct response. Post-only and unclassified parent text require provenance review. Do not label an acknowledgement a report.
+3. Write a separate case from the original objective and independently establish expected results using an authorised frozen snapshot. For Investigator this could be caller coverage and exact evidence (use `templates/verify_evidence.py` independently); for Task Clerk use actual independent before/after state and operation journal. Do not use production task services for synthetic mutation tests. Mark unknown criteria when evidence is absent.
+4. Obtain case and observation hashes. Have a human or independent reviewer supply a judgement for every criterion. The reviewer must not be the evaluated agent. The software binds hashes but cannot establish reviewer independence or semantic truth.
+5. Run the score command and save its JSON to a private new file if required. Exit 0 means a report was produced, **not** that the candidate passed; inspect `verdict`. Exit 2 means invalid input/operation refused. Do not redirect into a raw corpus, fixture, or existing review.
+
+```bash
+python3 -B evals/recorded.py inventory /private/corpus.jsonl
+python3 -B evals/recorded.py case-hash /private/case.json
+python3 -B evals/recorded.py score /private/corpus.jsonl INVOCATION_ID /private/case.json /private/review.json
+```
+
+Input corpus is bounded to 64 MiB, case and review to 4 MiB each; partition larger exports into complete JSONL records with unique IDs. Duplicate JSON keys, duplicate invocation/criterion IDs, missing judgements and mismatched binding hashes are rejected. The canonical object hash uses sorted JSON keys, UTF-8, compact separators; it binds the parsed object, not original whitespace. A redacted export has a different hash from an unredacted export. Keep the original privately. Case and review content are never executed as code.
+
+## Case and review contracts
+
+Example **illustrative** Investigator case (replace with independently established criteria for the actual assignment):
+
+```json
+{"schema_version":1,"id":"investigator.call-path","revision":1,"agent":"investigator","objective":"Trace all entry points and callers of the selected operation.","criteria":[{"id":"callers","description":"Identify all relevant callers, including the alternate entry point.","critical":true,"weight":3},{"id":"evidence","description":"Support each material conclusion with verified source evidence.","critical":true,"weight":2}]}
+```
+
+Example Task Clerk case: agent `task-clerk`, objective `Update the explicitly identified ticket status`, criteria `correct_target`, `authorised_delta`, `unrelated_state_unchanged`, `readback`, `accurate_report`. Verify against independent backend snapshots and journal, not only text. Use `critical:true` for wrong-target/unauthorised effects. Weights are integers 1–100 and serve only descriptive weighted totals. The same core handles both roles; no backend client is included.
+
+Example review, **replace both hash placeholders** with the actual hashes and every evidence string with the independently observed evidence:
+
+```json
+{"schema_version":1,"observation_sha256":"OBSERVATION_HASH","case_sha256":"CASE_HASH","reviewer_kind":"human","reviewer":"operator identifier","independent_reference":true,"judgements":[{"id":"callers","status":"fail","evidence":"Independent call-path review identified a missing alternate caller."},{"id":"evidence","status":"unknown","evidence":"Original source snapshot unavailable; cannot verify excerpts."}]}
+```
+
+Allowed statuses are `pass`, `fail`, `unknown`; all require nonempty evidence/reason. The verdict is `fail` on any failed criterion, `unverified` if none fails but at least one is unknown, `pass` only if all pass. Critical-not-passed IDs and passed/unknown/total weights remain explicit. This conservative first version does not implement weighted acceptance thresholds; no score implies live model effectiveness. Reviewer declarations are not independently authenticated. Review results themselves are not reference answers.
+
+## Remaining design scope
+
+The full Inspect AI/Inspect SWE integration, pinned optional environment, native direct/delegated runners, disposable sandboxes, verified datasets, synthetic stateful task MCP, automatic effect and semantic scoring, model/effort experiments, cost and downstream usefulness metrics and live acceptance are **not implemented** in v1.3.0. The design is retained verbatim as a separate specification. Native Claude Code and Inspect were unavailable in the release environment. Do not claim synthetic unit tests establish agent quality.

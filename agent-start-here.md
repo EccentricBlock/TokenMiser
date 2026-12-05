@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.2.0 is a clean release of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.3.0 is a clean release of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -62,3 +62,11 @@ Read [management](docs/management.md), [Task Clerk](docs/task-clerk.md), [reposi
 ## v1.2.0 extension contract
 
 Read [extension policy](docs/extensions.md). The operator expressly chose unrestricted skill and MCP identities and no CBM release digest gates. Default frontmatter omits `tools` and uses `disallowedTools` only for direct native exclusions. Do not reintroduce mandatory MCP catalogues or `dontAsk` in inherited mode. Keep optional explicit profiles available, never merge task mutation approvals into global settings. Test all eight agent definitions, role selection, inheritance transitions, local CBM trust, archive/path safety, and native evidence binding. The original specification is historical; this explicit operator decision supersedes its checksum and restricted-agent tool-list requirements.
+
+## Recorder extension
+
+Read [recorder](docs/recorder.md), [chat management](references/recorder-management.md), `scripts/recorder.py` and `tests/test_recorder.py`. Keep fresh installation off, no runtime dependency, no hook decisions, preserve unrelated settings, distinguish parent results from final messages and actual handbacks. Disable with original recorder before replacing the skill; logs are retained. Test replay and live hooks separately.
+
+## v1.3.0 evaluation bridge
+
+Read [offline recorded evaluation](evals/README.md), [evaluation design](docs/specifications/agent-evaluation-framework-v1.0.md) and `tests/test_recorded_eval.py`. Keep observations separate from reference answers and independent review. Do not install Inspect dependencies in the production runtime. Native/bridged experiment execution and independent synthetic MCP state verification remain outstanding. Preserve schema-v1 legacy observations; unknown provenance must not be invented.

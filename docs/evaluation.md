@@ -25,3 +25,11 @@ Runtime acceptance must be observed independently of model handback; a static te
 ## Fixture integrity
 
 The Diagnostics mutation evaluator checks the copied subject and candidate test-tree inventory, modes and contents before/after execution. Modification of the subject or suite makes that run invalid, not a mutation kill. Changes reverted within the run and hostile tests are outside this check; execute only reviewed candidates in an isolated disposable environment. Documentarian compares protected file/directory types, modes, inventory and bytes, including empty directories; its text checks remain fixture-specific. For source evidence, separate-baseline binding detects rehashed changed source; semantic correctness and actual retrieval still require independent assessment.
+
+## Optional sub-agent recorder
+
+The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
+
+## Recorded review in v1.3.0
+
+The [offline recorded review bridge](../evals/README.md) inventories recorder JSONL, flags conflicted/incomplete observations and aggregates explicit independent criterion judgements bound to exact observation and case hashes. It is role-independent; it does not replace Inspect AI, establish ground truth or measure live agent quality. The [full proposed evaluation design](specifications/agent-evaluation-framework-v1.0.md) remains the roadmap for native/bridged execution, isolated MCP fixtures, automated evidence/state scoring and comparative experiments.

@@ -1,7 +1,7 @@
 ---
 name: tokenmiser
-description: Manage TokenMiser specialist agents and optional Codebase Memory MCP (CBM) host integration through explicit operator requests. Install or remove individual agents, list status, discover and approve Git repositories or collections, index approved repositories and diagnose configuration.
-argument-hint: "[install agent|remove agent|list agents|configure CBM|list repos|add collection|index repo|CBM status]"
+description: Manage TokenMiser specialist agents and optional Codebase Memory MCP (CBM) host integration through explicit operator requests. Install or remove individual agents, list status, discover and approve Git repositories or collections, index approved repositories and diagnose configuration; optionally manage local sub-agent recording.
+argument-hint: "[install agent|remove agent|list agents|configure CBM|list repos|add collection|index repo|CBM status|enable logging|disable logging|logging status|list logs|rate log|export corpus]"
 disable-model-invocation: true
 ---
 # TokenMiser management
@@ -11,6 +11,8 @@ Choose the smallest relevant reference:
 - Agent installation, add/remove/list, Task Clerk and default extensions: [Agent management](references/agent-management.md).
 - CBM installation and activation: [CBM installation](references/cbm-installation.md).
 - Discover, approve, list, index repositories and collections: [Repository management](references/repository-management.md).
+- Optional local prompt/handback capture, inspection, import, retention, feedback and corpus export: [Recorder management](references/recorder-management.md).
+- Offline recorded review and rubric scoring: [Evaluation bridge](evals/README.md).
 - CBM status, configuration, troubleshooting and recovery: [CBM management](references/cbm-management.md).
 
 For mutations show a preview where supported, explain exact scope/side effects, and apply only within explicit user authority. Adding one agent is additive, never replace the whole selection unless explicitly requested. A repository collection is a discovery scope, not approval of every future checkout. Never automatically register or index newly discovered roots. All specialists inherit host skills and MCP by default. Do not approve native compatibility, change host permissions, assume a service is healthy or bypass blocked gates. Report actual exit status and observed state, including partial success, uncertainty and required operator steps. No automatic migration: foreign release state requires original installer removal. Report material failures per [incident guidance](docs/agent-diagnostics.md). See [user guide](docs/user-guide.md) and [runtime validation](docs/runtime-validation.md) for effective runtime checks.

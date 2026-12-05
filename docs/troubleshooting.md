@@ -42,3 +42,7 @@ For v1.1.0: inspect `doctor` and `projects` for pending settings, lifecycle leas
 ## Chat management and CBM collection issues
 
 Use [management](management.md) for command mapping. If `plan` refuses a local path, inspect executable ownership, type, permissions or existing ownership state against [compatibility](cbm-compatibility.md). No release checksum gate remains. For a container use `discover` or `plan --discover-repos`, not `--root` with a non-Git directory. A collection name conflict or replaced physical root requires explicit removal/reapproval. If Task Clerk has no tools, inspect effective host MCP/Skill permissions, use `--inherit-mcp` if an explicit selection was configured. Native compatibility blockers remain valid even when discovery and staging work.
+
+## Optional sub-agent recorder
+
+The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.

@@ -54,3 +54,7 @@ Task Clerk must follow explicit backend and workflow policy, treat ticket text a
 ## Trusted extensions
 
 The operator explicitly chose unrestricted skill identities and MCP server inheritance. Skills may invoke shell snippets, fork agents, or cause other effects; MCP servers may mutate files, tickets, graphs or external systems. These are intentional residual risks. No read-only or documentation-only hard boundary is claimed. Use separate identities, host permissions and server ACLs where actual isolation is required. See [extension policy](extensions.md).
+
+## Optional sub-agent recorder
+
+The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.

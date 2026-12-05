@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from cbm_state import (checked, read, load, encode, private_dir, lock, transaction, recover, atomic, LIMIT)
 from cbm_protocol import Session, strict_json
 
-VERSION='1.2.0'
+VERSION='1.3.0'
 MAX_BINARY=768*1024*1024
 QUERY=('list_projects','index_status','check_index_coverage','search_graph','search_code','trace_path',
        'get_code_snippet','get_file_outline','get_graph_schema','get_architecture','query_graph','detect_changes','compare_graphs')

@@ -18,6 +18,8 @@
 | `templates/delegation.md` | Selection-filtered role routing, handoff and incident policy |
 | `templates/runtime-skill.md` | Both explicit investigation commands |
 | `templates/corpus.py`, `templates/verify_evidence.py` | Optional installed parent utilities (no extra agent tools) |
+| `scripts/recorder.py` | Optional hook lifecycle, private corpus, feedback and export |
+| `evals/recorded.py` | Offline observation inventory and independent rubric aggregation |
 | `tests/test_*.py` | Offline active-release regression tests; fixtures and independent oracles |
 | `docs/` | User guide, individual architectures, security, evaluation, troubleshooting and live acceptance |
 
@@ -97,3 +99,11 @@ The generated delegation section contains the searchable comment `<!-- TOKENMISE
 Review `tests/test_management_v112.py`, `templates/task-clerk.md`, the installer configuration schema and `references/`. `add`/`remove` resolve under the existing lock before planning, never overwrite foreign state. Task tools are separate exact names, only rendered into Task Clerk, no default grant. Tool name syntax validation is not effect classification. Review actual backend tools and runtime permission enforcement. Collection records live in the current-release host manifest; preserve desired/observed separation, approval and physical identity checks. Never introduce automatic indexing on discovery, shell/CLI fallback for Task Clerk, or automatic migration. Native validation remains mandatory. Keep CLI examples in the references and user guides consistent with argparse and test actual CLI semantics.
 
 For release validation, enumerate every non-empty group selection (63 for six groups), all supported rule destinations and representative native-only, full-CBM and restricted/custom MCP configurations. Parse rendered YAML with a development-only YAML parser (not an installer dependency), verify Task Clerk tool isolation, check relative documentation links and exercise targeted reconciliation with success, failure and changed daemon identity. Check the management skill frontmatter separately. Record actual results.
+
+## Optional sub-agent recorder
+
+The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
+
+### Recorder and evaluation
+
+Run `python3 -B -m unittest discover -s tests -p "test_recorder*.py" -v` and `python3 -B -m unittest discover -s tests -p test_recorded_eval.py -v`. Validate crash boundaries, sticky conflicts, schema provenance, export redaction and unknown criteria. Read [recorder](recorder.md) and [offline review](../evals/README.md). No live hook/native model acceptance is implied.
