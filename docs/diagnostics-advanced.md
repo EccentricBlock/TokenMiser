@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Diagnostics methodology](diagnostics.md)
 
-Opus 5.5 High, bundled by `--agents diagnostics` or `engineer`. Parent-authorised advanced diagnosis/test engineering, not an independently selected default. Same Read/Grep/Glob/LSP/Edit/Write/Bash/Agent allowlist and test-only instruction boundary as Sonnet; direct exact [Codebase Memory MCP](codebase-memory-mcp.md) queries; no graph mutation or CLI bypass. May delegate scoped discovery only to Investigator by instruction. No production edits or further escalation; shell/test execution is not a sandbox.
+Opus 5.5 High, bundled by `--agents diagnostics` or `engineer`. Parent-authorised advanced diagnosis/test engineering, not an independently selected default. Same inherited tools and test-only instruction boundary as Sonnet; direct [Codebase Memory MCP](codebase-memory-mcp.md) queries; no graph mutation or CLI bypass. May delegate scoped discovery only to Investigator by instruction. No production edits or further escalation; shell/test execution is not a sandbox.
 
 ```mermaid
 flowchart TD
@@ -23,4 +23,8 @@ Advanced-tier authority must be explicit in the original assignment or granted b
 
 ## Optional shared host CBM
 
-Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+
+## Extension access (v1.2.0)
+
+All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.

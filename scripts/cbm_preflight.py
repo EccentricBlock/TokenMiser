@@ -9,14 +9,14 @@ import os
 from pathlib import Path
 import sys
 import json
-from cbm import digest, home_paths, run_bounded, root_identity, QUERY, SETTINGS
+from cbm import file_identity, home_paths, run_bounded, root_identity, QUERY, SETTINGS
 from cbm_state import checked, load, encode
 from cbm_protocol import Session
 
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--binary',required=True);p.add_argument('--sha256',required=True)
+    p.add_argument('--binary',required=True)
     p.add_argument('--cache',required=True);p.add_argument('--runtime',required=True)
     p.add_argument('--root',required=True);p.add_argument('--protocol',default='2025-03-26')
     p.add_argument('--confirm-disposable-account',action='store_true',required=True)
@@ -25,7 +25,7 @@ def main(argv=None):
     args=p.parse_args(argv)
     try:
         home,_=home_paths();binary=checked(Path(args.binary));cache=checked(Path(args.cache));runtime=checked(Path(args.runtime))
-        if digest(binary)!=args.sha256:raise ValueError('binary digest mismatch')
+        identity=file_identity(binary,executable=True)
         if any(home not in x.parents or not x.is_dir() or x.stat().st_uid!=os.getuid() or x.stat().st_mode&0o077 for x in (cache,runtime)) or cache==runtime or cache in runtime.parents or runtime in cache.parents:
             raise ValueError('separate existing private disposable cache/runtime directories required')
         if load(cache/'config.json').get('ui_enabled') is not False:raise ValueError('disable UI before any native invocation')
@@ -34,7 +34,7 @@ def main(argv=None):
         if any(root==x or root in x.parents or x in root.parents for x in (cache,runtime)):raise ValueError('overlapping disposable paths')
         env={k:v for k,v in os.environ.items() if not k.startswith('CBM_')}
         env.update({'CBM_CACHE_DIR':str(cache),'CBM_RUNTIME_DIR':str(runtime),'CBM_ALLOWED_ROOT':str(root),'CBM_WORKERS':'4','CBM_LOG_LEVEL':'warn','CBM_DIAGNOSTICS':'false'})
-        report={'candidate_sha256':args.sha256,'approved':False,'warning':'disposable native observations, not production approval','commands':[]}
+        report={'candidate_binary_identity':identity,'approved':False,'warning':'disposable native observations, not production approval','commands':[]}
         for cmd in (['--help'],['--version'],['daemon','--help'],['daemon','status'],['config','list'],*(['config','get',k] for k in SETTINGS),['daemon','status']):
             code,out=run_bounded([str(binary),*cmd],env,str(root),10)
             report['commands'].append({'argv':cmd,'exit':code,'stdout':out})

@@ -36,7 +36,7 @@ class ReviewerTests(unittest.TestCase):
                     self.assertEqual(roles, I.resolve_roles(list(reversed(requested))))
 
     def test_default_all_and_exact_read_only_reviewers(self):
-        self.run_cli('install')
+        self.run_cli('install', '--all-mcp-tools')
         self.assertEqual(list(I.ROLES), self.manifest()['roles'])
         for path, model, name in ((I.REVIEWER, 'claude-sonnet-5-5', 'Reviewer'),
                                   (I.REVIEWER_ADVANCED, 'claude-opus-5-5', 'Reviewer-Advanced')):
@@ -47,7 +47,7 @@ class ReviewerTests(unittest.TestCase):
             self.assertIn('effort: high\n', front)
             self.assertIn('permissionMode: dontAsk\n', front)
             tools = re.search(r'^tools: (.*)$', front, re.M)[1].split(', ')
-            self.assertEqual(['Read','Grep','Glob','LSP'] + I.names(self.manifest()['config']), tools)
+            self.assertEqual(['Read','Grep','Glob','LSP'] + I.names(self.manifest()['config']) + ['Skill','ToolSearch'], tools)
             for token in ('maxTurns:', 'hooks:', 'memory:', 'isolation:', 'skills:', 'mcpServers:'):
                 self.assertNotIn(token, front)
             self.assertNotIn('@REVIEWER_', text)
@@ -68,7 +68,7 @@ class ReviewerTests(unittest.TestCase):
             self.assertIn(prefix, rule)
         for prefix in ('- Engineering.', '- Diagnostics.'):
             self.assertNotIn(prefix, rule)
-        self.assertIn('tools: Read, Grep, Glob, LSP\n', (self.root / I.REVIEWER).read_text())
+        self.assertIn('tools: Read, Grep, Glob, LSP, Skill, ToolSearch\n', (self.root / I.REVIEWER).read_text())
         out, _ = self.run_cli('permissions')
         self.assertEqual({'permissions': {'allow': []}}, json.loads(out))
         before = self.snapshot()

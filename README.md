@@ -1,8 +1,8 @@
-# TokenMiser v1.1.1
+# TokenMiser v1.2.0
 
 **Every token counts.**
 
-Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review and documentation maintenance. Opus remains responsible for material decisions and final acceptance; routine reasoning is delegated to Sonnet and discovery to Haiku. The project-local installer never changes Beads, unit-of-work configuration, global settings or permissions. The optional host CBM control plane is separately authorised and native-gated.
+Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review, documentation maintenance and routine task administration. Opus remains responsible for material decisions and final acceptance; routine engineering reasoning is delegated to Sonnet and discovery, documentation and task administration to Haiku. The project-local installer never changes Beads, unit-of-work configuration, global settings or permissions. The optional host CBM control plane is separately authorised and native-gated.
 
 ## Architecture
 
@@ -22,7 +22,11 @@ flowchart TD
     DA --> I
     P --> DOC[Documentarian - Haiku High]
     DOC -->|Documentation diff and evidence| P
-    DOC --> M[Codebase Memory MCP - explicit queries]
+    P --> TC[Task Clerk - Haiku Medium]
+    TC --> TB[Available task MCP backend]
+    TC --> M
+    TC -->|Verified ticket result| P
+    DOC --> M[Codebase Memory MCP]
     E --> M
     D --> M
     DA --> M
@@ -39,7 +43,7 @@ flowchart TD
     P --> A[Verify actual diff, tests and risk acceptance]
 ```
 
-Reviewer, Reviewer-Advanced and Documentarian are leaf agents: additional Investigator work is requested through their parent, not spawned by these agents. The architecture is an intended routing contract, not a runtime sandbox. See the agent pages for boundaries, escalation and evidence.
+Reviewer, Reviewer-Advanced, Documentarian and Task Clerk are leaf agents: additional Investigator work is requested through their parent, not spawned by these agents. The architecture is an intended routing contract, not a runtime sandbox. See the agent pages for boundaries, escalation and evidence.
 
 | Agent | Model / effort | Documentation |
 | --- | --- | --- |
@@ -50,7 +54,38 @@ Reviewer, Reviewer-Advanced and Documentarian are leaf agents: additional Invest
 | Reviewer | Sonnet 5.5 High | [Reviewer](docs/reviewer.md) |
 | Reviewer-Advanced | Opus 5.5 High | [Reviewer-Advanced](docs/reviewer-advanced.md) |
 | Documentarian | Haiku 5.5 High | [Documentarian](docs/documentarian.md) |
+| Task Clerk | Haiku 5.5 Medium | [Task Clerk](docs/task-clerk.md) |
 | Shared graph retrieval | Codebase Memory MCP | [Integration and security](docs/codebase-memory-mcp.md) |
+
+## Agent portfolio
+
+```mermaid
+flowchart TD
+    P[Existing orchestrator - Opus] --> H
+    P --> S
+    P --> O
+    subgraph H[Haiku - efficient specialist operations]
+        I[Investigator - High]
+        DOC[Documentarian - High]
+        TC[Task Clerk - Medium]
+    end
+    subgraph S[Sonnet - engineering and verification]
+        E[Engineer - High]
+        D[Diagnostics - High]
+        R[Reviewer - High]
+    end
+    subgraph O[Opus - authorised advanced reasoning]
+        DA[Diagnostics-Advanced - High]
+        RA[Reviewer-Advanced - High]
+    end
+    H --> X[Host-available skills and MCP services]
+    S --> X
+    O --> X
+    X --> CBM[Optional Codebase Memory MCP]
+    X --> PM[Linear / other task backends]
+```
+
+All eight specialists can invoke relevant skills on demand and discover and call host-available MCP tools directly. This is the trusted extensibility default, not a hard role sandbox. The installer does not create MCP registrations or grant permissions. See [extension policy](docs/extensions.md).
 
 ## Install
 
@@ -74,6 +109,7 @@ flowchart LR
     D --> I
     R[Reviewer group] --> I
     DOC[Documentarian] --> I
+    TC[Task Clerk]
     D -.-> DA[Diagnostics-Advanced bundled]
     R -.-> RA[Reviewer-Advanced bundled]
 ```
@@ -87,8 +123,9 @@ Solid arrows mean installation prerequisites, not runtime invocation. Advanced t
 | `engineer` | Investigator, Diagnostics, Engineer | 4 |
 | `reviewer` | Investigator, Reviewer | 3 |
 | `documentarian` | Investigator, Documentarian | 2 |
-| `engineer reviewer` | All except Documentarian | 6 |
-| `all` | All | 7 |
+| `task-clerk` | Task Clerk | 1 |
+| `engineer reviewer` | Investigator, Diagnostics, Engineer, Reviewer | 6 |
+| `all` | All | 8 |
 
 ```bash
 python3 -B "$INSTALLER" install --agents reviewer --dry-run
@@ -96,7 +133,20 @@ python3 -B "$INSTALLER" install --agents reviewer
 python3 -B "$INSTALLER" install --agents all
 ```
 
-Fresh installations default to all. Omit `--agents` on a same-release rerun to retain the current selection. An explicit selection replaces the entire desired set: preview removals before applying. Only unchanged owned deselected files may be removed. Restore all with `--agents all`. The installer supports `.claude/agents -> ../.agents/agents` and `.claude/skills -> ../.agents/skills`; their targets must already be physical directories in the harness. Other directory aliases are rejected. Shared visibility is not cross-provider compatibility.
+Fresh installations default to all. Omit `--agents` on a same-release rerun to retain the current selection. An explicit selection replaces the entire desired set: preview removals before applying. Only unchanged owned deselected files may be removed. Restore all with `--agents all`. Use `add --agents NAME` for additive installation or `remove --agents NAME` for dependency-aware removal; see [management guide](docs/management.md). The installer supports `.claude/agents -> ../.agents/agents` and `.claude/skills -> ../.agents/skills`; their targets must already be physical directories in the harness. Other directory aliases are rejected. Shared visibility is not cross-provider compatibility.
+
+## Manage from an LLM chat
+
+Invoke `/tokenmiser` in a Claude Code harness where the extracted skill is discovered. Example requests:
+
+- `/tokenmiser install Task Clerk` or `/tokenmiser install Reviewer`
+- `/tokenmiser list agents` or `/tokenmiser remove Documentarian`
+- `/tokenmiser configure CBM using my existing installation`
+- `/tokenmiser discover repositories under ./repos and show me the candidates`
+- `/tokenmiser add collection omen at ./repos`
+- `/tokenmiser index ./repos/backend/dex/options` or `/tokenmiser index collection omen`
+
+The skill loads relevant references, previews changes and translates requests into deterministic commands. Native compatibility/permission and operator approval gates still apply. It never treats collection discovery as approval. See [management](docs/management.md), [CBM installation](docs/cbm-installation.md) and [repository collections](docs/cbm-project-management.md).
 
 ## Use
 
@@ -106,21 +156,25 @@ Ask your main agent to delegate substantive work using the loaded rules or expli
 - `Use Engineer to implement the approved validation fix; supply write scope, requirements, baseline and test commands.`
 - `Use Diagnostics to independently test tenant isolation, replay protection and state invariants against the approved specification.`
 - `Use Documentarian to update docs/usage.md from the approved implementation and verified test output; preserve security requirements and return evidence and outstanding checks.`
+- `Use Task-Clerk to retrieve DEX-123 and add the supplied progress comment; do not change status.`
 - `Use Reviewer to independently assess the actual diff, original requirements and verified test results; return blocking findings and scope gaps.`
 
 Handoffs must be self-contained: objective, acceptance criteria, authorised roots and baseline, scopes, applicable security decisions, source and LSP evidence, commands, deliverables and unknowns. Parent owns escalation, exclusive write coordination and independent acceptance; advanced-tier scope and expenditure must be explicitly authorised upstream. Fresh named agents do not inherit the conversation automatically. Material runtime and orchestration failures must be recorded and raised with reproducible redacted evidence; see [agent diagnostics](docs/agent-diagnostics.md).
 
-## Codebase Memory MCP
+## Skills and MCP extensions
 
-Default registration `codebase-memory-mcp`. All seven installed agent definitions receive the same 13 exact query names (or the configured subset). Use direct bounded graph queries for targeted lookups; Investigator handles broad/exhaustive discovery. No arbitrary MCP servers, mutation tools or automatic approvals. Native-only works without the server:
+Fresh installs inherit the host's available tool pool, excluding direct native tools incompatible with each role. Skills load on demand, not as a preloaded catalogue. MCP access is not restricted by TokenMiser to CBM or a fixed set of servers; Task Clerk can use Linear or any applicable task MCP. Actual availability, permissions and trust remain with Claude Code and the connected services. No automatic approval. Direct native exclusions are not an indirect-execution sandbox: skills and MCP may perform writes, shell commands or delegation. Role scope and acceptance authority remain instructions. See [extension policy](docs/extensions.md).
 
 ```bash
-claude mcp list
-python3 -B "$INSTALLER" install --native-only
-python3 -B "$INSTALLER" permissions
+# Fresh default, or restore inheritance in the same release:
+python3 -B "$INSTALLER" install --inherit-mcp
 ```
 
-Use `--mcp-server NAME` and `--mcp-tools NAME ...` to configure the actual registration and supported subset. Use `--all-mcp-tools` to restore the 13-name default set while retaining the configured registration; verify that your server supports them first. `permissions` prints approvals for review; does not edit settings. Never grant wildcard access. See the [complete integration guide](docs/codebase-memory-mcp.md) for registration, restoring the default set, freshness, permission and runtime checks.
+Optional explicit modes (`--mcp-tools`, `--all-mcp-tools`, `--native-only`, `--task-tools`) remain available for operators who deliberately prefer a narrowed tool selection. They switch off MCP inheritance, not skill invocation. `permissions` never proposes global Task Clerk write approvals.
+
+## Codebase Memory MCP
+
+CBM is optional. Direct bounded graph queries aid discovery, not proof of source behaviour. Use an existing host MCP registration or separately provision the shared daemon. No release/digest catalogue is required. See [CBM installation](docs/cbm-installation.md) and [integration](docs/codebase-memory-mcp.md). The operator-owned host controller has its own native compatibility, lifecycle and project admission gates; ordinary agent installation does not start or index anything.
 
 ## Documentation maintenance and verification
 
@@ -208,15 +262,15 @@ CBM=.agents/skills/tokenmiser/scripts/cbm.py
 python3 -B "$CBM" plan --mode managed --root /absolute/path/to/approved/repository
 ```
 
-Read [installation](docs/cbm-installation.md), [architecture](docs/cbm-architecture.md), [compatibility](docs/cbm-compatibility.md), [harness integration](docs/cbm-harness-integration.md), [project routing](docs/cbm-project-management.md), [operations](docs/cbm-operations.md), [security](docs/cbm-security.md) and [validation](docs/cbm-validation.md) before applying. Reuse existing compatible binary or stage a verified local artifact; no automatic migration or takeover. Keep agents native-only until actual MCP permissions are verified.
+Read [installation](docs/cbm-installation.md), [architecture](docs/cbm-architecture.md), [compatibility](docs/cbm-compatibility.md), [harness integration](docs/cbm-harness-integration.md), [project routing](docs/cbm-project-management.md), [operations](docs/cbm-operations.md), [security](docs/cbm-security.md) and [validation](docs/cbm-validation.md) before applying. Reuse an operator-trusted local binary or stage a local artifact; no automatic migration or takeover. Verify effective host permissions and native compatibility before using managed CBM.
 
 
 ### v1.1.0 operational changes
 
 - Reconciliation invalidates old observations and records each synchronous index submission before sending it. An uncertain submission blocks automatic resubmission; inspect `projects` and explicitly clear only after verifying native terminal state.
 - New empty-cache configuration has a resumable intent; pre-existing caches remain readback-only unless the operator reconciles them manually. `settings-check` reports matching keys using reviewed native CLI readback; it is not passive doctor.
-- `agent-config` emits the reviewed exact registration and query subset for `install.py`; it does not change permissions. Optional native restricted profiles require explicit schema and effect evidence.
-- The older candidate pin is not a supported native-release claim. The installed binary may be different; use its verified digest and compatibility record.
+- `agent-config` recommends inherited MCP access and supplies optional exact configuration arguments; it does not change permissions. Optional native restricted profiles require explicit schema and effect evidence.
+- The installed CBM release is operator-selected. No binary or archive checksum gate is imposed; native compatibility remains required.
 
 See [the v1.1.0 audit](docs/audit.md) for findings and remaining P0 blockers.
 

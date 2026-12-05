@@ -4,7 +4,7 @@
 
 ## Readiness notice
 
-v1.1.1 retains the opt-in control-plane implementation, fixture tests and native acceptance runbook. **It is not a native-validated CBM deployment.** No native CBM binary, network download or real systemd user session was available in development. The compatibility record intentionally ships incomplete; never fill it with guessed output or fixture values. The original agent installer is independent, continues to work with `--native-only`, and does not launch this subsystem. No changes to the user's live host were made.
+v1.1.2 retains the opt-in control-plane implementation, fixture tests and native acceptance runbook. **It is not a native-validated CBM deployment.** No native CBM binary, network download or real systemd user session was available in development. The compatibility record intentionally ships incomplete; never fill it with guessed output or fixture values. The original agent installer is independent, continues to work with `--native-only`, and does not launch this subsystem. No changes to the user's live host were made.
 
 ## Deployment choice
 
@@ -22,46 +22,27 @@ Ubuntu/Linux non-root target UID, Python 3.9+ (3.13 tested), Git, local private 
 
 ## Start with the existing installation
 
-From the harness root, define the script and one explicit actual ordinary Git checkout:
-
 ```bash
 CBM=.agents/skills/tokenmiser/scripts/cbm.py
 ROOT=/absolute/path/to/approved/repository
 command -v codebase-memory-mcp
-```
-
-Do not run the binary to discover its version in the production cache until the effects of the selected release have been checked in a disposable account. Inspect package provenance, path, SHA-256 and official release notes. Plan the managed deployment (does not start a daemon or write files):
-
-```bash
 python3 -B "$CBM" plan --mode managed --root "$ROOT"
 ```
 
-The default candidate is upstream v0.11.0, not a claimed latest or certified release. If your installed binary has a different approved digest, supply the actual tag, independently verified executable digest and publisher evidence reference:
-
-```bash
-python3 -B "$CBM" plan --mode managed --root "$ROOT" \
-  --binary /absolute/path/to/existing/codebase-memory-mcp \
-  --release "$VERIFIED_TAG" --sha256 "$VERIFIED_BINARY_SHA256" \
-  --provenance "$REVIEWED_PUBLISHER_EVIDENCE"
-```
-
-Use the same arguments with `apply` after reviewing the plan. `apply` stages files, not a working deployment; no service enabled or started. It prints `staged`. It preserves a compatible binary without copying. Incompatible bytes, inherited CBM environment conflicts, foreign manifests, modified owned files, symlinks and unowned unit collisions cause refusal. Existing unmanaged client registrations must be inspected in their actual scopes; no all-client discovery is claimed. Default cache is `~/.cache/codebase-memory-mcp`, runtime parent unset (native default), 4 workers, warn logs, diagnostics disabled. Override with `--cache`, `--runtime`, `--workers`, `--health-interval`. Repeat `--root` for additional explicit non-overlapping checkouts. Plan includes `contract_sha256` for the compatibility record.
+Use a trusted local executable. No digest, fixed release catalogue or publisher-proof argument is required. `--binary PATH` selects a non-default executable; optional `--release LABEL` and `--provenance TEXT` record operator assertions, not verified publisher identity. Plan does not invoke the binary, create a daemon or write files. Local paths must be physical, safe, executable and nonempty. A different existing binary is never overwritten automatically. Apply the same approved arguments with `apply` to stage integration; native activation requires the compatibility gate. Default cache, environment and resource settings are unchanged. Repeat `--root` for individual checkouts, or use the collection workflow below. Existing nonempty caches and partial installations remain subject to explicit reconciliation.
 
 ## Clean binary installation
 
-Obtain a **pinned official** release archive and its published checksums/attestation using your normal trusted download procedure. Do not use `curl | bash`, mutable `latest`, or the upstream installer write mode. Inspect [compatibility and provenance](cbm-compatibility.md). Store the archive locally under an account-owned private location. The included extractor requires separate expected archive and binary SHA-256 values, scans members, refuses traversal/links/special entries, copies only the unique `codebase-memory-mcp` executable to a new path, verifies its hash and never runs it.
+Obtain a trusted native build yourself. The installer neither downloads nor authenticates upstream artifacts. The optional extractor copies only the unique `codebase-memory-mcp` executable from a local tar archive, rejecting unsafe entries; it does not verify publisher authenticity or content checksums.
 
 ```bash
-python3 -B "$CBM" extract --archive "$VERIFIED_ARCHIVE" \
-  --archive-sha256 "$VERIFIED_ARCHIVE_SHA256" \
-  --binary-sha256 "$VERIFIED_BINARY_SHA256" --output "$STAGED_BINARY"
+python3 -B "$CBM" extract --archive "$LOCAL_ARCHIVE" --output "$STAGED_BINARY"
 python3 -B "$CBM" plan --mode managed --root "$ROOT" \
   --binary "$HOME/.local/bin/codebase-memory-mcp" --source-binary "$STAGED_BINARY"
-# Add explicit release/digest/provenance options for a non-default candidate.
-# Repeat the reviewed command with apply instead of plan.
+# Apply the approved plan; repeat later without --source-binary once the target exists.
 ```
 
-No automatic download or update is implemented. A supplied archive hash is not publisher authentication. Fresh binary publication is exclusive and digest checked, outside the configuration journal; the binary is retained even on later staging failure or removal. It is never automatically deleted, because other consumers may use it.
+Binary publication is exclusive and retained on later failure/removal. After staging, use the actual manifest contract and the `apply` output (including its `contract_sha256` and `binary_identity`); the newly published inode differs from the source. The local identity is metadata, not a digest or authenticity proof. A change after staging requires coordinated native revalidation and clean provisioning, not a release downgrade. Existing daemon and index data are not automatically removed.
 
 ## Native approval and shared settings
 
@@ -109,3 +90,7 @@ python3 -B "$CBM" abandon-settings-intent --confirm-retain-cache
 ```
 
 `settings-check` reports a match boolean per known key, not arbitrary native output. Resume requires the original cache inode and launch contract, the original UI configuration bytes, unchanged completed keys, and the recorded prior or desired value of the pending key. If the native write committed before a timeout, matching readback avoids repeating it. A mismatched value refuses continuation. Do not resume while other clients are active. Abandonment is not rollback and leaves native data intact; reconcile before subsequent activation. Startup and removal refuse unresolved settings intent. Existing nonempty caches without an intent cannot be adopted for writes.
+
+## Collections during setup
+
+For a directory containing many separate clones, first run `python3 -B "$CBM" plan --mode managed --collection omen=/absolute/container` (or `--discover-repos /absolute/container` for an unnamed discovery preview). It reports candidates, does not approve them and does not execute CBM. Review exact checkout paths; apply using `--collection omen=/absolute/container --root /absolute/repo1 --root /absolute/repo2` with the reviewed binary/settings options. At least one explicit checkout is required at apply time. Discovery-only options are refused by apply. Once staged, use `collection-add`, `discover`, `register --dry-run`, and targeted `reconcile` per [project management](cbm-project-management.md). Through chat, request `/tokenmiser configure CBM` and the skill follows the same gates. No automatic native compatibility approval.

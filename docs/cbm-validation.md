@@ -2,14 +2,14 @@
 
 [Compatibility](cbm-compatibility.md) · [Source specification](specifications/cbm-persistent-daemon-v1.1.md) · [Installation](cbm-installation.md)
 
-All native acceptance remains **NOT RUN** in this development environment (root container, supervisord as PID 1, native binary absent, outbound DNS/download unavailable). Mock/synthetic tests are not native interoperability. This is an implementation preview, not production-ready approval. The specification's P0 release gate remains open. Use a disposable Ubuntu systemd VM and non-root account; do not operate on live caches or clients during testing. Use synthetic Git roots, including same-basename clones, nested/ignored/credential canaries, worktree, dirty/untracked/renamed/deleted files and an unapproved root. Do not use production secrets. Record exact tag, commit, architecture, artifact and binary digests, provenance, commands, exit statuses, boot ID, harness versions and sanitised observations. No arbitrary sleeps; use bounded polling and native evidence.
+All native acceptance remains **NOT RUN** in this development environment (root container, supervisord as PID 1, native binary absent, outbound DNS/download unavailable). Mock/synthetic tests are not native interoperability. This is an implementation preview, not production-ready approval. The specification's P0 release gate remains open. Use a disposable Ubuntu systemd VM and non-root account; do not operate on live caches or clients during testing. Use synthetic Git roots, including same-basename clones, nested/ignored/credential canaries, worktree, dirty/untracked/renamed/deleted files and an unapproved root. Do not use production secrets. Record exact tag, commit, architecture, actual local build and operator trust/provenance decision, commands, exit statuses, boot ID, harness versions and sanitised observations. No arbitrary sleeps; use bounded polling and native evidence.
 
 ## Native runbook
 
-1. Obtain the exact official artifact and verify publisher/checksums. Review tagged help/source/config/tools, not mutable main. In disposable account prepare separate 0700 cache/runtime and config JSON `{"ui_enabled":false}` before any native invocation, disable network access if required, inspect actual listening sockets. Use `cbm_preflight.py` for bounded CLI and schemas evidence. Verify passive `daemon status` against stopped state without creating a daemon/cache/watch. Inspect settings list/readback and supported policy keys, effect of config command before/after startup, full persistent identity. If native status cannot prove ownership/persistence, managed approval is blocked.
+1. Obtain a trusted local build; record publisher verification if performed, not as an installer gate. Review tagged help/source/config/tools, not mutable main. In disposable account prepare separate 0700 cache/runtime and config JSON `{"ui_enabled":false}` before any native invocation, disable network access if required, inspect actual listening sockets. Use `cbm_preflight.py` for bounded CLI and schemas evidence. Verify passive `daemon status` against stopped state without creating a daemon/cache/watch. Inspect settings list/readback and supported policy keys, effect of config command before/after startup, full persistent identity. If native status cannot prove ownership/persistence, managed approval is blocked.
 2. Verify direct native stdio framing, tools/list pagination, schemas and returned data. Test each candidate query, graph write rejection, actual index effects (including source-side `.codebase-memory` artifacts), allowed roots, ignored canaries and auto-watch of both indexed/unindexed unapproved cwd. Explicitly establish cache-only index and post-disconnect watch probe; do not infer from CLI examples. Capture native `list_projects` identity and path, watch and terminal result fields. Verify configuration and native build/cache/runtime conflicts. Record unknown tools as denied.
 3. Validate systemd user units on disposable host using `systemd-analyze --user verify`, native start/persistent identity, cgroup placement, final-client exit, deliberate daemon crash vs active oneshot, passive health, coordinated shutdown and restart, stopped service not resurrected by timer. Verify recovery and journal conflicts. Test reboot with approved lingering and before any interactive client, capture boot ID and watches after reconciliation. Test without lingering and no-systemd manual path, record limitations. Never use `pkill` or guessed PID files.
-4. Build reviewed compatibility record only from actual evidence; run managed plan/apply/approve/configure, then enable units and reconcile approved roots. Test two actual concurrent native harnesses sharing one daemon and correct project IDs, opposite exit order, actual Claude CLI, remote extension, native VS Code, Codex and custom client. Check each actual version, config scope, cwd, trust/permissions and every eligible agent direct call; blocked mutations and unknown tools. Do not enable restricted agents unless enforcement proven. Observe dirty edits, branches, deleted/moved roots and missing watches. `route` is advisory; verify current source.
+4. Build reviewed compatibility record only from actual evidence; run managed plan/apply/approve/configure, then enable units and reconcile approved roots. Test two actual concurrent native harnesses sharing one daemon and correct project IDs, opposite exit order, actual Claude CLI, remote extension, native VS Code, Codex and custom client. Check each actual version, config scope, cwd, trust/permissions and every eligible agent direct call; blocked mutations and unknown tools. Where hard effect restrictions are required, prove enforcement externally. Observe dirty edits, branches, deleted/moved roots and missing watches. `route` is advisory; verify current source.
 5. Test low disk, large indexing, timeouts, async failure (unsupported by current synchronous implementation), interrupted config/file transaction and existing client concurrent edits. Record precise failures, partial states, recovery and preserved graph integrity. Test manual release change with backup/rebuild and removal preserving unmanaged clients/settings. Benchmark separately; no fixed token savings.
 
 ## Acceptance matrix
@@ -19,8 +19,8 @@ Native column is not-run for every P0 scenario. The offline column identifies ex
 | ID | Scenario | Offline coverage / implementation | Native |
 |---|---|---|---|
 | T01 | clean/repeated apply | fixture staging/reuse/idempotence; service activation gated | not run |
-| T02 | compatible/incompatible binary | digest reuse/conflict tests | not run |
-| T03 | download/checksum/architecture | local extraction/digest tests; automatic download absent | not run |
+| T02 | compatible/incompatible binary | local executable reuse/metadata drift tests | not run |
+| T03 | download/checksum/architecture | local safe extraction tests; checksum gate removed by operator decision; automatic download absent | not run |
 | T04 | paths and malformed configuration | spaces/link/FIFO/archive/JSON tests | not run |
 | T05 | concurrent changes | lock/recovery conflict tests; no hostile-race guarantee | not run |
 | T06 | lifecycle/transient | mocked lease/start/refusal tests | not run |
@@ -30,12 +30,12 @@ Native column is not-run for every P0 scenario. The offline column identifies ex
 | T10 | same basename | synthetic explicit ID/path ambiguity tests | not run |
 | T11 | client shutdown | synthetic owned frontend close tests | not run |
 | T12 | daemon death | passive status/lease mocked; kill not tested | not run |
-| T13 | cache/runtime/build mismatch | inherited env/digest tests | not run |
+| T13 | cache/runtime/build mismatch | inherited env/local identity tests | not run |
 | T14 | dirty/rename/branch | Git observation and source fallback, no native refresh test | not run |
 | T15 | missing/broken project | sequential reconciliation failure handling; native not tested | not run |
 | T16 | worktrees/clones | ordinary checkout identity enforced, worktree unsupported | not run |
 | T17 | canaries/root | broad and symlink rejection fixtures; native ignore not tested | not run |
-| T18 | read-only/malicious tool content | existing static allowlists; actual permission tests outstanding | not run |
+| T18 | read-only/malicious tool content | default inheritance and optional explicit selection; actual effect restrictions depend on host | not run |
 | T19 | unsupported/timeout | synthetic MCP malformed/wrong-id/deadline tests | not run |
 | T20 | resources | synthetic low-disk guard, sequential indexing; actual load absent | not run |
 | T21 | manual release/recovery | no migration, operator backup/rebuild runbook | not run |
@@ -64,7 +64,7 @@ Native column is not-run for every P0 scenario. The offline column identifies ex
 | T44 | low disk/WAL | guard test, no destructive cleanup; native integrity not tested | not run |
 | T45 | opposite exit order | bootstrap closes only frontend; concurrent native sessions unverified | not run |
 | T46 | user config changes | semantic key removal fixture and journal conflict | not run |
-| T47 | disabled/missing/denied | disabled and digest/gate tests, retained existing agent suite | not run |
+| T47 | disabled/missing/denied | disabled and local executable/gate tests, retained existing agent suite | not run |
 | T48 | actual agent permission inventory | static templates only; live calls outstanding | not run |
 | T49 | stale/ignored/language | explicit source fallback; native coverage canaries untested | not run |
 | T50 | comparative benchmark P1 | not measured | not run |
@@ -92,3 +92,7 @@ Release must not claim P0 completion until every applicable native acceptance is
 | Concurrent launch and inventory edit | Cooperating lock refuses launch | not run |
 
 Read `tests/test_cbm.py` and [actual regression log](test-results.txt) for concrete test identities. Native tests must additionally simulate each uncertain operation on disposable native processes and validate effects, not just fixture assertions.
+
+## v1.1.2 management extensions
+
+Offline `tests/test_management_v112.py` covers local binary recognition without a version pin, read-only collection discovery and deduplication, explicit bulk registration/rollback on invalid input, named collection persistence and external refusal, targeted selection and agent tool scope. Native T01–T50 gates remain unchanged and unrun; test the actual installed executable, systemd lifecycle, collection indexing, watcher behaviour and effective permissions before production deployment. No native claims follow from staging or fixture success.

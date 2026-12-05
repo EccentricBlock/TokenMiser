@@ -2,7 +2,7 @@
 
 ## Design objective
 
-Use the existing Haiku High leaf agent for local technical evidence, not a separate RAG application. Preserve the exact tool allowlist and source verification. The parent owns orchestration and final reasoning. The agent prompt contains the operational method; this document is maintenance and evaluation guidance and is not automatically loaded into every investigation.
+Use the existing Haiku High leaf agent for local technical evidence, not a separate RAG application. Preserve source verification and authorised retrieval scope; skills and MCP are inherited by default. The parent owns orchestration and final reasoning. The agent prompt contains the operational method; this document is maintenance and evaluation guidance and is not automatically loaded into every investigation.
 
 ## Retrieval routes
 

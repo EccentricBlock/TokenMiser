@@ -21,7 +21,7 @@ class DiagnosticsInstallerTests(unittest.TestCase):
 
 
     def test_exact_fixed_model_definitions(self):
-        self.run_cli('install')
+        self.run_cli('install', '--all-mcp-tools')
         for rel, name, model in ((I.DIAGNOSTICS, 'Diagnostics', 'claude-sonnet-5-5'),
                                  (I.DIAGNOSTICS_ADVANCED, 'Diagnostics-Advanced', 'claude-opus-5-5')):
             text = (self.root / rel).read_text()
@@ -30,7 +30,7 @@ class DiagnosticsInstallerTests(unittest.TestCase):
             self.assertIn(f'model: {model}\n', front)
             self.assertIn('effort: high\n', front)
             self.assertIn('permissionMode: default\n', front)
-            self.assertIn('tools: Read, Grep, Glob, LSP, Edit, Write, Bash, Agent, ' + ', '.join(I.names({'server': 'codebase-memory-mcp', 'tools': list(I.MCP)})) + '\n', front)
+            self.assertIn('tools: Read, Grep, Glob, LSP, Edit, Write, Bash, Agent, ' + ', '.join(I.names({'server': 'codebase-memory-mcp', 'tools': list(I.MCP)}) + ['Skill','ToolSearch']) + '\n', front)
             for term in ('maxTurns:', 'hooks:', 'memory:', 'isolation:', 'mcpServers:', 'skills:'):
                 self.assertNotIn(term, front)
             self.assertNotIn('@DIAGNOSTICS_', text)

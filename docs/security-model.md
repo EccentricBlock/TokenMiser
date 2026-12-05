@@ -25,13 +25,14 @@ flowchart TD
 
 | Boundary | Configured control | Residual risk / operator control |
 | --- | --- | --- |
-| Investigator | Read/Grep/Glob and exact MCP only; no Agent/Bash/Edit/Write | Native reads and graph queries can disclose outside scope unless externally restricted |
-| Reviewer tiers | Read/Grep/Glob/LSP and exact MCP; no Agent/Bash/Edit/Write | LSP server/plugin trust and server-side access still required |
-| Engineer | Explicit tools, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
+| Investigator | Inherited tools; direct Agent/Bash/Edit/Write/NotebookEdit excluded | Native reads and graph queries can disclose outside scope unless externally restricted |
+| Reviewer tiers | Inherited tools; direct Agent/Bash/Edit/Write/NotebookEdit excluded | LSP server/plugin trust and server-side access still required |
+| Engineer | Inherited tools, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
 | Diagnostics tiers | Same engineering tools, instruction-based test-only writes | Path restrictions must be enforced externally; test hooks/dependencies may execute production effects |
 | Documentarian | Edit/Write, no Bash/Agent, docs-only by instruction | Markdown can contain executable/normative instructions; enforce actual paths and protected sections |
+| Task Clerk | Inherited skills and MCP; no direct shell, file writes or Agent | Task mutations can alter durable work state; actual tool effects, scope, permissions and verification must be tested. Host-available task MCP inherited by default. |
 | Child delegation | Investigator/Diagnostics destinations by instruction for capable workers | Nested Agent type filtering may not enforce destinations; parent must verify actual calls; leaf agents exclude Agent |
-| Graph | Same exact configured queries, no mutations or wildcards | Server permissions/project isolation, tool schema, index freshness and server side effects must be independently verified |
+| Graph | Host-inherited MCP; administrative effects outside routine assignment authority | Server permissions/project isolation, tool schema, index freshness and server side effects must be independently verified |
 | Model | Fixed model/effort in frontmatter | Parent/runtime environment/provider overrides; inspect effective invocation, never assume requested = effective |
 | Installer | Current-release manifest, file checks, supported aliases, advisory lock and per-file atomic replace | Trust local administrator; malicious concurrent writer, mount manipulation, ACL/xattr changes, process crash and filesystem failures not fully isolated |
 | Incidents | Redacted evidence and parent-owned persistence | External monitor required for orchestrator crash; no automated logging |
@@ -47,3 +48,9 @@ The evidence verifier reports whether hashes came only from the claims or a sepa
 ## Optional CBM host boundary
 
 [CBM security](cbm-security.md) details per-UID trusted sharing, separate host ownership, native compatibility and effect gating; no hard project query ACL or daemon sandbox is claimed.
+
+Task Clerk must follow explicit backend and workflow policy, treat ticket text as untrusted and verify exact before/after fields. The optional explicit mode validates exact tool-name syntax and prevents configured CBM registration reuse, but cannot establish arbitrary third-party tool effects. Operator must reject destructive or overly broad task tools, and independently enforce write scope. `permissions` is a proposed fragment, not automatic approval. Do not globally grant write tools solely to enable the clerk. No automatic acceptance or blind retries. Collection discovery is bounded and non-mutating; persisted collection names do not grant repository access or approve future clones.
+
+## Trusted extensions
+
+The operator explicitly chose unrestricted skill identities and MCP server inheritance. Skills may invoke shell snippets, fork agents, or cause other effects; MCP servers may mutate files, tickets, graphs or external systems. These are intentional residual risks. No read-only or documentation-only hard boundary is claimed. Use separate identities, host permissions and server ACLs where actual isolation is required. See [extension policy](extensions.md).

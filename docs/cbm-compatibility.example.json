@@ -1,7 +1,6 @@
 {
-  "release": "v0.11.0",
-  "architecture": "x86_64",
-  "sha256": "a831cdcafaed7b1f7c23ce996a72a035f2188d7e20e9a18f39ec4b2d4e3302a6",
+  "release": "operator-unreported",
+  "architecture": null,
   "contract_sha256": null,
   "provenance": null,
   "evidence": {},
@@ -23,5 +22,6 @@
   "mapping": {},
   "harnesses": {},
   "frontend_args": [],
-  "frontend_schemas": {}
+  "frontend_schemas": {},
+  "binary_identity": null
 }

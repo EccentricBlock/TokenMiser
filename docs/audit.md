@@ -1,3 +1,24 @@
+# TokenMiser v1.1.2 — management and routine task administration
+
+## Release findings and decisions
+
+| Finding | Correction |
+|---|---|
+| Single-agent requests could replace existing selection | Additive `add` and dependency-aware `remove`, resolved under workspace lock |
+| Routine ticket administration consumed expensive model context | Task Clerk, Haiku Medium, no advanced tier, no file writes or shell |
+| Task backend capability was undefined | Separate exact reviewed MCP allowlist; no task tools by default; no automatic approvals |
+| Installed CBM v0.12.1 failed old digest default | Recognise official standard/portable hashes by architecture, report actual/expected on mismatch |
+| Container paths could not be used for multi-repo workflows | Bounded read-only discovery, saved named collections, explicit bulk registration |
+| Indexing always reconciled the whole inventory | Target root or collection; preserve unrelated observations for same daemon/boot |
+| Management instructions were scattered | Unified explicit `/tokenmiser` skill, progressive references, updated architecture, user and maintenance docs |
+| Targeted reconciliation could obscure observation age | Per-project check timestamp; preserve untouched same-generation observations unchanged; discard observations from another generation |
+| Explicit release tag could contradict a known binary hash | Refuse mismatched recognised-release labels |
+| Task Clerk description contained an unquoted YAML colon | Quote frontmatter description; verify rendered YAML and retain a regression assertion |
+
+No native CBM binary or live task/harness evaluation was performed. Native acceptance remains a blocker. Collection auto-registration/indexing, configurable exclusions, non-Git roots, nested checkouts within existing repos and automated Codex/JSONC configuration remain unsupported. Task tool effect/scope restrictions require operator review and actual harness/backend enforcement. No historical upgrade path or new runtime service/dependency. Original specification preserved. See `test-results.txt` for executed checks.
+
+## Previous release audit (historical)
+
 # TokenMiser v1.1.1 — delegation identification fix
 
 The v1.1.0 case-insensitive regex rejected ordinary policy containing both a delegation verb and an agent name, including the reported independent-review rule. The patch removes this heuristic, adds an explicit HTML anchor to both generated rule locations, preserves exact ownership verification and refuses orphaned markers and verbatim current-release rules. Custom rules may conflict semantically; operator review remains necessary. CBM behaviour is unchanged apart from release identity. Native acceptance remains unverified. No live configuration was modified.
@@ -91,3 +112,17 @@ No migration, historical renderer, adoption, force overwrite, automatic permissi
 See actual [test results](test-results.txt), [runtime acceptance](runtime-validation.md), [security model](security-model.md) and [evaluation](evaluation.md). Static tests do not establish runtime security, LLM quality, or cost savings.
 
 External references reviewed 2026-12-04: [Claude Code operation and context](https://code.claude.com/docs/en/how-claude-code-works), [settings precedence](https://code.claude.com/docs/en/settings), [troubleshooting](https://code.claude.com/docs/en/troubleshooting). The configured Claude and Codebase Memory MCP versions must still be verified against the installed runtime.
+
+## v1.2.0 recovered release audit
+
+The unfinished staging directory was unavailable after an interrupted generation; reconstructed from the verified v1.1.2 archive. Operator-authorised changes supersede the earlier CBM specification’s binary checksum and default restricted-agent tool catalogue. Source specification preserved unchanged.
+
+| Finding | Correction |
+|---|---|
+| Task Clerk required manually enumerated MCP names | Default host tool inheritance for all eight agents, no server catalogue |
+| Skills unavailable through native invocation | Default inherited Skill and optional explicit Skill/ToolSearch, no preload |
+| Fixed CBM version/hash gates prevented use of legitimate installed versions | Remove binary and archive hash gates; trusted local paths and metadata only |
+| Task permissions preview suggested session-wide mutation approvals | Only optional CBM query fragment, no task approvals |
+| Architecture lacked model-tier portfolio | Main README portfolio and extension diagram |
+
+Residual risks: unrestricted skills/MCP may bypass direct native exclusions; operator trusts the host. Local identity is not publisher authentication, binary integrity proof or a sandbox. Managed CBM compatibility and native T01–T50 tests are not satisfied; the launcher still requires approved exact checkout binding, managed activation still requires actual evidence, existing shared settings remain readback-only and native profiles are optional. No automated version upgrades, download or service changes. See [extension policy](extensions.md), [validation](cbm-validation.md) and [test results](test-results.txt).

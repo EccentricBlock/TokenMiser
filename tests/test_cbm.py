@@ -43,7 +43,7 @@ class CBMTests(unittest.TestCase):
         self.home=Path(self.tmp.name);self.state=self.home/'.config/tokenmiser/cbm'
         self.repo=self.home/'repo with spaces';self.repo.mkdir();subprocess.run(['git','init','-q',str(self.repo)],check=True)
         self.bin=self.home/'codebase-memory-mcp';self.bin.write_bytes(b'fake executable');self.bin.chmod(0o700)
-        self.sha=C.digest(self.bin)
+        self.identity=C.file_identity(self.bin,executable=True);self.original=self.bin.read_bytes()
         self.patcher=patch.object(C,'home_paths',return_value=(self.home,self.state));self.patcher.start();self.addCleanup(self.patcher.stop)
         self.env=patch.dict(os.environ,{k:v for k,v in os.environ.items() if not k.startswith('CBM_')},clear=True);self.env.start();self.addCleanup(self.env.stop)
     def cli(self,*args,expected=0):
@@ -51,11 +51,11 @@ class CBMTests(unittest.TestCase):
         with redirect_stdout(out),redirect_stderr(err): rc=C.main(list(args))
         self.assertEqual(expected,rc,err.getvalue());return json.loads(out.getvalue()) if out.getvalue() else err.getvalue()
     def args(self,mode='managed',binary=None):
-        return ['--mode',mode,'--binary',str(binary or self.bin),'--release','v9.8.7','--sha256',self.sha,'--provenance','synthetic test only','--root',str(self.repo)]
+        return ['--mode',mode,'--binary',str(binary or self.bin),'--release','v9.8.7','--provenance','synthetic test only','--root',str(self.repo)]
     def staged(self,mode='managed'):
         self.cli('apply',*self.args(mode));return C.manifest(self.state)
     def record(self,m):
-        return {'release':m['contract']['release'],'architecture':m['contract']['architecture'],'sha256':self.sha,
+        return {'release':m['contract']['release'],'architecture':m['contract']['architecture'],'binary_identity':m['contract']['binary_identity'],
                 'contract_sha256':hashlib.sha256(S.encode(m['contract'])).hexdigest(),'provenance':'synthetic fixture not native',
                 'evidence':{g:'test fixture' for g in C.GATES},'query_tools':['list_projects'],
                 'schemas':{n:{'type':'object'} for n in ('list_projects','index_status','index_repository')},
@@ -68,16 +68,16 @@ class CBMTests(unittest.TestCase):
     def test_disabled_and_plan_no_writes_or_execution(self):
         with patch.object(C,'native',side_effect=AssertionError('native invoked')):
             self.cli('apply','--mode','disabled');result=self.cli('plan',*self.args())
-        self.assertFalse(self.state.exists());self.assertEqual(self.sha,result['plan']['contract']['sha256'])
+        self.assertFalse(self.state.exists());self.assertEqual(self.identity,result['plan']['contract']['binary_identity'])
     def test_reuse_and_idempotence(self):
         self.staged();snapshot={p:p.read_bytes() for p in self.state.iterdir()};r=self.cli('apply',*self.args())
-        self.assertFalse(r['changed']);self.assertEqual(snapshot,{p:p.read_bytes() for p in self.state.iterdir()});self.assertEqual(self.sha,C.digest(self.bin))
+        self.assertFalse(r['changed']);self.assertEqual(snapshot,{p:p.read_bytes() for p in self.state.iterdir()});self.assertEqual(self.original,self.bin.read_bytes())
     def test_clean_binary_stage_and_no_overwrite(self):
         target=self.home/'bin'/'codebase-memory-mcp';args=self.args(binary=target)+['--source-binary',str(self.bin)]
-        self.cli('apply',*args);self.assertEqual(self.sha,C.digest(target));self.assertTrue(os.access(target,os.X_OK))
+        self.cli('apply',*args);self.assertEqual(self.original,target.read_bytes());self.assertTrue(os.access(target,os.X_OK))
         target.write_bytes(b'changed');self.cli('apply',*args,expected=1);self.assertEqual(b'changed',target.read_bytes())
-    def test_digest_mismatch_does_not_write(self):
-        self.bin.write_bytes(b'changed');self.cli('apply',*self.args(),expected=1);self.assertFalse(self.state.exists())
+    def test_non_executable_does_not_write(self):
+        self.bin.chmod(0o600);self.cli('apply',*self.args(),expected=1);self.assertFalse(self.state.exists())
     def test_symlink_and_broad_root_refused(self):
         alias=self.home/'alias';alias.symlink_to(self.repo,target_is_directory=True)
         for p in (alias,self.home):
@@ -95,7 +95,7 @@ class CBMTests(unittest.TestCase):
             self.assertEqual('unknown',self.cli('doctor')['daemon'])
     def test_record_binding_and_unknown_tools(self):
         m=self.staged();r=self.record(m)
-        for bad in (dict(r,sha256='0'*64),dict(r,contract_sha256='0'*64),dict(r,query_tools=['delete_project']),dict(r,evidence={})):
+        for bad in (dict(r,binary_identity=[0]*6),dict(r,contract_sha256='0'*64),dict(r,query_tools=['delete_project']),dict(r,evidence={})):
             with self.assertRaises(ValueError):C.validate_record(m,bad)
     def test_external_no_lifecycle_and_removal(self):
         m,r=self.approved('external')
@@ -176,10 +176,10 @@ class CBMTests(unittest.TestCase):
     def test_archive_extract_and_traversal_refusal(self):
         archive=self.home/'release.tar.gz';target=self.home/'output'
         with tarfile.open(archive,'w:gz') as tar:tar.add(self.bin,arcname='release/codebase-memory-mcp')
-        self.assertTrue(C.extract_binary(archive,C.digest(archive),target,self.sha)['extracted']);self.assertEqual(self.sha,C.digest(target))
+        self.assertTrue(C.extract_binary(archive,target)['extracted']);self.assertEqual(self.original,target.read_bytes())
         target.unlink()
         with tarfile.open(archive,'w:gz') as tar:tar.add(self.bin,arcname='../codebase-memory-mcp')
-        with self.assertRaises(ValueError):C.extract_binary(archive,C.digest(archive),target,self.sha)
+        with self.assertRaises(ValueError):C.extract_binary(archive,target)
         self.assertFalse(target.exists())
     def test_route_requires_current_generation_and_approved_project(self):
         m,r=self.approved();entry=m['inventory'][0]['id']
@@ -316,7 +316,7 @@ class CBMTests(unittest.TestCase):
             self.cli('publish','--kind','claude','--config',str(cfg),'--name','wrong-name',expected=1)
             self.assertFalse(cfg.exists())
             self.cli('publish','--kind','claude','--config',str(cfg));result=self.cli('agent-config')
-            self.assertEqual(['--mcp-server','codebase-memory-mcp','--mcp-tools','list_projects'],result['installer_args'])
+            self.assertEqual(['--inherit-mcp'],result['installer_args']);self.assertEqual(['--mcp-server','codebase-memory-mcp','--mcp-tools','list_projects'],result['optional_explicit_args'])
             self.assertEqual(['mcp__codebase-memory-mcp__list_projects'],result['permissions']['allow'])
             cfg.write_text('{}');self.cli('agent-config',expected=1)
 
@@ -330,7 +330,7 @@ class CBMTests(unittest.TestCase):
         r['frontend_args']=['--unsafe']
         with self.assertRaises(ValueError):C.validate_record(m,r)
 
-    def test_launch_rechecks_digest_and_passes_profile(self):
+    def test_launch_rechecks_local_identity_and_passes_profile(self):
         m,r=self.approved('external');r['frontend_args']=['--tool-profile=scout']
         with patch.object(C.Path,'cwd',return_value=self.repo),patch.object(C,'route',return_value={'freshness':'usable-unverified'}),patch.object(C.os,'execve') as execute:
             C.launch(m,self.state,r);self.assertEqual([str(self.bin),'--tool-profile=scout'],execute.call_args.args[1])

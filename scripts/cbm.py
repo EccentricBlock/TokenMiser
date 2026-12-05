@@ -19,10 +19,7 @@ from datetime import datetime, timezone
 from cbm_state import (checked, read, load, encode, private_dir, lock, transaction, recover, atomic, LIMIT)
 from cbm_protocol import Session, strict_json
 
-VERSION='1.1.1'
-TAG='v0.11.0'
-PINS={'x86_64':'a831cdcafaed7b1f7c23ce996a72a035f2188d7e20e9a18f39ec4b2d4e3302a6',
-      'aarch64':'7812062c19030de15ae21ec2d30746447bb2c27bc72f3bf21924ba0e2dacd7e0'}
+VERSION='1.2.0'
 MAX_BINARY=768*1024*1024
 QUERY=('list_projects','index_status','check_index_coverage','search_graph','search_code','trace_path',
        'get_code_snippet','get_file_outline','get_graph_schema','get_architecture','query_graph','detect_changes','compare_graphs')
@@ -37,28 +34,27 @@ GATES=('passive-status','status-identity','settings-readback','ui-disabled','can
        'watch-after-disconnect','cache-only-index','admission-canaries','schema-effects','systemd-lifecycle')
 
 
-def digest(path):
-    path=checked(path); st=path.stat()
-    if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>MAX_BINARY or st.st_size==0:
-        raise ValueError('unsafe binary')
-    h=hashlib.sha256()
-    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
-        ident=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_mode)
-        if ident(os.fstat(f.fileno()))!=ident(st): raise ValueError('binary replaced')
-        for block in iter(lambda:f.read(1024*1024),b''): h.update(block)
-        if ident(os.fstat(f.fileno()))!=ident(st) or ident(path.stat())!=ident(st): raise ValueError('binary changed')
-    return h.hexdigest()
+def file_identity(path, executable=False):
+    """Structural local-file safety, not publisher authentication or a content hash."""
+    path=checked(Path(path)); st=path.lstat()
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or not 0<st.st_size<=MAX_BINARY:
+        raise ValueError('unsafe local artefact')
+    if executable and not os.access(path,os.X_OK):raise ValueError('local binary is not executable')
+    return [st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns,st.st_mode]
 
 
-def extract_binary(archive, archive_sha, target, binary_sha):
-    """Copy only the approved executable from a locally obtained release tarball."""
-    archive=checked(Path(archive));target=checked(Path(target))
-    if not re.fullmatch(r'[a-f0-9]{64}',archive_sha) or not re.fullmatch(r'[a-f0-9]{64}',binary_sha):raise ValueError('expected SHA-256 digests required')
-    if digest(archive)!=archive_sha:raise ValueError('archive digest mismatch')
+def verify_binary(contract):
+    if file_identity(contract['binary'],executable=True)!=contract['binary_identity']:
+        raise ValueError('local executable changed since staging; coordinate native revalidation and clean provisioning')
+
+
+def extract_binary(archive,target):
+    """Copy only the executable from an operator-trusted local release archive."""
+    archive=checked(Path(archive));target=checked(Path(target));before=file_identity(archive)
     if target.exists() or not target.parent.is_dir():raise ValueError('new target in existing private directory required')
     fd,tmp=tempfile.mkstemp(prefix='.cbm-extract-',dir=target.parent);total=0;count=0;found=False
     try:
-        with os.fdopen(fd,'wb') as out,tarfile.open(archive,mode='r|*') as tar:
+        with os.fdopen(fd,'wb') as out,os.fdopen(os.open(archive,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as src,tarfile.open(fileobj=src,mode='r|*') as tar:
             for member in tar:
                 count+=1;total+=member.size
                 name=Path(member.name)
@@ -68,9 +64,9 @@ def extract_binary(archive, archive_sha, target, binary_sha):
                     found=True
                     with tar.extractfile(member) as inp:shutil.copyfileobj(inp,out)
             out.flush();os.fchmod(out.fileno(),0o700);os.fsync(out.fileno())
-        if not found or digest(Path(tmp))!=binary_sha or digest(archive)!=archive_sha:raise ValueError('executable or archive digest mismatch')
-        os.link(tmp,target)
-        return {'extracted':True,'sha256':binary_sha}
+        if not found or file_identity(archive)!=before:raise ValueError('executable absent or archive changed')
+        file_identity(Path(tmp),executable=True);os.link(tmp,target)
+        return {'extracted':True,'trust':'operator-supplied local archive; no publisher/digest verification'}
     finally:Path(tmp).unlink(missing_ok=True)
 
 
@@ -101,6 +97,88 @@ def root_identity(path, home):
     if code or top.splitlines()!=[str(p),str(git)]:raise ValueError('unverified Git checkout identity')
     return {'path':str(p),'device':st.st_dev,'inode':st.st_ino,'git_device':gst.st_dev,'git_inode':gst.st_ino}
 
+
+
+DISCOVERY_EXCLUSIONS=frozenset({'.git','.ssh','.aws','.gnupg','.kube','.docker','.password-store','node_modules','vendor','target','.terraform','.venv','__pycache__','.worktrees'})
+MAX_DISCOVERY_DIRS=50000
+
+
+def collection_identity(path,home):
+    p=checked(Path(path))
+    if home not in p.parents or any(part in DISCOVERY_EXCLUSIONS for part in p.relative_to(home).parts) or not p.is_dir():
+        raise ValueError('collection must be a specific physical directory below HOME, outside excluded trees')
+    st=p.stat()
+    return {'path':str(p),'device':st.st_dev,'inode':st.st_ino}
+
+
+def collection_record(name,path,home):
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}',name):raise ValueError('invalid collection name')
+    return {'name':name,'identity':collection_identity(path,home)}
+
+
+def discover_repos(paths,home):
+    """Read-only bounded discovery; stop at checkout boundaries, never follow links."""
+    found={}; skipped=[]; visits=0
+    def fail(exc):raise ValueError('repository discovery incomplete: '+str(exc)) from exc
+    for path in paths:
+        identity=collection_identity(path,home)
+        for folder,dirs,files in os.walk(identity['path'],topdown=True,followlinks=False,onerror=fail):
+            visits+=1
+            if visits>MAX_DISCOVERY_DIRS:raise ValueError('discovery directory limit exceeded; narrow scope')
+            root=Path(folder)
+            if '.git' in dirs or '.git' in files:
+                dirs[:]=[]
+                try: found[str(root)]=root_identity(root,home)
+                except (ValueError,OSError) as exc:
+                    skipped.append({'path':str(root),'reason':str(exc)})
+                if len(found)>MAX_PROJECTS or len(skipped)>MAX_PROJECTS:raise ValueError('discovery result limit exceeded; narrow scope')
+                continue
+            dirs[:]=sorted(d for d in dirs if d not in DISCOVERY_EXCLUSIONS and not (root/d).is_symlink())
+        if collection_identity(path,home)!=identity:raise ValueError('collection replaced during discovery')
+    return {'candidates':sorted(found),'skipped':skipped,'policy':'ordinary Git roots only; links, excluded directories and nested checkouts within discovered Git roots not traversed; no admission or indexing'}
+
+
+def collection_roots(m,names):
+    entries=m.get('collections',[]);home=Path(m['contract']['home']); roots=[]
+    for name in names:
+        matches=[e for e in entries if e['name']==name]
+        if len(matches)!=1:raise ValueError('unknown collection: '+name)
+        ident=matches[0]['identity']
+        if collection_identity(ident['path'],home)!=ident:raise ValueError('collection identity changed; remove/reapprove')
+        roots.append(ident['path'])
+    return roots
+
+
+def selected_inventory(m,roots=None,collections=None):
+    inventory=m['inventory']; selected=set(roots or [])
+    for name in collections or []:
+        path=Path(collection_roots(m,[name])[0]); matches={e['identity']['path'] for e in inventory if Path(e['identity']['path'])==path or path in Path(e['identity']['path']).parents}
+        if not matches:raise ValueError('collection has no approved projects: '+name)
+        selected.update(matches)
+    if not roots and not collections:return inventory
+    if not selected <= {e['identity']['path'] for e in inventory}:raise ValueError('unapproved targeted root')
+    return [e for e in inventory if e['identity']['path'] in selected]
+
+
+def register_roots(m,paths,home):
+    if m['mode']!='managed':raise ValueError('external inventory is read-only')
+    inventory=list(m['inventory']); added=[]; c=m['contract']
+    for path in paths:
+        ident=root_identity(path,home); root=Path(ident['path'])
+        validate_domains(home,c['binary'],c['cache'],c['runtime'],[root])
+        existing=[e for e in inventory if e['identity']['path']==str(root)]
+        if existing:
+            if len(existing)!=1 or existing[0]['identity']!=ident:raise ValueError('existing checkout identity changed; explicit reapproval required')
+            continue
+        if len(inventory)>=MAX_PROJECTS:raise ValueError('approved root limit exceeded')
+        if any(overlaps(root,e['identity']['path']) for e in inventory):raise ValueError('overlapping inventory root')
+        item={'id':uuid.uuid4().hex,'identity':ident,'watch':True,'approved_at':datetime.now(timezone.utc).isoformat()}
+        inventory.append(item);added.append(str(root))
+    return inventory,added
+
+
+def write_manifest(state,m):
+    old=read(state/'manifest.json');transaction(state/'journal.json',[(state/'manifest.json',old,encode(m),0o600)])
 
 def command_env(contract, root=None):
     env=dict(os.environ)
@@ -146,16 +224,16 @@ def run_bounded(argv, env, cwd, timeout=10):
 
 def native(m, args, timeout=10):
     c=m['contract']; binary=Path(c['binary'])
-    if digest(binary)!=c['sha256']: raise ValueError('binary digest changed')
+    verify_binary(c)
     return run_bounded([str(binary),*args],command_env(c),c['home'],timeout)
 
 
 def inspect_plan(state,plan):
     if plan['mode']=='disabled':return {'mode':'disabled','writes':False}
     c=plan['contract']; cache=Path(c['cache']); binary=Path(c['binary']);
-    details={'binary':'existing-verified' if binary.exists() else 'staged-source-required','cache':'existing' if cache.exists() else 'absent','ownership':'absent','native_process_state':'not-probed'}
+    details={'binary':'existing-local' if binary.exists() else 'staged-source-required','cache':'existing' if cache.exists() else 'absent','ownership':'absent','native_process_state':'not-probed'}
     if read(state/'manifest.json') is not None:
-        m=manifest(state);verify_owned(m);details['ownership']='same-release';details['configuration_matches']=m['mode']==plan['mode'] and m['contract']==c and m['health_interval']==plan['health_interval'] and [e['identity'] for e in m['inventory']]==plan['roots'];details['pending_transaction']=read(state/'journal.json') is not None
+        m=manifest(state);verify_owned(m);details['ownership']='same-release';details['configuration_matches']=m['mode']==plan['mode'] and m['contract']==c and m['health_interval']==plan['health_interval'] and [e['identity'] for e in m['inventory']]==plan['roots'] and m.get('collections',[])==plan.get('collections',[]);details['pending_transaction']=read(state/'journal.json') is not None
     else:
         collisions=[str(state/name) for name in STATE_FILES if read(state/name) is not None]
         if plan['mode']=='managed':collisions += [str(Path(c['home'])/'.config/systemd/user'/name) for name in (SERVICE,RECONCILE,HEALTH,TIMER) if read(Path(c['home'])/'.config/systemd/user'/name) is not None]
@@ -187,16 +265,11 @@ def config(args,home):
     if mode=='disabled': return {'mode':mode}
     binary=resolve_binary(home,args.binary)
     arch=platform.machine()
-    if arch not in PINS: raise ValueError('unsupported architecture')
     source=checked(Path(args.source_binary)) if args.source_binary else binary
-    sha=digest(source)
-    release=args.release or TAG
-    expected=args.sha256 or PINS[arch]
-    if args.release or args.sha256:
-        if not (args.release and args.sha256 and args.provenance and re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+',release) and re.fullmatch(r'[a-f0-9]{64}',expected)):
-            raise ValueError('alternate release requires explicit tag, verified digest and publisher provenance')
-    if sha!=expected: raise ValueError('binary digest mismatch; do not replace existing build automatically')
-    if binary.exists() and (digest(binary)!=sha or not os.access(binary,os.X_OK)): raise ValueError('existing binary conflicts or is not executable; coordinate manual release change')
+    source_identity=file_identity(source,executable=True)
+    release=args.release or 'operator-unreported'
+    if not isinstance(release,str) or not release.strip() or len(release)>128 or any(ord(ch)<32 for ch in release):raise ValueError('invalid operator release label')
+    if binary.exists() and (source!=binary or file_identity(binary,executable=True)!=source_identity):raise ValueError('existing binary conflicts; never replace automatically')
     if not binary.exists() and mode=='external': raise ValueError('external binary must already exist')
     cache=checked(Path(args.cache or str(home/'.cache/codebase-memory-mcp')))
     runtime=checked(Path(args.runtime)) if args.runtime else None
@@ -205,7 +278,7 @@ def config(args,home):
     if not 1<=args.workers<=256: raise ValueError('invalid worker count')
     env={'CBM_CACHE_DIR':str(cache),'CBM_WORKERS':str(args.workers),'CBM_LOG_LEVEL':'warn','CBM_DIAGNOSTICS':'false'}
     if runtime: env['CBM_RUNTIME_DIR']=str(runtime)
-    c={'home':str(home),'uid':os.getuid(),'binary':str(binary),'sha256':sha,'release':release,'architecture':arch,'provenance':args.provenance or 'official release published executable hash; verify attestation separately',
+    c={'home':str(home),'uid':os.getuid(),'binary':str(binary),'binary_identity':source_identity,'release':release,'architecture':arch,'provenance':args.provenance or 'operator-trusted local executable; publisher not verified',
        'cache':str(cache),'runtime':str(runtime) if runtime else None,'environment':env,'policy_revision':1}
     command_env(c)
     if len(args.root)>MAX_PROJECTS:raise ValueError('approved root limit exceeded')
@@ -213,9 +286,17 @@ def config(args,home):
     if len({r['path'] for r in roots})!=len(roots) or any(Path(x['path']) in Path(y['path']).parents for x in roots for y in roots):
         raise ValueError('duplicate or overlapping approved roots')
     if not 15<=args.health_interval<=3600:raise ValueError('invalid health interval')
-    if not roots or len(roots)>MAX_PROJECTS: raise ValueError('active integration requires 1–128 explicitly approved roots')
+    collections=[]
+    for value in getattr(args,'collection',[]):
+        name,sep,path=value.partition('=')
+        if not sep:raise ValueError('collection syntax NAME=/absolute/path')
+        collections.append(collection_record(name,path,home))
+    if len(collections)>MAX_PROJECTS or len({e['name'] for e in collections})!=len(collections):raise ValueError('duplicate or excessive collections')
+    discovery=discover_repos([e['identity']['path'] for e in collections]+getattr(args,'discover_repos',[]),home) if args.action=='plan' and (collections or getattr(args,'discover_repos',[])) else None
+    if args.action=='apply' and getattr(args,'discover_repos',[]):raise ValueError('discovery is preview only; pass explicit --root values')
+    if not roots and not (args.action=='plan' and discovery is not None): raise ValueError('active integration requires 1–128 explicitly approved roots')
     validate_domains(home,binary,cache,runtime,[r['path'] for r in roots])
-    return {'mode':mode,'contract':c,'contract_sha256':hashlib.sha256(encode(c)).hexdigest(),'source_binary':str(source),'roots':roots,'health_interval':args.health_interval}
+    return {'mode':mode,'contract':c,'contract_sha256':hashlib.sha256(encode(c)).hexdigest(),'source_binary':str(source),'roots':roots,'collections':collections,'discovery':discovery,'health_interval':args.health_interval}
 
 
 def quote_unit(value):
@@ -260,13 +341,14 @@ def stage(state,plan):
     existing=read(state/'manifest.json')
     if existing is not None:
         old=manifest(state); verify_owned(old)
-        if any(old[k]!=plan[k] for k in ('mode','contract','health_interval')) or [r['identity'] for r in old['inventory']]!=plan['roots']:
+        if any(old[k]!=plan[k] for k in ('mode','contract','health_interval')) or [r['identity'] for r in old['inventory']]!=plan['roots'] or old.get('collections',[])!=plan.get('collections',[]):
             raise ValueError('existing integration differs; use original remove and explicit clean configuration')
-        if digest(Path(old['contract']['binary']))!=old['contract']['sha256']: raise ValueError('binary drift')
+        verify_binary(old['contract'])
         return {'state':'staged','changed':False}
     if any(read(state/name) is not None for name in STATE_FILES):raise ValueError('partial unowned integration; inspect before staging')
-    c=plan['contract']; binary=Path(c['binary']); source=Path(plan['source_binary'])
-    # Binary publication is separate from the integration journal: retain verified binaries on failure/removal.
+    c=dict(plan['contract']); binary=Path(c['binary']); source=Path(plan['source_binary'])
+    if file_identity(source,executable=True)!=c['binary_identity']:raise ValueError('local source changed since plan')
+    # Binary publication is separate from the integration journal: retain local binaries on failure/removal.
     if not binary.exists():
         if Path(c['home']) not in binary.parents:raise ValueError('new binary must be below HOME')
         if any(read(state/name) is not None for name in STATE_FILES):raise ValueError('partial unowned integration; inspect before staging')
@@ -274,13 +356,14 @@ def stage(state,plan):
         checked(binary.parent).mkdir(mode=0o700,parents=True,exist_ok=True)
         fd,temp=tempfile.mkstemp(prefix='.cbm-',dir=binary.parent)
         try:
-            with os.fdopen(fd,'wb') as f, source.open('rb') as inp:
+            with os.fdopen(fd,'wb') as f, os.fdopen(os.open(source,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as inp:
                 shutil.copyfileobj(inp,f); f.flush(); os.fchmod(f.fileno(),0o700); os.fsync(f.fileno())
-            if digest(Path(temp))!=c['sha256']: raise ValueError('staged binary digest mismatch')
+            if file_identity(source,executable=True)!=c['binary_identity']:raise ValueError('source changed while staging')
+            file_identity(Path(temp),executable=True)
             os.link(temp,binary)  # exclusive publish, never overwrite existing binary
         finally:
             Path(temp).unlink(missing_ok=True)
-    if digest(binary)!=c['sha256'] or not os.access(binary,os.X_OK):raise ValueError('verified executable required')
+    c['binary_identity']=file_identity(binary,executable=True)
     files={}
     for name in ('cbm.py','cbm_state.py','cbm_protocol.py'):
         files[state/name]=Path(__file__).with_name(name).read_bytes()
@@ -295,10 +378,10 @@ def stage(state,plan):
     m={'product':'TokenMiser-CBM','version':VERSION,'schema':1,'mode':plan['mode'],'contract':c,
        'health_interval':plan['health_interval'],'owned':{str(p):hashlib.sha256(d).hexdigest() for p,d in files.items()},
        'inventory':[{'id':uuid.uuid4().hex,'identity':r,'watch':True,'approved_at':datetime.now(timezone.utc).isoformat()} for r in plan['roots']],
-       'clients':{},'compatibility':None}
+       'clients':{},'compatibility':None,'collections':plan.get('collections',[])}
     changes.append((state/'manifest.json',None,encode(m),0o600))
     transaction(state/'journal.json',changes)
-    return {'state':'staged','changed':True,'runtime':'not activated','binary_retained_on_remove':True}
+    return {'state':'staged','changed':True,'runtime':'not activated','binary_retained_on_remove':True,'contract_sha256':hashlib.sha256(encode(c)).hexdigest(),'binary_identity':c['binary_identity']}
 
 
 def compatibility(m, state):
@@ -306,7 +389,7 @@ def compatibility(m, state):
     if raw is None or hashlib.sha256(raw).hexdigest()!=m.get('compatibility'):
         raise ValueError('no approved compatibility record')
     record=strict_json(raw)
-    validate_record(m,record)
+    verify_binary(m['contract']); validate_record(m,record)
     return record
 
 
@@ -314,10 +397,10 @@ def valid_registration(name):
     return isinstance(name,str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}',name) is not None and '__' not in name
 
 def validate_record(m,r):
-    if r.get('release')!=m['contract']['release'] or r.get('sha256')!=m['contract']['sha256'] or r.get('architecture')!=m['contract']['architecture']:
+    if r.get('release')!=m['contract']['release'] or r.get('binary_identity')!=m['contract']['binary_identity'] or r.get('architecture')!=m['contract']['architecture']:
         raise ValueError('compatibility record does not bind to binary')
     if r.get('contract_sha256')!=hashlib.sha256(encode(m['contract'])).hexdigest():raise ValueError('compatibility does not bind canonical launch contract')
-    if not isinstance(r.get('provenance'),str) or not r['provenance'].strip() or not isinstance(r.get('evidence'),dict):raise ValueError('publisher provenance and evidence required')
+    if not isinstance(r.get('provenance'),str) or not r['provenance'].strip() or not isinstance(r.get('evidence'),dict):raise ValueError('operator provenance/trust statement and evidence required')
     required=GATES if m['mode']=='managed' else ('passive-status','canonical-environment','ui-disabled','schema-effects')
     if any(not isinstance(r['evidence'].get(g),str) or not r['evidence'][g].strip() for g in required):raise ValueError('missing native evidence gate')
     if not isinstance(r.get('query_tools'),list) or not r['query_tools'] or len(set(r['query_tools']))!=len(r['query_tools']) or not set(r['query_tools'])<=set(QUERY):raise ValueError('invalid reviewed query subset')
@@ -351,7 +434,7 @@ def validate_record(m,r):
 
 
 def approve(m,state,path):
-    record=load(path); validate_record(m,record)
+    verify_binary(m['contract']); record=load(path); validate_record(m,record)
     data=encode(record); old=read(state/'compatibility.json')
     if old is not None and hashlib.sha256(old).hexdigest()!=m.get('compatibility'):raise ValueError('compatibility drift')
     if m.get('compatibility') and old!=data:raise ValueError('changed compatibility requires clean removal')
@@ -571,12 +654,16 @@ def save_observed(state,identity,results):
     return observed
 
 
-def reconcile(m,state,r,force=False):
+def reconcile(m,state,r,force=False,roots=None,collections=None):
     if m['mode']!='managed':raise ValueError('external registration requires separate operator approval; no mutation')
+    items=selected_inventory(m,roots,collections)
     identity=readiness(m,state,r); c=m['contract']; results=[]; mp=r['mapping']
-    # Invalidate old routing before opening any session. Persist progress after each root.
-    save_observed(state,identity,results)
-    for item in m['inventory']:
+    prior=load(state/'observed.json') if read(state/'observed.json') is not None else {}
+    selected_ids={e['id'] for e in items}; approved_ids={e['id'] for e in m['inventory']}
+    preserved=[e for e in prior.get('projects',[]) if e['entry'] in approved_ids-selected_ids] if prior.get('daemon_identity')==identity and prior.get('boot_id')==boot_id() else []
+    # Invalidate only selected roots; unrelated observations retain their own age and are advisory.
+    save_observed(state,identity,preserved)
+    for item in items:
         root=item['identity']['path']; result={'entry':item['id'],'state':'unknown','watch':'unknown'}
         try:
             if item['id'] in index_intents(state):raise ValueError('unresolved index submission; no automatic retry')
@@ -608,10 +695,12 @@ def reconcile(m,state,r,force=False):
             result.update({'state':'usable-unverified' if before==after else 'stale','watch':'observed','project':pid,'git':after})
         except (ValueError,OSError,TimeoutError,EOFError,KeyError,TypeError,AttributeError,RecursionError) as exc:
             result.update({'state':'failed','error':type(exc).__name__,'pending_index':item['id'] in index_intents(state)})
+        result['checked_at']=datetime.now(timezone.utc).isoformat()
         results.append(result)
-        save_observed(state,identity,results)
+        save_observed(state,identity,preserved+results)
     if readiness(m,state,r)!=identity:raise ValueError('daemon generation changed during reconciliation')
-    return save_observed(state,identity,results)
+    observed=save_observed(state,identity,preserved+results)
+    return dict(observed,projects=results)
 
 
 def route(m,state,r,root):
@@ -649,7 +738,7 @@ def launch(m,state,r):
         raise ValueError('no approved current checkout binding')
     if route(m,state,r,str(root))['freshness']=='stale':raise ValueError('checkout changed since observation; reconcile or use native source')
     c=m['contract']; env=command_env(c,root)
-    if digest(Path(c['binary']))!=c['sha256']:raise ValueError('binary drift before exec')
+    verify_binary(c)
     os.execve(c['binary'],[c['binary'],*r.get('frontend_args',[])],env)
 
 
@@ -691,9 +780,10 @@ def agent_config(m,state,r):
     p=checked(Path(h['config'])); name=h['registration']; obj=load(p)
     if obj.get('mcpServers',{}).get(name)!=client_entry(m,state):raise ValueError('reviewed Claude entry not present; publish or configure first')
     readiness(m,state,r)
-    return {'registration':name,'installer_args':['--mcp-server',name,'--mcp-tools',*r['query_tools']],
+    return {'registration':name,'installer_args':['--inherit-mcp'],
+            'optional_explicit_args':['--mcp-server',name,'--mcp-tools',*r['query_tools']],
             'permissions':{'allow':['mcp__'+name+'__'+tool for tool in r['query_tools']]},
-            'status':'reviewed configuration only; verify actual permissions in every agent'}
+            'status':'host inheritance default; reviewed CBM query fragment is optional, not a permission grant; verify actual tools in every agent'}
 
 
 def remove(m,state):
@@ -741,18 +831,22 @@ def main(argv=None):
     for action in ('plan','apply'):
         q=sub.add_parser(action);q.add_argument('--mode',choices=('disabled','external','managed'),required=True)
         q.add_argument('--binary');q.add_argument('--source-binary');q.add_argument('--cache');q.add_argument('--runtime')
-        q.add_argument('--release');q.add_argument('--sha256');q.add_argument('--provenance')
-        q.add_argument('--root',action='append',default=[]);q.add_argument('--workers',type=int,default=4);q.add_argument('--health-interval',type=int,default=60)
+        q.add_argument('--release',help='Optional operator-supplied version label; not a pin');q.add_argument('--provenance',help='Optional operator trust/source note')
+        q.add_argument('--root',action='append',default=[]);q.add_argument('--collection',action='append',default=[],metavar='NAME=PATH');q.add_argument('--discover-repos',action='append',default=[]);q.add_argument('--workers',type=int,default=4);q.add_argument('--health-interval',type=int,default=60)
     q=sub.add_parser('approve');q.add_argument('record',type=Path)
-    q=sub.add_parser('register');q.add_argument('root')
+    q=sub.add_parser('register');q.add_argument('root',nargs='+');q.add_argument('--dry-run',action='store_true')
+    q=sub.add_parser('discover');q.add_argument('root',nargs='*');q.add_argument('--collection',action='append',default=[])
+    q=sub.add_parser('collection-add');q.add_argument('name');q.add_argument('root')
+    q=sub.add_parser('collection-remove');q.add_argument('name')
+    sub.add_parser('collections')
     q=sub.add_parser('unregister');q.add_argument('root')
-    q=sub.add_parser('reconcile');q.add_argument('--refresh',action='store_true')
+    q=sub.add_parser('reconcile');q.add_argument('--refresh',action='store_true');q.add_argument('--root',action='append');q.add_argument('--collection',action='append')
     q=sub.add_parser('probe');q.add_argument('root')
     q=sub.add_parser('route');q.add_argument('root')
     q=sub.add_parser('configure');q.add_argument('--resume-owned-settings',action='store_true')
     q=sub.add_parser('abandon-settings-intent');q.add_argument('--confirm-retain-cache',action='store_true',required=True)
     q=sub.add_parser('clear-index-intent');q.add_argument('root');q.add_argument('--confirm-no-running-job',action='store_true',required=True)
-    q=sub.add_parser('extract');q.add_argument('--archive',required=True);q.add_argument('--archive-sha256',required=True);q.add_argument('--output',required=True);q.add_argument('--binary-sha256',required=True)
+    q=sub.add_parser('extract');q.add_argument('--archive',required=True);q.add_argument('--output',required=True)
     q=sub.add_parser('publish');q.add_argument('--kind',choices=('claude','vscode'),required=True);q.add_argument('--config',required=True);q.add_argument('--name',default='codebase-memory-mcp')
     for action in ('doctor','health','service-start','service-stop','projects','settings','client-config','remove','recover','launch','settings-check','clear-lease','agent-config'):
         sub.add_parser(action)
@@ -762,7 +856,9 @@ def main(argv=None):
         if args.action=='extract':
             target=checked(Path(args.output))
             if home not in target.parents:raise ValueError('extraction target must be below HOME')
-            result=extract_binary(args.archive,args.archive_sha256,target,args.binary_sha256)
+            result=extract_binary(args.archive,target)
+        elif args.action=='discover' and args.root and not args.collection:
+            result=discover_repos(args.root,home)
         elif args.action in ('plan','apply'):
             plan=config(args,home)
             if args.action=='plan' or plan['mode']=='disabled': result={'plan':plan,'runtime_checks':'not run','state_exists':state.exists(),'inspection':inspect_plan(state,plan)}
@@ -776,7 +872,7 @@ def main(argv=None):
             else:
                 if read(state/'journal.json') is not None:raise ValueError('pending transaction; recover first')
                 m=manifest(state);verify_owned(m); result={'installation':'valid','mode':m['mode'],'daemon':'unknown','healthy':False,'runtime_validation':'not established'}
-                if digest(Path(m['contract']['binary']))!=m['contract']['sha256']:raise ValueError('binary drift')
+                verify_binary(m['contract'])
                 result['compatibility_record']='approved-attestation' if m['compatibility'] else 'absent'
                 result['pending_settings']=read(state/'settings-intent.json') is not None
                 result['pending_index_count']=len(index_intents(state))
@@ -813,6 +909,23 @@ def main(argv=None):
                     m=manifest(state);verify_owned(m)
                     if args.action=='approve':result=approve(m,state,checked(args.record.absolute()))
                     elif args.action=='remove':result=remove(m,state)
+                    elif args.action=='collections':result={'collections':m.get('collections',[])}
+                    elif args.action=='discover':
+                        names=args.collection or ([] if args.root else [e['name'] for e in m.get('collections',[])])
+                        result=discover_repos(args.root+collection_roots(m,names),home)
+                    elif args.action in ('collection-add','collection-remove'):
+                        if m['mode']!='managed':raise ValueError('external inventory is read-only')
+                        entries=m.get('collections',[]); matches=[e for e in entries if e['name']==args.name]
+                        if args.action=='collection-add':
+                            item=collection_record(args.name,args.root,home)
+                            if matches and matches!=[item]:raise ValueError('collection name conflict')
+                            if not matches:
+                                if len(entries)>=MAX_PROJECTS:raise ValueError('collection limit exceeded')
+                                entries=entries+[item]
+                        else:
+                            if len(matches)!=1:raise ValueError('unknown collection')
+                            entries=[e for e in entries if e['name']!=args.name]
+                        m['collections']=entries;write_manifest(state,m);result={'collections':entries,'note':'approved projects and graphs unchanged'}
                     elif args.action=='projects':result={'desired':m['inventory'],'observed':load(state/'observed.json') if (state/'observed.json').exists() else None,'pending_index':index_intents(state)}
                     elif args.action=='clear-index-intent':
                         if m['mode']!='managed':raise ValueError('external inventory is read-only')
@@ -829,16 +942,10 @@ def main(argv=None):
                         if len(old_inventory)==len(m['inventory']):raise ValueError('no exact approved root')
                         old=read(state/'manifest.json');transaction(state/'journal.json',[(state/'manifest.json',old,encode(m),0o600)]);result={'revoked':True,'native_watch':'may persist until coordinated restart','graphs_retained':True}
                     elif args.action=='register':
-                        if m['mode']!='managed':raise ValueError('external inventory is read-only')
-                        ident=root_identity(args.root,home);root=Path(ident['path'])
-                        c=m['contract']
-                        if len(m['inventory'])>=MAX_PROJECTS:raise ValueError('approved root limit exceeded')
-                        validate_domains(home,c['binary'],c['cache'],c['runtime'],[root])
-                        for e in m['inventory']:
-                            other=Path(e['identity']['path'])
-                            if root==other or root in other.parents or other in root.parents:raise ValueError('existing or overlapping inventory root')
-                        m['inventory'].append({'id':uuid.uuid4().hex,'identity':ident,'watch':True,'approved_at':datetime.now(timezone.utc).isoformat()})
-                        old=read(state/'manifest.json');transaction(state/'journal.json',[(state/'manifest.json',old,encode(m),0o600)]);result={'registered':'desired only; run reconcile'}
+                        inventory,added=register_roots(m,args.root,home)
+                        if not args.dry_run and added:
+                            m['inventory']=inventory;write_manifest(state,m)
+                        result={'registered':'preview only' if args.dry_run else 'desired only; run reconcile','added':added,'already_approved':sorted(set(args.root)-set(added)),'dry_run':args.dry_run}
                     else:
                         r=compatibility(m,state)
                         if args.action=='configure':result=configure(m,state,r,args.resume_owned_settings)
@@ -880,10 +987,10 @@ def main(argv=None):
                             if readiness(m,state,r)!=generation or root_identity(args.root,home)!=ident:raise ValueError('daemon or root changed during probe')
                             after=git_observation(args.root)
                             if m['mode']=='external':
-                                projects.append({'entry':entry,'state':'usable-unverified' if before==after else 'stale','watch':'unknown','project':pid,'git':after})
+                                projects.append({'entry':entry,'state':'usable-unverified' if before==after else 'stale','watch':'unknown','project':pid,'git':after,'checked_at':datetime.now(timezone.utc).isoformat()})
                                 save_observed(state,generation,projects)
                                 if before!=after:raise ValueError('checkout observation changed during probe')
-                        elif args.action=='reconcile':result=reconcile(m,state,r,args.refresh)
+                        elif args.action=='reconcile':result=reconcile(m,state,r,args.refresh,args.root,args.collection)
                         elif args.action=='publish':result=publish(m,state,r,args.config,args.kind,args.name)
         print(encode(result).decode(),end='');return 1 if args.action=='reconcile' and any(e['state']!='usable-unverified' for e in result['projects']) else 0
     except (ValueError,OSError,TimeoutError,EOFError,KeyError,TypeError,AttributeError,RuntimeError,RecursionError,re.error,tarfile.TarError,subprocess.SubprocessError) as exc:

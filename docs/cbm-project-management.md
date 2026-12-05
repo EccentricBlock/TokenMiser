@@ -34,4 +34,34 @@ flowchart TD
 
 Observed state is separate from desired, can be stale, and is never authoritative. `route` requires current boot/daemon identity and the current approved physical root. It returns `usable-unverified` or `stale` when the recorded Git observation differs, never verified-for-task. The launcher refuses stale bindings. Git HEAD, dirty/untracked indication and SHA-256 of Git status output are recorded before/after managed reconciliation; equality cannot prove no concurrent edits or coverage. On a changed observation return stale. Verify source and relevant files at task time, especially negative claims, ignored files, language gaps and concurrent edits; do not substitute main graph for worktree. External mode `probe ROOT` invalidates the affected prior binding before reading an existing approved project mapping, no indexing. It may register native session watches as an upstream side effect in the trusted account; requires reviewed native effect evidence. `unregister` immediately revokes managed routing; residual native watch may survive until coordinated restart, and graph is retained. Missing/replaced directory requires fresh approval. No automatic graph deletion, worktree handling, multi-root implicit selection or index format migration.
 
-At the beginning of managed reconciliation, previous observations are invalidated; each completed root is persisted, so an interruption cannot leave the unprocessed old routes available. An uncertain pending index blocks that root's route, resubmission and revocation. Inspect native terminal state before using `clear-index-intent ROOT --confirm-no-running-job`, then reconcile again. The status-output digest detects changed Git path/status inventories, not subsequent changes to contents of an already dirty file. Missing HEAD/status or changed observation is stale; source verification is always required. The launcher uses a nonblocking account lock through its final checks and exec, which excludes cooperating inventory changes but cannot revoke already-running frontends.
+At the beginning of managed reconciliation, observations for the selected roots are invalidated; each completed root is persisted, so an interruption cannot leave the unprocessed old routes available. An uncertain pending index blocks that root's route, resubmission and revocation. Inspect native terminal state before using `clear-index-intent ROOT --confirm-no-running-job`, then reconcile again. The status-output digest detects changed Git path/status inventories, not subsequent changes to contents of an already dirty file. Missing HEAD/status or changed observation is stale; source verification is always required. The launcher uses a nonblocking account lock through its final checks and exec, which excludes cooperating inventory changes but cannot revoke already-running frontends.
+
+## Named repository collections (v1.1.2)
+
+A collection records a physical container path and its device/inode identity. A repository is a separately approved ordinary Git checkout with its own native index. Discovery walks ordinary folders recursively, does not follow symlinks and stops at the first checkout boundary. It skips common dependency/build/credential directories and `.worktrees`; Git submodules or worktrees using `.git` files are not eligible. Non-Git directories are discovery containers only. Discovery is bounded (50,000 visited directories, 128 candidate and 128 skipped-checkout records); incomplete traversal fails rather than silently approving a partial set. Overlapping scan roots deduplicate candidate paths. No Git operations modify the repository during discovery.
+
+```mermaid
+flowchart TD
+    A[Named physical container] --> B[Read-only discovery]
+    B --> C[Review exact candidate Git roots]
+    C --> D[Explicit bulk registration]
+    D --> E[Independent approved entries]
+    E --> F[Select one root, collection or all]
+    F --> G[Native-gated reconciliation]
+    G --> H[Separate observed project states]
+```
+
+```bash
+python3 -B "$CBM" collection-add omen /home/user/Work/projects/harness/repos
+python3 -B "$CBM" discover --collection omen
+python3 -B "$CBM" collections
+# Only explicitly approved physical checkout paths:
+python3 -B "$CBM" register /absolute/repo1 /absolute/repo2 --dry-run
+python3 -B "$CBM" register /absolute/repo1 /absolute/repo2
+python3 -B "$CBM" reconcile --collection omen
+python3 -B "$CBM" reconcile --root /absolute/repo1 --refresh
+python3 -B "$CBM" projects
+python3 -B "$CBM" collection-remove omen
+```
+
+`discover PATH [PATH ...]` works without staged host integration. `discover` without paths scans saved collections, or use repeated `--collection NAME`. New clones are found on explicit discovery, not automatically admitted or indexed. Removing a collection leaves approved roots and graphs intact. Individual `unregister` revokes managed admission but does not delete graphs. Replacing a collection directory requires removing and reapproving its identity. Bulk registration is one manifest transaction; exact already-approved identities are idempotent, invalid or overlapping roots block the whole update. Collection membership is computed from approved paths within the saved physical container; `reconcile --collection NAME` does not discover or approve new repositories. Repeated `--root` or `--collection` selectors form a union; no selectors process all approved roots. Targeted reconciliation invalidates selected observations, preserves other approved observations only from the same daemon/boot, and reports only selected results; each completed or failed project has its own `checked_at` timestamp, and preserved entries keep their original timestamp. The global observation timestamp is not proof of freshness for preserved entries. Native effects remain subject to existing gates. External inventory remains read-only. No automatic watching of future clones, configurable exclusions, non-Git indexing or nested-in-checkout indexing is implemented.

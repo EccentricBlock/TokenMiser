@@ -38,3 +38,7 @@ The lock excludes cooperating installers, not hostile writers. Files are replace
 Use [CBM operations and recovery](cbm-operations.md) for passive doctor, pending journal, stale daemon lease, partial native settings, external ownership and safe removal. Never force takeover or delete caches.
 
 For v1.1.0: inspect `doctor` and `projects` for pending settings, lifecycle lease and indexing intents. Use the explicit recovery commands in [CBM operations](cbm-operations.md); an uncertain index must never be retried without checking terminal state. A native profile or registration mismatch requires a reviewed compatibility record, not wildcard permissions.
+
+## Chat management and CBM collection issues
+
+Use [management](management.md) for command mapping. If `plan` refuses a local path, inspect executable ownership, type, permissions or existing ownership state against [compatibility](cbm-compatibility.md). No release checksum gate remains. For a container use `discover` or `plan --discover-repos`, not `--root` with a non-Git directory. A collection name conflict or replaced physical root requires explicit removal/reapproval. If Task Clerk has no tools, inspect effective host MCP/Skill permissions, use `--inherit-mcp` if an explicit selection was configured. Native compatibility blockers remain valid even when discovery and staging work.

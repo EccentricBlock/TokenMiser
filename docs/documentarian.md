@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TD
     P[Requester with verified baseline and doc write scope] --> D[Documentarian - Haiku High]
-    D --> M[Codebase Memory MCP - exact queries]
+    D --> M[Codebase Memory MCP - direct queries]
     D --> N[Read / Grep / Glob / LSP]
     M --> N
     N --> V[Verify source, decisions and current docs]
@@ -35,7 +35,7 @@ python3 -B "$INSTALLER" install --agents documentarian --dry-run
 python3 -B "$INSTALLER" install --agents documentarian
 ```
 
-This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Use `--agents all` for all seven definitions or include the previously selected groups to retain them. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
+This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Use `--agents all` for all eight definitions or include the previously selected groups to retain them. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
 
 > Update docs/api-usage.md from the approved API contract and current implementation; preserve warnings and version applicability. Only this file is writable. Verify names, inputs, return values and errors against source; report unresolved discrepancies and unrun checks. Parent supplies verified baseline and actual test evidence.
 
@@ -43,9 +43,9 @@ This resolves Investigator and Documentarian only; it replaces the complete desi
 
 | Capability | Boundary |
 | --- | --- |
-| Native tools | Read, Grep, Glob, LSP, Edit, Write |
-| Direct MCP | Configured exact shared queries only; native-only supported |
-| Shell, Agent, Skill, ToolSearch | Excluded |
+| Native tools | Inherited, except direct Bash, Agent and NotebookEdit |
+| Direct MCP | Host-inherited by default; explicit selection optional |
+| Skill and ToolSearch | Available when supported; direct Bash/Agent excluded |
 | Writes | Explicit non-executable documentation paths only, by instruction and effective permissions |
 | Decisions | Document approved decisions, never invent or approve them |
 | Validation | Read-back and source comparison; parent runs executable checks |
@@ -93,4 +93,8 @@ The mechanical fixture checker now compares directory entries, file type and mod
 
 ## Optional shared host CBM
 
-Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+
+## Extension access (v1.2.0)
+
+All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.

@@ -2,13 +2,13 @@
 
 [Installation](cbm-installation.md) · [Project routing](cbm-project-management.md) · [Compatibility](cbm-compatibility.md)
 
-Default recommendation: configure Claude Code user scope on the Linux host first (including its remote extension only after verifying the extension uses that configuration); then Codex, native VS Code and custom harnesses only when actually used. Keep existing orchestrator/unit-of-work definitions unchanged until separately authorised. Inspect actual loaded roster and propose exact permission changes, never silently edit unrelated agents. All seven managed definitions already support exact query names; use only the reviewed supported subset and actual registration name, not broad approvals. No automatic global permission or trust changes.
+Default recommendation: configure Claude Code user scope on the Linux host first (including its remote extension only after verifying the extension uses that configuration); then Codex, native VS Code and custom harnesses only when actually used. Keep existing orchestrator/unit-of-work definitions unchanged until separately authorised. Inspect actual loaded roster and propose exact permission changes, never silently edit unrelated agents. All eight managed definitions already support exact query names; use only the reviewed supported subset and actual registration name, not broad approvals. No automatic global permission or trust changes.
 
 ```bash
 python3 -B "$CBM" client-config
 ```
 
-This emits strict JSON examples for Claude (`mcpServers`), native VS Code (`servers`), a Codex TOML snippet and a custom stdio entry. Output is an example, not proof of any installed schema. The launcher is `python -B <private-host-state>/cbm.py launch`; it validates hash/compatibility, passive persistent readiness and current observed project mapping, then execs the native CBM binary. No stdout diagnostics. Cwd must exactly equal the approved checkout (not home or a multi-repo harness root); `TOKENMISER_CBM_TASK_ROOT`, if provided, must equal actual cwd. A client that launches global servers from home or a different workspace is unsupported until an explicit per-task host binding is implemented and tested. No model-generated path guessing. Native clients that do not use this launcher are trusted outside this control plane.
+This emits strict JSON examples for Claude (`mcpServers`), native VS Code (`servers`), a Codex TOML snippet and a custom stdio entry. Output is an example, not proof of any installed schema. The launcher is `python -B <private-host-state>/cbm.py launch`; it validates local identity/compatibility, passive persistent readiness and current observed project mapping, then execs the native CBM binary. No stdout diagnostics. Cwd must exactly equal the approved checkout (not home or a multi-repo harness root); `TOKENMISER_CBM_TASK_ROOT`, if provided, must equal actual cwd. A client that launches global servers from home or a different workspace is unsupported until an explicit per-task host binding is implemented and tested. No model-generated path guessing. Native clients that do not use this launcher are trusted outside this control plane.
 
 After native verification and successful `route ROOT`, strict-JSON publication is opt-in:
 
@@ -22,7 +22,7 @@ The exact config path **and registration name** must be in the compatibility rec
 
 ## Enable agent queries after actual enforcement is proven
 
-Until then install using `--native-only` (same behaviour as v1.0.1), then reconfigure same release with the verified exact subset, e.g. only if those tools actually passed effect and permission tests:
+The agent installer defaults to inherited MCP access; a deliberately narrowed optional configuration can use the following commands after actual tool tests:
 
 ```bash
 INSTALLER=.agents/skills/tokenmiser/scripts/install.py
@@ -34,7 +34,7 @@ python3 -B "$INSTALLER" install --mcp-server codebase-memory-mcp \
 python3 -B "$INSTALLER" permissions
 ```
 
-Check `/mcp`, `/agents` and actual tool calls in each eligible specialist, including blocked `index_repository`, graph mutation/ADR writes, deletion, unknown tools and shell bypass. Existing default tool list is retained for backwards functional compatibility; it is not proof of enforcement or a native-certified allowlist. If the client cannot enforce the boundary, keep restricted agents native-only. Parent orchestrator and unit-of-work may require their own explicitly reviewed tool configuration. Never approve wildcard MCP permissions. Pass `route ROOT` output as explicit native project binding to the task; use actual schema's `project` parameter when present and verify scope. If binding is unavailable, stale or ambiguous, fall back to source.
+Check `/mcp`, `/agents` and actual tool calls in each eligible specialist, including blocked `index_repository`, graph mutation/ADR writes, deletion, unknown tools and shell bypass. The default inherits host tools; use the host permission policy if hard restrictions are required. If the client cannot enforce the boundary, keep restricted agents native-only. Parent orchestrator and unit-of-work may require their own explicitly reviewed tool configuration. Never approve wildcard MCP permissions. Pass `route ROOT` output as explicit native project binding to the task; use actual schema's `project` parameter when present and verify scope. If binding is unavailable, stale or ambiguous, fall back to source.
 
 ### Exact reviewed agent configuration
 
@@ -42,6 +42,6 @@ Check `/mcp`, `/agents` and actual tool calls in each eligible specialist, inclu
 python3 -B "$CBM" agent-config
 ```
 
-This verifies the approved Claude entry is actually present and daemon readiness is observed. The output `installer_args` array contains the exact `--mcp-server` and `--mcp-tools` arguments for the existing project installer. Review them, append them to a dry-run `install` command, and use `permissions.allow` only as a proposed fragment. No automatic agent changes or global permission approvals occur. Do not enable restricted agents without native denial tests.
+This verifies the approved Claude entry is actually present and daemon readiness is observed. The output `installer_args` recommends `--inherit-mcp`; `optional_explicit_args` contains the exact reviewed CBM server/subset if explicitly requested. Review them, append them to a dry-run `install` command, and use `permissions.allow` only as a proposed fragment. No automatic agent changes or global permission approvals occur. Do not enable restricted agents without native denial tests.
 
 Optional native restricted profiles are described in [compatibility](cbm-compatibility.md). They require actual supported profile schemas and enforcement evidence; they do not make the shared account a project ACL. Operator bootstrap uses the full reviewed native interface separately; ordinary frontend launch uses the reviewed profile.

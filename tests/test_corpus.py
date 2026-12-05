@@ -195,7 +195,7 @@ class InstallerRegressionTests(unittest.TestCase):
         path = '.claude/tokenmiser/corpus.py'
         self.assertEqual((BASE/'templates/corpus.py').read_bytes(),(self.root/path).read_bytes())
         front = (self.root/AGENT).read_text().split('---')[1]
-        self.assertNotIn('Bash',front)
+        self.assertIn('disallowedTools: Edit, Write, Bash, Agent, NotebookEdit',front)
         self.assertNotIn('corpus.py',front)
         self.run_cli('uninstall')
         self.assertFalse((self.root/path).exists())

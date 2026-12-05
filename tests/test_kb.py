@@ -28,7 +28,7 @@ class KnowledgeInstallationTests(unittest.TestCase):
     def test_generic_alias_tool_and_delegation_contract(self):
         self.run_cli('install', '--native-only')
         agent = (self.root / AGENT).read_text()
-        self.assertIn('tools: Read, Grep, Glob\n', agent)
+        self.assertIn('tools: Read, Grep, Glob, Skill, ToolSearch\n', agent)
         self.assertIn('Markdown knowledge bases', agent)
         self.assertIn('targeted (default) or exhaustive', agent)
         self.assertIn('offset and explicit limit', agent)

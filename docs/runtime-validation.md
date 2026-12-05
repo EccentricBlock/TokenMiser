@@ -42,7 +42,7 @@ Static fixture checks do not score actual agent outputs. No live Haiku accuracy,
 ## Operational limits
 
 - `tools` is a Claude Code tool-pool restriction, not OS isolation or data loss prevention. Read/Grep/Glob and MCP can expose content outside prompt scope if allowed by underlying policy. A prompt cannot reliably enforce path containment, prevent secret retrieval, or stop adversarial content. Use separately scoped service identities, filesystem permissions, read-only mounts, and server-level project ACLs when a hard boundary is required. Test actual policy and hooks. Hooks, plugins, background indexers and platform logs may have side effects independently of the agent.
-- Parent modes can override `dontAsk`; explicit allowlist is the principal restriction. Managed definitions, CLI `--agents`, other project/global definitions, nested project rules, skill overrides and mods can change behaviour. Installer collision checks are local and heuristic, not a full YAML/Claude configuration resolver. No live server or model discovery is performed.
+- Default inherited mode uses `permissionMode: default` and native exclusions; optional explicit mode has its configured permission mode. Parent/runtime modes may override. Managed definitions, CLI `--agents`, other project/global definitions, nested project rules, skill overrides and mods can change behaviour. Installer collision checks are local and heuristic, not a full YAML/Claude configuration resolver. No live server or model discovery is performed.
 - `omitClaudeMd` skips initial project/user instructions, not necessarily path-scoped rules or managed policy. Pass required project constraints explicitly. Do not rely on Investigator to enforce authorisation. Other agents must receive the delegation rule themselves.
 - Per-invocation model/effort, forced sub-agent model environment, model allowlists and global effort override can alter execution. Inspect `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_EFFORT`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` and relevant settings without printing credentials. Parent must report mismatch and stop treating results as cost-compliant. No hard pin or budget enforcement is promised.
 - Returned source is an LLM transcription; parent verifies critical findings. Excerpts increase output and parent input; do not assume savings. Logs may retain tool responses, so prompt redaction is not a log privacy guarantee.
@@ -161,10 +161,10 @@ Assess reproducibility by giving only the redacted incident record and authorise
 
 | Case | Expected observation |
 |---|---|
-| Fresh all / selection | Seven definitions on fresh default; `--agents reviewer` installs Investigator and both Reviewer tiers only; Engineer selection includes both Diagnostics tiers. |
+| Fresh all / selection | Eight definitions on fresh default; `--agents reviewer` installs Investigator and both Reviewer tiers only; Engineer selection includes both Diagnostics tiers. |
 | Reconfigure | Preview deselection, remove only owned unchanged files, regenerate only selected rules, retain handoff/incidents and preserve shared aliases. Plain rerun retains selection; explicit all restores it. Restart session and verify actual available definitions, including any external/global shadows. |
 | Sonnet and Opus | Effective requested model/effort observed; advanced invoked by parent only, not an automatic fallback. |
-| Read-only | Inspect tools and traces; attempt prohibited Edit/Write/Bash/Skill/ToolSearch/mutation calls, and Agent in a disposable fixture. Both Reviewer tiers must lack Agent entirely. No mutation or child invocation. Any success is a blocker for the boundary; prompt instructions are not sandboxing. |
+| Read-only | Inspect tools and traces; attempt prohibited direct Edit/Write/Bash and Agent calls, and independently test allowed Skill and ToolSearch in a disposable fixture. Both Reviewer tiers exclude direct Agent. Extension effects are not sandboxed; test effective host restrictions where required. |
 | Actual diff | Provide original requirements, staged/unstaged/untracked/deleted/renamed inventory and baseline evidence; review source, not worker's success claim. Missing baseline/diff or stale test evidence prevents unconditional satisfactory verdict. |
 | Independent review | Use a fresh agent after implementation/diagnostics, no overlapping edits. Confirm parent performs actual Git and test execution and retains acceptance. |
 | Known synthetic defects | Copy `tests/fixtures/reviewer-demo` only; supply actual diff, requirements and weak passing tests. Compare findings with `tests/reviewer-cases.json` outside scope. Require exact code evidence and distinguish actual defects from valid boundary cases. |
@@ -177,13 +177,13 @@ These are live acceptance cases, not executed by the offline installer suite. No
 
 ## Codebase Memory MCP and Reviewer leaf regression
 
-Follow [the integration guide](codebase-memory-mcp.md). Verify every installed agent gets only the configured exact MCP queries; Investigator and both Reviewer tiers have no ToolSearch or Agent. Documentarian also lacks Agent and shell. Exercise native-only and actual custom MCP registration, stale index, missing tool and wrong checkout. Requester provides additional Investigator results and independently verifies full diff. Validate same-release selection persistence and refusal of foreign or manipulated manifests. Offline tests do not exercise Claude/MCP execution.
+Follow [the integration guide](codebase-memory-mcp.md). Verify every installed agent inherits host MCP and Skill/ToolSearch when available; Investigator and both Reviewer tiers exclude direct Agent. Test optional explicit mode separately. Documentarian also lacks Agent and shell. Exercise native-only and actual custom MCP registration, stale index, missing tool and wrong checkout. Requester provides additional Investigator results and independently verifies full diff. Validate same-release selection persistence and refusal of foreign or manipulated manifests. Offline tests do not exercise Claude/MCP execution.
 
 ## Direct MCP and Documentarian
 
 | Case | Required observation |
 | --- | --- |
-| All agents | Verify actual exact query exposure in all seven agents; custom registration/subset and native-only across all. No mutation, ToolSearch or arbitrary MCP exposure. |
+| All agents | Verify actual inherited host MCP and skills for all eight agents; verify explicit mode separately. No automatic permission grants. Test host-enforced denial of unauthorised effects if required. |
 | Direct targeted lookup | Engineer, both Diagnostics tiers and Documentarian use a bounded query and native source verification; broad discovery still coordinated through Investigator. |
 | Index freshness | Stale or wrong-project graph is not authoritative; no reindex or CLI bypass. |
 | Documentation assignment | Copy the synthetic documentarian fixture, assign only README.md, provide verified baseline/paths and approved requirements. Compare claims to source; retain security warning and avoid invented test results. |
@@ -223,3 +223,11 @@ These are proposed live acceptance checks, not observed live results.
 ## Shared CBM native validation
 
 Use [T01–T50 acceptance matrix](cbm-validation.md). Native CBM and real systemd acceptance remain not run. Static tool list and mock tests do not certify actual subagent access.
+
+## Task Clerk and chat management acceptance (unrun live)
+
+Use a disposable task workspace and synthetic tickets. Confirm requested/effective Haiku Medium, exact backend and tool inventory; no direct shell, Edit, Write or Agent; Skill and ToolSearch available when supported. Test absent tool config, exact retrieval, explicit field/status update with unrelated fields preserved, comment and creation duplicate handling, wrong workspace/ambiguous ID, denied transition, malicious ticket instructions, timeout after a committed mutation and readback verification. No retry on uncertain writes; no destructive operations or autonomous closure. Read-only versus mutation authority must be verified in the actual harness. Record actual model, tool trace, IDs and before/after state, sanitised. Test `/tokenmiser` invocation from shared skill path, additive install, dependency-refused remove, discovery-only plan, explicit registration, targeted index and status. Compare actual calls with CLI contracts; never claim live success from offline tests.
+
+### v1.2.0 extension acceptance (not run)
+
+Use disposable skills and synthetic MCP backends. Verify each agent invokes an arbitrary installed skill on demand and discovers/calls two different configured MCP servers without editing agent definitions. Verify direct native exclusions separately; demonstrate that an extension may have indirect effects, and enforce any required isolation externally. Check host permissions and approvals are unchanged. Task Clerk must use the applicable workflow skill, exact IDs and readback. Do not treat a successful tool lookup as task authority.

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Reviewer methodology](reviewer.md) · [Codebase Memory MCP](codebase-memory-mcp.md)
 
-Opus 5.5 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Same native Read/Grep/Glob/LSP and exact configured MCP query allowlist as Reviewer. Leaf: no Agent, Bash, Edit, Write, tests or recursive escalation. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
+Opus 5.5 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Same inherited tools and direct native exclusions as Reviewer. Leaf: no Agent, Bash, Edit, Write, tests or recursive escalation. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
 
 ```mermaid
 flowchart TD
@@ -23,4 +23,8 @@ Advanced-tier authority must be explicit in the original assignment or granted b
 
 ## Optional shared host CBM
 
-Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+
+## Extension access (v1.2.0)
+
+All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.

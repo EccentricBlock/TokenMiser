@@ -21,7 +21,7 @@ flowchart TD
     R --> P
 ```
 
-Install `--agents engineer` (includes Investigator and both Diagnostics tiers). Ask the parent to invoke Engineer with approved requirements, write ownership and commands; do not invoke a generic fork. Engineer has direct exact MCP query tools; broad or exhaustive discovery routes through Investigator. Parent coordinates any high-risk decision, Reviewer and final acceptance. No Beads administration.
+Install `--agents engineer` (includes Investigator and both Diagnostics tiers). Ask the parent to invoke Engineer with approved requirements, write ownership and commands; do not invoke a generic fork. Engineer has direct inherited MCP and Skill access; broad or exhaustive discovery routes through Investigator. Parent coordinates any high-risk decision, Reviewer and final acceptance. No Beads administration.
 
 Engineer is an independent Sonnet 5.5 High project sub-agent, not a Beads worker, orchestrator or independent security reviewer. It receives a bounded assignment and returns implementation evidence. The parent may be Opus, a unit-of-work agent or another eligible requester. Do not automatically route small edits if the cost of reconstructing context exceeds the expected benefit. Use Opus for unresolved design decisions and high-risk implementation/review where warranted.
 
@@ -63,7 +63,7 @@ Identify affected trust boundaries and assets before modification. Consider appl
 - `Read`, `Grep`, `Glob`, `LSP` for targeted verification and source navigation. LSP requires installed language support and an active server for the checkout; the installer neither installs nor configures a server. Use native source discovery plus deterministic tests if absent. Existing LSP plugins may run their own code; trust and scope them independently.
 - `Edit`, `Write` and `Bash` allow engineering and validation with existing user/runtime permissions. This is not a restricted shell. Arbitrary paths, commands and network capabilities may be possible without OS/sandbox enforcement; no hard scope enforcement is claimed. Inspect relevant scripts/hooks before execution. Parent permission modes can override Manual mode. No automatic approvals.
 - `Agent` is needed for Investigator discovery and independent Diagnostics testing/escalation, subject to nesting depth. The current Claude Code runtime does not enforce `Agent(Investigator)` type restrictions in nested agent definitions. Engineer is instructed not to spawn implementation workers or recurse; Diagnostics is a separate verification assignment; enforce stronger restrictions separately if needed.
-- Exact configured [Codebase Memory MCP](codebase-memory-mcp.md) queries are granted; no `Skill` invocation. Verify current source and graph freshness. Never mutate indexes or bypass the MCP allowlist using Bash. Supply relevant skill/instruction text in the handoff or reference trusted accessible documents. Runtime overrides, managed settings and provider model resolution can affect effective behaviour; verify through traces.
+- Inherited [Codebase Memory MCP](codebase-memory-mcp.md) queries and native Skill invocation are available when supported. Verify current source and graph freshness. Do not administer indexes outside assignment authority. Supply relevant skill/instruction text in the handoff or reference trusted accessible documents. Runtime overrides, managed settings and provider model resolution can affect effective behaviour; verify through traces.
 
 ## Return and acceptance
 
@@ -102,4 +102,8 @@ Engineer may invoke Diagnostics-Advanced only as immediate requester and only wh
 
 ## Optional shared host CBM
 
-Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+
+## Extension access (v1.2.0)
+
+All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.

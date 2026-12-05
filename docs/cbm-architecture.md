@@ -17,7 +17,7 @@ flowchart TD
     L --> F[Independent native stdio frontend]
     F --> D
     D --> G[Local project graphs and watches]
-    H[Seven TokenMiser agents] --> A
+    H[Eight TokenMiser agents] --> A
     H --> N[Current source fallback and evidence]
 ```
 
@@ -43,7 +43,7 @@ sequenceDiagram
     O->>C: publish reviewed client entry
 ```
 
-`cbm.py` implements control-plane operations; `cbm_state.py` provides private bounded reads, advisory lock and recovery; `cbm_protocol.py` handles bounded stdio bootstrap; `cbm_preflight.py` collects candidate observations in a disposable account. Host state resides under `~/.config/tokenmiser/cbm/`, units under `~/.config/systemd/user/`. No changes to the existing `install.py` ownership schema except release version. Host settings/indexes and workspace agent definitions have independent lifecycles. Remove only owned integration, not shared binary or cache. A staged state is never healthy; native and actual harness acceptance gates remain separate.
+`cbm.py` implements control-plane operations; `cbm_state.py` provides private bounded reads, advisory lock and recovery; `cbm_protocol.py` handles bounded stdio bootstrap; `cbm_preflight.py` collects candidate observations in a disposable account. Host state resides under `~/.config/tokenmiser/cbm/`, units under `~/.config/systemd/user/`. The project installer now records the MCP inheritance option; host ownership is independent. Host settings/indexes and workspace agent definitions have independent lifecycles. Remove only owned integration, not shared binary or cache. A staged state is never healthy; native and actual harness acceptance gates remain separate.
 
 ```mermaid
 flowchart TD

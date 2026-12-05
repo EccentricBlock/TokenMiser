@@ -21,7 +21,7 @@ flowchart TD
 
 Install `--agents reviewer` (includes Investigator and Advanced). Request a fresh named Reviewer after implementation and testing, or for a scoped existing-system audit. Neither Reviewer can invoke a child agent. Parent supplies additional Investigator evidence in a bounded follow-up, not a blanket context dump. Graph-derived change impact never substitutes for verified baseline/diff. A clean scoped verdict is not release approval.
 
-Reviewer (Sonnet 5.5 High) and Reviewer-Advanced (Opus 5.5 High) share one read-only contract. Both use native Read/Grep/Glob, optional LSP, explicitly allowlisted Codebase Memory queries (same configured set as Investigator). Neither has Agent; additional Investigator work is requested through the parent. Neither receives Bash, Edit, Write, Skill, ToolSearch, persistent memory or a configured turn cap. The parent owns actual Git/test execution and acceptance. Repository scope and server/LSP behaviour are not isolated by prompt instructions; enforce hard boundaries separately and verify MCP/LSP behaviour. No permission changes are made by the installer.
+Reviewer (Sonnet 5.5 High) and Reviewer-Advanced (Opus 5.5 High) share one read-only contract. Both use native Read/Grep/Glob, optional LSP, host-available Codebase Memory queries and skills. Neither has Agent; additional Investigator work is requested through the parent. Neither receives Bash, Edit, Write, Skill, ToolSearch, persistent memory or a configured turn cap. The parent owns actual Git/test execution and acceptance. Repository scope and server/LSP behaviour are not isolated by prompt instructions; enforce hard boundaries separately and verify MCP/LSP behaviour. No permission changes are made by the installer.
 
 ## Assignment and handback
 
@@ -66,4 +66,8 @@ Advanced-tier authority must be explicit in the original assignment or granted b
 
 ## Optional shared host CBM
 
-Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+
+## Extension access (v1.2.0)
+
+All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.

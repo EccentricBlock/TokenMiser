@@ -6,7 +6,7 @@ TokenMiser adds named specialist agents to your existing harness. It does not re
 
 ## First installation
 
-Extract `tokenmiser-v1.1.1.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
+Extract `tokenmiser-v1.2.0.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
 
 ```bash
 cd ~/Work/projects/harness
@@ -28,8 +28,13 @@ python3 -B "$INSTALLER" check
 | diagnostics | Diagnostics, Diagnostics-Advanced | Investigator |
 | reviewer | Reviewer, Reviewer-Advanced | Investigator |
 | documentarian | Documentarian | Investigator |
+| task-clerk | Task Clerk | None |
 
-`--agents all` or no selection on a fresh harness installs seven definitions. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer, Diagnostics tiers and Documentarian. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime.
+`--agents all` or no selection on a fresh harness installs eight definitions. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer, Diagnostics tiers, Documentarian and Task Clerk. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime.
+
+## Natural-language management
+
+Use `/tokenmiser` in a loaded Claude Code session; see [management guide](management.md) for examples and the exact command mapping. Single-agent installation is additive. Repository collection discovery is read-only; explicitly approve the discovered paths before registration or indexing. Host CBM provisioning is separately authorised and native-gated. See [Task Clerk](task-clerk.md) for task tool configuration. The default inherits all host MCP and skills. Optional `--native-only` switches to explicit mode without CBM, retaining any explicitly configured task tools; `--no-task-tools` clears those.
 
 ## CLI reference
 
@@ -37,6 +42,11 @@ All operations accept `--target PATH` (an existing authorised directory; default
 
 | Operation or option | Meaning |
 | --- | --- |
+| `list` | Report manifest-owned selection, dependencies and available groups; not live verification |
+| `add --agents NAME ...` | Add groups and dependencies without removing others |
+| `remove --agents NAME ...` | Remove groups; reject required dependency or last group removal |
+| `--inherit-mcp` | Restore default host tool inheritance (all agents) |
+| `--task-tools NAME ...` / `--no-task-tools` | Switch to optional explicit mode; set/clear exact Task Clerk MCP names |
 | `install` | Create or reconcile same-version owned state; omitted action defaults to install |
 | `install --dry-run` | Print exact file actions and resolved selection without writing |
 | `check` | Static integrity/desired-state comparison; optional install configuration flags select expected state |
@@ -46,12 +56,12 @@ All operations accept `--target PATH` (an existing authorised directory; default
 | `--update-agents-md` / `--claude-rule` | Mutually exclusive delegation locations; omission retains installed location |
 | `--mcp-server NAME` | Exact existing simple MCP registration name |
 | `--mcp-tools NAME ...` | Explicit subset of fixed query tools, no repeats |
-| `--native-only` | Remove MCP query names from all agent definitions |
-| `--all-mcp-tools` | Restore default 13 names; verify server support first |
+| `--native-only` | Select explicit mode without CBM; retains configured task tools |
+| `--all-mcp-tools` | Select optional 13 CBM query names; verify server support first |
 | `--max-turns N` / `--unlimited-turns` | Set Investigator cap (1–100) or omit it; fresh default no cap |
 | `--version` / `--help` | Display release and CLI reference |
 
-MCP subset/native/all options are mutually exclusive. `permissions` accepts server/query overrides, not selection/turn/rule/dry-run flags. `uninstall` accepts target and dry-run only. `check` is already read-only. Exit 0 means successful operation/static exact match; check exit 1 means pending/missing state; exit 2 means invalid input/conflict/error; interrupt exit 130. A dry-run is not a guarantee that later application will succeed if files change. Never use a modified manifest to force a change.
+Inheritance/subset/native/all options are mutually exclusive. `permissions` accepts server/query overrides, not selection/turn/rule/dry-run flags. `uninstall` accepts target and dry-run only. `check` is already read-only. Exit 0 means successful operation/static exact match; check exit 1 means pending/missing state; exit 2 means invalid input/conflict/error; interrupt exit 130. A dry-run is not a guarantee that later application will succeed if files change. Never use a modified manifest to force a change.
 
 ## Managed layout
 
@@ -61,7 +71,7 @@ harness/
 ├── .agents/agents/                   # if using the exact supported alias
 ├── .agents/skills/tokenmiser/         # installer source, placed by operator
 └── .claude/
-    ├── agents/                       # physical or supported alias; seven names on full install
+    ├── agents/                       # physical or supported alias; eight names on full install
     ├── skills/                       # physical or supported alias
     │   ├── investigate/SKILL.md
     │   └── investigate-codebase/SKILL.md
@@ -72,11 +82,11 @@ harness/
     └── tokenmiser-install.json
 ```
 
-Installer source and existing unit-of-work agents are not managed outputs. No global configuration, `.mcp.json`, settings, hook changes, project index creation, dependencies, or Beads state changes. The manifest binds layout, role closure, selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. For another version, uninstall using its exact release first, then clean-install the new one with reviewed desired configuration. There is no in-place migration. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
+Installer source and existing unit-of-work agents are not managed outputs. No global configuration, `.mcp.json`, settings, hook changes, project index creation, dependencies, or Beads state changes. The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. For another version, uninstall using its exact release first, then clean-install the new one with reviewed desired configuration. There is no in-place migration. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
 
 ## MCP and LSP
 
-Inspect `claude mcp list` and `/mcp`; ensure server is trusted, indexes are correct and server-side authorisation covers only intended projects. See [MCP guide](codebase-memory-mcp.md). All agents have direct exact query names if enabled; targeted queries are useful without delegating broad investigation. Start native-only if unsure. `permissions` prints a fragment for explicit review; merge only authorised entries with existing settings, do not replace deny/ask policies. Approvals are session-wide and not revoked by uninstall. LSP is optional and language-specific, requires a configured active server and correct checkout. Fallback to native source search; no auto-installation.
+Inspect `claude mcp list` and `/mcp`; ensure server is trusted, indexes are correct and server-side authorisation covers only intended projects. See [MCP guide](codebase-memory-mcp.md). All agents inherit host-available MCP tools and invoke skills on demand. Targeted queries avoid delegation overhead; optional explicit selection remains available. See [extension policy](extensions.md). `permissions` prints a fragment for explicit review; merge only authorised entries with existing settings, do not replace deny/ask policies. Approvals are session-wide and not revoked by uninstall. LSP is optional and language-specific, requires a configured active server and correct checkout. Fallback to native source search; no auto-installation.
 
 ## Routine usage examples
 

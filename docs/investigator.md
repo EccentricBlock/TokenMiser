@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Codebase Memory MCP](codebase-memory-mcp.md) · [Large-document design](document-investigation.md)
 
-Haiku 5.5 High; read-only leaf, no explicit turn cap on a fresh installation. No dependencies; installed automatically with the other groups. Read, Grep, Glob and exact configured MCP queries only. No Agent, shell, editing, ToolSearch or direct LSP. The requester may supply LSP evidence. Repository confinement is instruction-based; verify effective tools and server access separately.
+Haiku 5.5 High; read-only leaf, no explicit turn cap on a fresh installation. No dependencies; installed automatically with the other groups. Default inherits host-available tools, including MCP, Skill and LSP when available; direct Agent, shell, editing and NotebookEdit are excluded. The requester may supply LSP evidence. Repository confinement is instruction-based; verify effective tools and server access separately.
 
 ## Architecture
 
@@ -99,4 +99,8 @@ See [retrieval and coverage design](document-investigation.md), [corpus planner 
 
 ## Optional shared host CBM
 
-Direct exact configured queries remain available only where actual client permissions are verified. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+
+## Extension access (v1.2.0)
+
+All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.

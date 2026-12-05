@@ -68,16 +68,16 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(new, self.snapshot())
         self.assertEqual(times, {p: (self.root / p).stat().st_mtime_ns for p in new})
 
-    def test_exact_default_tool_contract(self):
-        self.run_cli('install')
+    def test_explicit_tool_contract(self):
+        self.run_cli('install', '--all-mcp-tools')
         front = (self.root / AGENT).read_text().split('---')[1]
         self.assertIn('name: Investigator\n', front)
         self.assertIn('model: claude-haiku-5-5\n', front)
         self.assertIn('effort: high\n', front)
         self.assertIn('permissionMode: dontAsk\n', front)
         tools = re.search(r'^tools: (.*)$', front, re.M).group(1).split(', ')
-        self.assertEqual(['Read', 'Grep', 'Glob'] + ['mcp__codebase-memory-mcp__' + x for x in I.MCP], tools)
-        self.assertEqual(16, len(tools))
+        self.assertEqual(['Read', 'Grep', 'Glob'] + ['mcp__codebase-memory-mcp__' + x for x in I.MCP] + ['Skill','ToolSearch'], tools)
+        self.assertEqual(18, len(tools))
         self.assertNotIn('*', ''.join(tools))
         for field in ('memory:', 'hooks:', 'isolation:', 'skills:'):
             self.assertNotIn(field, front)
@@ -91,11 +91,11 @@ class InstallerTests(unittest.TestCase):
         self.run_cli('check')
         text = (self.root / AGENT).read_text()
         self.assertIn('maxTurns: 42', text)
-        self.assertIn('tools: Read, Grep, Glob, mcp__graph-local__search_graph, mcp__graph-local__trace_path\n', text)
+        self.assertIn('tools: Read, Grep, Glob, mcp__graph-local__search_graph, mcp__graph-local__trace_path, Skill, ToolSearch\n', text)
         self.run_cli('install')
         self.assertEqual(text, (self.root / AGENT).read_text())
         self.run_cli('install', '--native-only')
-        self.assertIn('tools: Read, Grep, Glob\n', (self.root / AGENT).read_text())
+        self.assertIn('tools: Read, Grep, Glob, Skill, ToolSearch\n', (self.root / AGENT).read_text())
         self.run_cli('check')
 
     def test_permissions_print_only(self):

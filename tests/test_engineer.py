@@ -17,10 +17,10 @@ class EngineerTests(unittest.TestCase):
 
 
     def test_engineer_exact_config_and_no_turn_cap(self):
-        self.run_cli('install')
+        self.run_cli('install', '--all-mcp-tools')
         front = (self.root / I.ENGINEER).read_text().split('---')[1]
         for line in ('name: Engineer', 'model: claude-sonnet-5-5', 'effort: high', 'permissionMode: default',
-                     'tools: Read, Grep, Glob, LSP, Edit, Write, Bash, Agent, ' + ', '.join(I.names({'server': 'codebase-memory-mcp', 'tools': list(I.MCP)}))):
+                     'tools: Read, Grep, Glob, LSP, Edit, Write, Bash, Agent, ' + ', '.join(I.names({'server': 'codebase-memory-mcp', 'tools': list(I.MCP)}) + ['Skill','ToolSearch'])):
             self.assertIn(line + '\n', front)
         for field in ('maxTurns:', 'memory:', 'hooks:', 'isolation:', 'mcpServers:', 'skills:'):
             self.assertNotIn(field, front)

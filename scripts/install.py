@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.1.1'
+VERSION = '1.2.0'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -36,12 +36,14 @@ REVIEWER_ADVANCED = '.claude/agents/reviewer-advanced.md'
 FILES[REVIEWER] = FILES[REVIEWER_ADVANCED] = 'reviewer.md'
 DOCUMENTARIAN = '.claude/agents/documentarian.md'
 FILES[DOCUMENTARIAN] = 'documentarian.md'
-ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian')
+TASK_CLERK = '.claude/agents/task-clerk.md'
+FILES[TASK_CLERK] = 'task-clerk.md'
+ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')
 DEPENDENCIES = {'investigator': (), 'diagnostics': ('investigator',),
-                'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',)}
+                'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}
 ROLE_FILES = {'investigator': INVESTIGATION_FILES - {'.claude/rules/tokenmiser-delegation.md'},
               'engineer': {ENGINEER}, 'diagnostics': {DIAGNOSTICS, DIAGNOSTICS_ADVANCED},
-              'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}}
+              'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}, 'task-clerk': {TASK_CLERK}}
 RULE = '.claude/rules/tokenmiser-delegation.md'
 AGENTS_MD = 'AGENTS.md'
 ANCHOR = '<!-- TOKENMISER — AGENT DELEGATION -->'.encode('utf-8')
@@ -167,7 +169,7 @@ def owned_roles(owned):
 
 def delegation_text(roles=None):
     prefixes = {'- Investigation.': 'investigator', '- Engineering.': 'engineer',
-                '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian'}
+                '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk'}
     selected = resolve_roles(roles)
     lines = (BASE / 'templates' / 'delegation.md').read_text(encoding='utf-8').splitlines(keepends=True)
     return ''.join(line for line in lines if not any(line.startswith(prefix) and role not in selected
@@ -197,7 +199,7 @@ def state(root):
     if obj['layout'] != layout(root):
         raise ValueError('Managed directory layout changed; restore original layout before proceeding')
     config = obj['config']
-    if not isinstance(config, dict) or set(config) != {'server', 'turns', 'tools'}:
+    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp'}:
         raise ValueError('Invalid manifest config')
     validate(config)
     if schema == 3:
@@ -217,6 +219,18 @@ def validate(config):
     if (not isinstance(tools, list) or any(not isinstance(t, str) or t not in MCP for t in tools)
             or len(set(tools)) != len(tools)):
         raise ValueError('MCP tools must be unique members of the fixed read-query allowlist')
+
+
+    if type(config.get('inherit_mcp', False)) is not bool:
+        raise ValueError('Invalid MCP inheritance flag')
+    if config.get('inherit_mcp') and config.get('task_tools'):
+        raise ValueError('Exact task tools cannot be combined with inherited MCP access')
+    task_tools = config.get('task_tools', [])
+    if (not isinstance(task_tools, list) or len(task_tools) > 64
+            or any(not isinstance(t, str) or not re.fullmatch(r'mcp__[A-Za-z0-9][A-Za-z0-9_-]{0,99}__[A-Za-z0-9][A-Za-z0-9_-]{0,99}', t)
+                   or len(t.split('__')) != 3 or t.split('__')[1] in (server, 'codebase-memory', 'codebase-memory-mcp') for t in task_tools)
+            or len(set(task_tools)) != len(task_tools)):
+        raise ValueError('Task tools must be unique exact MCP names from a separately reviewed task server; no CBM or wildcard')
 
 
 def names(config):
@@ -253,8 +267,18 @@ def render(config, agents_md=False, roles=None):
             if template != 'documentarian.md':
                 native += ['Bash', 'Agent']
             content = content.replace('@WORKER_TOOLS@', ', '.join(native + names(config)))
+        if template == 'task-clerk.md':
+            content = content.replace('@TASK_TOOLS@', ', '.join(['Read'] + names(config) + config.get('task_tools', [])))
         if template == 'runtime-skill.md':
             content = content.replace('@SKILL_NAME@', Path(rel).parent.name)
+        if rel.startswith('.claude/agents/'):
+            if config.get('inherit_mcp', False):
+                denied = (['Edit', 'Write', 'Bash', 'Agent', 'NotebookEdit'] if rel in ('.claude/agents/investigator.md', REVIEWER, REVIEWER_ADVANCED, TASK_CLERK)
+                          else ['Bash', 'Agent', 'NotebookEdit'] if rel == DOCUMENTARIAN else ['NotebookEdit'])
+                content = re.sub(r'^tools: .*$', 'disallowedTools: ' + ', '.join(denied), content, count=1, flags=re.M)
+                content = content.replace('permissionMode: dontAsk', 'permissionMode: default')
+            else:
+                content = re.sub(r'^tools: (.*)$', lambda m: 'tools: ' + m.group(1) + ', Skill, ToolSearch', content, count=1, flags=re.M)
         result[rel] = content.encode('utf-8')
     return result
 
@@ -557,15 +581,18 @@ def workspace_lock(root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('install', 'check', 'uninstall', 'permissions'), nargs='?', default='install')
+    parser.add_argument('action', choices=('install', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove'), nargs='?', default='install')
     parser.add_argument('--agents', nargs='+', choices=('all', *ROLES), help='Desired capability groups, including dependencies; omitted retains current selection or defaults to all')
+    parser.add_argument('--task-tools', nargs='+', help='Exact reviewed task MCP names for Task Clerk only')
+    parser.add_argument('--no-task-tools', action='store_true', help='Remove Task Clerk task MCP tools')
     parser.add_argument('--target', type=Path, default=Path.cwd())
     parser.add_argument('--mcp-server')
     turns = parser.add_mutually_exclusive_group()
     turns.add_argument('--max-turns', type=int)
     turns.add_argument('--unlimited-turns', action='store_true', help='Omit Investigator maxTurns (no explicit cap)')
     group = parser.add_mutually_exclusive_group()
-    group.add_argument('--native-only', action='store_true')
+    group.add_argument('--inherit-mcp', action='store_true', help='Inherit all host-available MCP tools (fresh-install default)')
+    group.add_argument('--native-only', action='store_true', help='Use explicit native tools without CBM; configured Task Clerk MCP tools are retained')
     group.add_argument('--all-mcp-tools', action='store_true', help='Restore all exact default query names, retaining the registered server name')
     group.add_argument('--mcp-tools', nargs='+', choices=MCP)
     delegation = parser.add_mutually_exclusive_group()
@@ -586,7 +613,27 @@ def main(argv=None):
         with workspace_lock(root):
             current_layout = layout(root)
             raw, owned = state(root)
-            config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP)}
+            config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True}
+            if args.action == 'list':
+                if any((args.agents is not None, args.agents_md is not None, args.dry_run, args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None, args.task_tools is not None, args.no_task_tools)):
+                    raise ValueError('List accepts only target')
+                print(json.dumps({'installed': owned_roles(owned) or [], 'available': list(ROLES), 'dependencies': DEPENDENCIES, 'definitions': selected_agent_names(owned['roles']) if owned else [], 'task_tools': config.get('task_tools', []), 'mcp_access': 'inherited' if config.get('inherit_mcp') else 'explicit', 'status': 'owned manifest only; run check for file integrity'}, indent=2))
+                return 0
+            if args.action in ('add', 'remove'):
+                if not args.agents:
+                    raise ValueError('Specify capability groups with --agents')
+                requested = resolve_roles(args.agents)
+                current = owned_roles(owned) or []
+                if args.action == 'add':
+                    args.agents = [r for r in ROLES if r in set(current) | set(requested)]
+                else:
+                    if not owned or 'all' in args.agents or not set(args.agents) <= set(current):
+                        raise ValueError('Remove requires installed groups; use uninstall for all')
+                    remaining = [r for r in current if r not in args.agents]
+                    if not remaining or set(resolve_roles(remaining)) & set(args.agents):
+                        raise ValueError('Removal would remove a required dependency or last group; explicitly remove dependants or uninstall')
+                    args.agents = remaining
+                args.action = 'install'
             if args.agents is not None and args.action not in ('install', 'check'):
                 raise ValueError('Agent selection is only valid for install or check')
             roles = resolve_roles(args.agents if args.agents is not None else owned_roles(owned))
@@ -596,7 +643,7 @@ def main(argv=None):
                 raise ValueError('Check does not accept dry-run')
             if args.action == 'permissions' and (args.max_turns is not None or args.unlimited_turns or args.dry_run):
                 raise ValueError('Permissions does not accept turn limits or dry-run')
-            if args.action == 'uninstall' and any((args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.native_only, args.all_mcp_tools, args.mcp_tools is not None)):
+            if args.action == 'uninstall' and any((args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None)):
                 raise ValueError('Uninstall does not accept configuration overrides')
             if args.mcp_server is not None:
                 config['server'] = args.mcp_server
@@ -604,15 +651,31 @@ def main(argv=None):
                 config['turns'] = args.max_turns
             elif args.unlimited_turns:
                 config['turns'] = None
+            if args.inherit_mcp:
+                if args.task_tools is not None or args.no_task_tools:
+                    raise ValueError('Inherited MCP access conflicts with exact task tool options')
+                config['inherit_mcp'] = True
+                config.pop('task_tools', None)
+            elif args.native_only or args.all_mcp_tools or args.mcp_tools is not None or args.task_tools is not None or args.no_task_tools:
+                config['inherit_mcp'] = False
             if args.native_only:
                 config['tools'] = []
             elif args.all_mcp_tools:
                 config['tools'] = list(MCP)
             elif args.mcp_tools is not None:
                 config['tools'] = args.mcp_tools
+            if args.task_tools is not None or args.no_task_tools:
+                if args.action not in ('install', 'check', 'permissions') or (args.task_tools is not None and args.no_task_tools):
+                    raise ValueError('Invalid task tool options')
+                config['task_tools'] = [] if args.no_task_tools else args.task_tools
+                if args.action != 'permissions' and 'task-clerk' not in roles and config['task_tools']:
+                    raise ValueError('Select Task Clerk before granting task tools')
+            if args.action in ('install', 'check') and 'task-clerk' not in roles:
+                config.pop('task_tools', None)
             validate(config)
             if args.action == 'permissions':
-                print(json.dumps({'permissions': {'allow': names(config)}}, indent=2))
+                # Never recommend session-wide task mutation approvals or wildcard grants.
+                print(json.dumps({'permissions': {'allow': [] if config.get('inherit_mcp') else names(config)}}, indent=2))
                 return 0
             changes = plan(root, args.action, config, raw, owned, args.agents_md, roles)
             for p, old, new in changes:
@@ -625,6 +688,7 @@ def main(argv=None):
                     if added:
                         print('Required dependencies added: ' + ', '.join(added))
                 print('Agent definitions: ' + ', '.join(selected_agent_names(roles)))
+                print('MCP access: ' + ('inherited from host; no automatic permission grants' if config.get('inherit_mcp') else 'explicit opt-in selection'))
                 use_agents_md = bool(owned and 'agents_md' in owned) if args.agents_md is None else args.agents_md
                 print(f'Delegation: {AGENTS_MD if use_agents_md else RULE}')
                 if use_agents_md:
