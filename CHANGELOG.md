@@ -1,5 +1,15 @@
 # TokenMiser changelog since v1.2.0
 
+## 1.5.1 — trusted-host CBM
+
+- Default on explicit CBM enablement: trusted native integration with no mandatory compatibility, binary fingerprint or repository admission gate. Existing executable, permissions, cache and graphs are retained.
+- Native lifecycle commands, optional user startup unit, external mode, capability discovery and explicit native queries/indexing; support readable containers and worktree discovery, optional advisory roots/collections.
+- Direct Claude/VS Code/Cursor JSON and Codex TOML configuration with ownership-aware merge/removal; custom native templates. Explicit transition of verified inactive unapproved legacy staging preserves inventory and native data.
+- Preserve the hardened component (1.4.0) via `--hardened`, retain old certification and lifecycle tests; no recorder, knowledge, agent model/tool or CBM query-scope changes.
+- Correct unit startup ordering and effective ownership checks, add explicit unit-only detach and manual native startup, preserve XDG path consistency and RC metadata, import legacy advisory inventory, bound long index calls, reject malformed/error tool results, and protect journal mode changes and non-owned TOML semantics.
+- Add deterministic trusted-host fixtures; no native CBM or live systemd/client certification. See [release assessment](docs/release-v1.5.1.md).
+
+
 The entries describe cumulative release changes; they are a proposed commit log, not an assertion that Git commits were created.
 
 ## v1.5.0 — final distribution candidate (supersedes RC1)

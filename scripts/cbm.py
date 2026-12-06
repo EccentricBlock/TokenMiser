@@ -194,7 +194,7 @@ def command_env(contract, root=None):
     return env
 
 
-def run_bounded(argv, env, cwd, timeout=10):
+def run_bounded(argv, env, cwd, timeout=10, include_stderr=False):
     """Bound both pipes and terminate only the owned frontend on timeout."""
     with subprocess.Popen(argv,env=env,cwd=cwd,stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE,stderr=subprocess.PIPE) as p:
@@ -214,7 +214,10 @@ def run_bounded(argv, env, cwd, timeout=10):
                         buf=buffers[key.data];buf.extend(data)
                         if len(buf)>65536:raise ValueError('command output budget exceeded')
             code=p.wait(timeout=max(.01,deadline-time.monotonic()))
-            return code,buffers[0].decode('utf-8','strict').strip()
+            out = buffers[0].decode('utf-8','strict').strip()
+            if include_stderr:
+                return code, out, buffers[1].decode('utf-8','replace').strip()
+            return code, out
         finally:
             if p.poll() is None:
                 p.terminate()
@@ -997,4 +1000,33 @@ def main(argv=None):
         print('CBM operation refused or incomplete: '+str(exc),file=sys.stderr);return 1
 
 
-if __name__=='__main__':raise SystemExit(main())
+def dispatch(argv=None):
+    """Public CLI defaults to trusted. Staged legacy copies remain self-contained."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not Path(__file__).with_name('cbm_trusted.py').is_file():
+        return main(argv)
+    explicit = bool(argv and argv[0] == '--hardened')
+    if explicit:
+        argv = argv[1:]
+    argv = ['--mode=managed' if v == '--mode=hardened' else v for v in argv]
+    if '--mode' in argv and argv.index('--mode') + 1 < len(argv):
+        i = argv.index('--mode') + 1
+        if argv[i] == 'hardened': argv[i] = 'managed'
+    managed = '--mode=managed' in argv or ('--mode' in argv and argv.index('--mode') + 1 < len(argv) and argv[argv.index('--mode') + 1] == 'managed')
+    if explicit or managed:
+        # Cooperative CLI check, not a security boundary against direct native calls.
+        if argv and argv[0] in ('apply', 'service-start', 'configure', 'reconcile', 'launch', 'publish') and not ('--mode=disabled' in argv or ('--mode' in argv and argv.index('--mode') + 1 < len(argv) and argv[argv.index('--mode') + 1] == 'disabled')):
+            from cbm_trusted import home_paths as trusted_paths
+            try:
+                home, trusted = trusted_paths()
+                if any(os.path.lexists(trusted / n) for n in ('manifest.json', 'journal.json')) or os.path.lexists(home / '.config/systemd/user/tokenmiser-cbm-trusted.service'):
+                    raise ValueError('trusted CBM integration present; detach its owned integration first')
+            except (ValueError, OSError) as exc:
+                print('CBM operation refused or incomplete: '+str(exc), file=sys.stderr)
+                return 1
+        return main(argv)
+    from cbm_trusted import main as trusted_main
+    return trusted_main(argv)
+
+
+if __name__=='__main__':raise SystemExit(dispatch())

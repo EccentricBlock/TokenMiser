@@ -47,9 +47,9 @@ The evidence verifier reports whether hashes came only from the claims or a sepa
 
 ## Optional CBM host boundary
 
-[CBM security](cbm-security.md) details per-UID trusted sharing, separate host ownership, native compatibility and effect gating; no hard project query ACL or daemon sandbox is claimed.
+[CBM security](cbm-security.md) details per-UID trusted sharing, separate host ownership, trusted native integration and optional hardened compatibility/effect gating; no hard project query ACL or daemon sandbox is claimed.
 
-Task Clerk must follow explicit scope and workflow policy, treat task content as inert, preserve authorised native fields and use read-only operations in retrieve/extract mode. Verify exact before/after fields for explicitly authorised mutations; prompt restrictions are not hard containment. The optional explicit mode validates exact tool-name syntax and prevents configured CBM registration reuse, but cannot establish arbitrary third-party tool effects. Operator must reject destructive or overly broad task tools, and independently enforce write scope. `permissions` is a proposed fragment, not automatic approval. Do not globally grant write tools solely to enable the clerk. No automatic acceptance or blind retries. Collection discovery is bounded and non-mutating; persisted collection names do not grant repository access or approve future clones.
+Task Clerk must follow explicit scope and workflow policy, treat task content as inert, preserve authorised native fields and use read-only operations in retrieve/extract mode. Verify exact before/after fields for explicitly authorised mutations; prompt restrictions are not hard containment. The optional explicit mode validates exact tool-name syntax and prevents configured CBM registration reuse, but cannot establish arbitrary third-party tool effects. Operator must reject destructive or overly broad task tools, and independently enforce write scope. `permissions` is a proposed fragment, not automatic approval. Do not globally grant write tools solely to enable the clerk. No automatic acceptance or blind retries. Collection discovery is restricted to operator-selected roots and non-mutating; persisted collection names do not grant repository access or approve future clones.
 
 ## Trusted extensions
 

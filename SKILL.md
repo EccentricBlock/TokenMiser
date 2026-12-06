@@ -1,6 +1,6 @@
 ---
 name: tokenmiser
-description: Manage TokenMiser specialist agents and optional Codebase Memory MCP (CBM) host integration through explicit operator requests. Install or remove individual agents, list status, discover and approve Git repositories or collections, index approved repositories and diagnose configuration; optionally manage local agent observability and explicitly approved OTLP export.
+description: Manage TokenMiser specialist agents and optional Codebase Memory MCP (CBM) host integration through explicit operator requests. Install or remove individual agents, list status, discover and register repositories or collections, index explicitly authorised roots and diagnose configuration; optionally manage local agent observability and explicitly approved OTLP export.
 argument-hint: "[install agent|remove agent|list agents|configure CBM|list repos|add collection|index repo|CBM status|enable logging|disable logging|logging status|list logs|rate log|export corpus]"
 disable-model-invocation: true
 ---
@@ -11,13 +11,16 @@ Choose the smallest relevant reference:
 - Agent installation, add/remove/list, lossless Task Clerk and default extensions: [Agent management](references/agent-management.md).
 - Investigator v2 validation and knowledge candidate status: [Knowledge management](references/knowledge-management.md).
 - CBM installation and activation: [CBM installation](references/cbm-installation.md).
-- Discover, approve, list, index repositories and collections: [Repository management](references/repository-management.md).
+- Discover, register, list, index repositories and collections: [Repository management](references/repository-management.md).
 - Root/all-agent recording, session reconstruction and optional OTLP delivery: [Observability management](references/observability-management.md).
 - Legacy specialist prompt/handback capture, import, retention, feedback and corpus export: [Recorder management](references/recorder-management.md).
 - Offline recorded review and rubric scoring: [Evaluation bridge](evals/README.md).
 - CBM status, configuration, troubleshooting and recovery: [CBM management](references/cbm-management.md).
 
-For mutations show a preview where supported, explain exact scope/side effects, and apply only within explicit user authority. Adding one agent is additive, never replace the whole selection unless explicitly requested. A repository collection is a discovery scope, not approval of every future checkout. Never automatically register or index newly discovered roots. All specialists inherit host skills and MCP by default. Do not approve native compatibility, change host permissions, assume a service is healthy or bypass blocked gates. Report actual exit status and observed state, including partial success, uncertainty and required operator steps. No automatic migration: foreign release state requires original installer removal. Report material failures per [incident guidance](docs/agent-diagnostics.md). See [user guide](docs/user-guide.md) and [runtime validation](docs/runtime-validation.md) for effective runtime checks.
+For mutations show a preview where supported, explain exact scope/side effects, and apply only within explicit user authority. Adding one agent is additive, never replace the whole selection unless explicitly requested. A repository collection is a discovery scope, not approval of every future checkout. Never automatically register or index newly discovered roots. All specialists inherit host skills and MCP by default. Trusted CBM needs no compatibility approval; only the explicit hardened workflow requires reviewed evidence. Do not change host permissions, assume a service is healthy, stop a shared daemon without explicit confirmation, or bypass ownership conflicts. Report actual exit status and observed state, including partial success, uncertainty and required operator steps. No automatic migration: foreign agent/recorder state requires original installer removal. The explicit trusted CBM transition detaches only verified inactive unapproved legacy staging. Report material failures per [incident guidance](docs/agent-diagnostics.md). See [user guide](docs/user-guide.md) and [runtime validation](docs/runtime-validation.md) for effective runtime checks.
 
 ## v1.5.0
 Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Clean replacement only: uninstall with prior owning installer, disable prior recorder hooks with their owning version if enabled, then install/reconfigure explicitly. No automatic state migration. See [Engineer](docs/engineering.md).
+
+## v1.5.1
+Trusted CBM is the default on explicit enablement; native client integration bypasses the old mandatory launcher and certification path by design. Use the [CBM installation reference](references/cbm-installation.md); `--hardened` retains the prior workflow. No agent permission or knowledge changes.

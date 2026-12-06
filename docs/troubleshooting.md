@@ -35,13 +35,11 @@ The lock excludes cooperating installers, not hostile writers. Files are replace
 
 ## CBM host provisioning
 
-Use [CBM operations and recovery](cbm-operations.md) for passive doctor, pending journal, stale daemon lease, partial native settings, external ownership and safe removal. Never force takeover or delete caches.
-
-For v1.1.0: inspect `doctor` and `projects` for pending settings, lifecycle lease and indexing intents. Use the explicit recovery commands in [CBM operations](cbm-operations.md); an uncertain index must never be retried without checking terminal state. A native profile or registration mismatch requires a reviewed compatibility record, not wildcard permissions.
+Use [CBM operations and recovery](cbm-operations.md) for trusted status, native lifecycle, configuration collisions and safe removal. For an executable/path or optional capability failure, inspect native output; no version or permission preflight is required. Never change repository permissions, delete caches or force takeover. Old inactive unapproved staging may be detached with the explicit `transition --confirm`; approved or modified staging needs original owning recovery/removal. Hardened leases, compatibility and intent recovery are still documented for `--hardened` users.
 
 ## Chat management and CBM collection issues
 
-Use [management](management.md) for command mapping. If `plan` refuses a local path, inspect executable ownership, type, permissions or existing ownership state against [compatibility](cbm-compatibility.md). No release checksum gate remains. For a container use `discover` or `plan --discover-repos`, not `--root` with a non-Git directory. A collection name conflict or replaced physical root requires explicit removal/reapproval. If Task Clerk has no tools, inspect effective host MCP/Skill permissions, use `--inherit-mcp` if an explicit selection was configured. Native compatibility blockers remain valid even when discovery and staging work.
+Use [management](management.md) for command mapping. For a container use `discover` or an explicit `register`/`index` request; trusted mode accepts non-Git roots and linked worktrees where the native build supports them. Discovery does not index. If a collection name conflicts, explicitly remove the old advisory record. If Task Clerk lacks tools, inspect effective host MCP/Skill permissions and the selected inheritance configuration. Never grant wildcard tools to make CBM work.
 
 ## Optional sub-agent recorder
 

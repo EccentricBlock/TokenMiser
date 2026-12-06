@@ -2,6 +2,25 @@
 
 [Home](../README.md) · [Installation](cbm-installation.md) · [Security](cbm-security.md)
 
+
+## Trusted-host architecture (default when enabled)
+
+```mermaid
+flowchart TD
+    O[Authorised operator] --> T[Trusted CBM CLI and optional startup unit]
+    T --> M[Local advisory inventory and ownership manifest]
+    T --> D[Native daemon lifecycle when requested]
+    A[Claude / Codex / VS Code / Cursor / custom] --> F[Native stdio frontend]
+    F --> D
+    D --> G[Existing graph cache and native watches]
+    W[TokenMiser specialist] --> A
+    W --> N[Current source verification and fallback]
+```
+
+Trusted state lives separately at `~/.config/tokenmiser/cbm-trusted`. The native executable is not copied, pinned or placed behind a launcher. Every harness uses the actual native binary and its normal cwd. New manifests record effective XDG config/cache paths and explicitly selected cache/runtime paths, shared in generated configs and the startup unit; keep all clients on the same effective native environment and build. TokenMiser does not overwrite native settings or manage automatic watches. Local registered roots/collections are advisory, not an ACL. The startup controller is an optional systemd user oneshot with `RemainAfterExit=yes`; it has no `ExecStop` or health timer and does not supervise daemon death. Systemd can still stop processes in its cgroup; no non-interruption guarantee. Startup and runtime effects are not certified by offline fixtures.
+
+The following architecture describes only the **retained hardened mode**. Its launcher, approval, leases and routing do not apply to trusted/external mode.
+
 An optional host control plane is separate from the project-local agent installer. The managed launch path is a Python exec launcher, not an MCP proxy: it checks approved configuration, current checkout binding and passive native daemon state, then replaces itself with the native executable preserving stdio/cwd. The bootstrap session is used only for operator registration and verification. Each trusted harness owns its native frontend; a shared UID and compatible binary/cache/runtime are prerequisites for sharing the upstream daemon. Actual native sharing remains unverified.
 
 ```mermaid

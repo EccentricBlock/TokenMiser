@@ -23,10 +23,12 @@ def strict_json(raw):
 
 
 class Session:
-    def __init__(self, argv, cwd, env, timeout=30, protocol='2025-03-26', total_timeout=900):
+    def __init__(self, argv, cwd, env, timeout=30, protocol='2025-03-26', total_timeout=900, negotiate=False, client_version='1.4.0'):
         self.timeout = timeout
         self.deadline = time.monotonic()+total_timeout
         self.protocol = protocol
+        self.negotiate = negotiate
+        self.client_version = client_version
         self.proc = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
         self.sel = selectors.DefaultSelector()
@@ -48,8 +50,11 @@ class Session:
     def __enter__(self):
         try:
             reply = self.request('initialize', {'protocolVersion': self.protocol, 'capabilities': {},
-                                               'clientInfo': {'name': 'tokenmiser-bootstrap', 'version': '1.4.0'}})
-            if reply.get('protocolVersion') != self.protocol or 'tools' not in reply.get('capabilities', {}):
+                                               'clientInfo': {'name': 'tokenmiser-bootstrap', 'version': self.client_version}})
+            selected = reply.get('protocolVersion')
+            if self.negotiate and selected in ('2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'):
+                self.protocol = selected
+            if selected != self.protocol or 'tools' not in reply.get('capabilities', {}):
                 raise ValueError('unsupported protocol or tool capability')
             self.send({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, time.monotonic()+self.timeout)
             return self

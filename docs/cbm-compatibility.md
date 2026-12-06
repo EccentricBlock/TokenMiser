@@ -2,6 +2,11 @@
 
 [Installation](cbm-installation.md) · [Validation](cbm-validation.md)
 
+
+## Applicability in v1.5.1
+
+This certification record is **only for explicit hardened mode** (`cbm.py --hardened ...`). Trusted and external modes accept any operator-selected executable; unsupported optional features are reported when requested. They do not create, read or require this record. `capabilities` performs active MCP tool-schema discovery; `status` reports native version/daemon output; `verify` makes a representative query. Neither is certification. Do not fabricate hardened approval or infer native/systemd acceptance from fixtures. See [trusted installation](cbm-installation.md).
+
 Any operator-trusted local CBM build may be staged. Upstream [release history](https://github.com/DeusData/codebase-memory-mcp/releases), [configuration](https://github.com/DeusData/codebase-memory-mcp/blob/main/docs/CONFIGURATION.md) and [MCP specification](https://modelcontextprotocol.io/specification/) are references; inspect documentation for your actual build. Earlier v0.11.0 and v0.12.1 candidates were never native-certified. There is no automatic installation, version selection, download or replacement.
 
 ## Compatibility record

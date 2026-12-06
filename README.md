@@ -1,10 +1,10 @@
-# TokenMiser v1.5.0 — final distribution candidate
+# TokenMiser v1.5.1 — trusted-host CBM
 
 **Optimise cost per independently accepted assignment, not raw token count.**
 
-**Release status:** [v1.5.0 release assessment](docs/release-v1.5.0.md) for controlled evaluation only; retains the v1.4.1 Task Clerk release, inheriting v1.4.0 with experimental cooperative-mode OKF integration. Public CLI supports durable work capture, review-bound acceptance, staged publication, privacy correction, recovery and operator maintenance. The operator waived upstream/dependency version locking. This build is not certified against every P0/P1 acceptance contract; live runtime, empirical effectiveness and independent review remain open. Use only disposable or explicitly approved non-sensitive evaluation stores. See [Task Clerk final review](docs/task-clerk-final-review.md), [knowledge final audit](docs/knowledge-final-review.md), [validation](docs/knowledge-validation.md), [operations](docs/knowledge-operations.md) and [traceability](docs/knowledge-traceability.md).
+**Release status:** [v1.5.1 release assessment](docs/release-v1.5.1.md) supersedes the [v1.5.0 release assessment](docs/release-v1.5.0.md) for controlled evaluation only; retains the v1.4.1 Task Clerk release, inheriting v1.4.0 with experimental cooperative-mode OKF integration. Public CLI supports durable work capture, review-bound acceptance, staged publication, privacy correction, recovery and operator maintenance. The operator waived upstream/dependency version locking. This build is not certified against every P0/P1 acceptance contract; live runtime, empirical effectiveness and independent review remain open. Use only disposable or explicitly approved non-sensitive evaluation stores. See [Task Clerk final review](docs/task-clerk-final-review.md), [knowledge final audit](docs/knowledge-final-review.md), [validation](docs/knowledge-validation.md), [operations](docs/knowledge-operations.md) and [traceability](docs/knowledge-traceability.md).
 
-Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review, documentation maintenance and routine task administration. The authorised parent remains responsible for material decisions and final acceptance; routine engineering reasoning is delegated to Sonnet and discovery, documentation and task administration to Haiku. The project-local installer never changes Beads, unit-of-work configuration, global settings or permissions. The optional host CBM control plane is separately authorised and native-gated.
+Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review, documentation maintenance and routine task administration. The authorised parent remains responsible for material decisions and final acceptance; routine engineering reasoning is delegated to Sonnet and discovery, documentation and task administration to Haiku. The project-local installer never changes Beads, unit-of-work configuration, global settings or permissions. The optional host CBM control plane is separately authorised, with trusted native integration by default and strict certification only in opt-in hardened mode.
 
 ## Architecture
 
@@ -187,7 +187,7 @@ Optional explicit modes (`--mcp-tools`, `--all-mcp-tools`, `--native-only`, `--t
 
 ## Codebase Memory MCP
 
-CBM is optional. Direct bounded graph queries aid discovery, not proof of source behaviour. Use an existing host MCP registration or separately provision the shared daemon. No release/digest catalogue is required. See [CBM installation](docs/cbm-installation.md) and [integration](docs/codebase-memory-mcp.md). The operator-owned host controller has its own native compatibility, lifecycle and project admission gates; ordinary agent installation does not start or index anything.
+CBM is optional. Direct bounded graph queries aid discovery, not proof of source behaviour. Use an existing host MCP registration or separately provision the shared daemon. No release/digest catalogue is required. See [CBM installation](docs/cbm-installation.md) and [integration](docs/codebase-memory-mcp.md). The trusted host controller is optional and does not require compatibility certification or repository admission; the previous hardened workflow remains an explicit opt-in. Ordinary agent installation does not start or index anything.
 
 ## Documentation maintenance and verification
 
@@ -242,7 +242,7 @@ See [Investigator](docs/investigator.md) for the full strategy, corpus planner c
 - `install --dry-run` previews; `install` reconciles unchanged owned configuration; `check` returns 0 for exact match, 1 for missing/pending changes, 2 for invalid/conflict. `uninstall --dry-run` then `uninstall` removes unchanged owned files and any owned shared block, not settings or unrelated files.
 - Fresh Investigator has no explicit cap; `--unlimited-turns` removes a recorded limit through the installer (manual changes are refused), while `--max-turns N` sets 1–100. Others have no explicit cap. Runtime/usage/context limits still apply.
 - Manifest ownership is local bookkeeping, not a signature. `product: TokenMiser` and exact current version are required; file hashes must match rendered current-release configuration. No force, migration or foreign ownership adoption. Retain an untouched copy of the installed release for removal. Use an idle trusted workspace; a nonblocking advisory lock on the harness directory excludes cooperating TokenMiser invocations, not unrelated writers. Writes are atomic per file, not crash-atomic as a group. Recover interrupted operations manually using a verified backup and the [maintenance guide](docs/maintenance.md).
-- Static tests: `python3 -B -m unittest discover -s tests -v` from the extracted skill directory. See [test results](docs/test-results.txt), [release audit](docs/audit.md) and [runtime acceptance](docs/runtime-validation.md). Live agent accuracy, effective permissions, cost savings and model selection require target-environment validation.
+- Static tests: `python3 -B -m unittest discover -s tests -v` from the extracted skill directory. See the companion release evidence, [historical test results](docs/test-results.txt), [release audit](docs/audit.md) and [runtime acceptance](docs/runtime-validation.md). Live agent accuracy, effective permissions, cost savings and model selection require target-environment validation.
 
 ## User and maintainer documentation
 
@@ -268,24 +268,17 @@ Rollback covers writes/deletions that commit immediately before an exception; co
 
 ## Optional shared Codebase Memory MCP (CBM) host provisioning
 
-Optional in v1.1.0: a separately invoked per-user CBM control plane for trusted Linux accounts. Existing agent installation remains unchanged; no implicit download, daemon startup or permission change. Native CBM and systemd acceptance is **not yet verified**; do not treat a staged installation as production-ready.
+Explicitly enable trusted mode for a trusted non-root Linux account. Reuse any operator-selected executable, native cache and graphs; no permission changes, binary pin, repository admission or native compatibility gate. Direct native MCP clients need no TokenMiser launcher. Optional systemd user startup is a controller, not supervision. Native CBM/systemd and live client acceptance remain unverified.
 
 ```bash
 CBM=.agents/skills/tokenmiser/scripts/cbm.py
-python3 -B "$CBM" plan --mode managed --root /absolute/path/to/approved/repository
+python3 -B "$CBM" plan --binary "$HOME/.local/bin/codebase-memory-mcp"
+python3 -B "$CBM" install --binary "$HOME/.local/bin/codebase-memory-mcp" --start --systemd
+python3 -B "$CBM" status
+python3 -B "$CBM" client-config
 ```
 
-Read [installation](docs/cbm-installation.md), [architecture](docs/cbm-architecture.md), [compatibility](docs/cbm-compatibility.md), [harness integration](docs/cbm-harness-integration.md), [project routing](docs/cbm-project-management.md), [operations](docs/cbm-operations.md), [security](docs/cbm-security.md) and [validation](docs/cbm-validation.md) before applying. Reuse an operator-trusted local binary or stage a local artifact; no automatic migration or takeover. Verify effective host permissions and native compatibility before using managed CBM.
-
-
-### v1.1.0 operational changes
-
-- Reconciliation invalidates old observations and records each synchronous index submission before sending it. An uncertain submission blocks automatic resubmission; inspect `projects` and explicitly clear only after verifying native terminal state.
-- New empty-cache configuration has a resumable intent; pre-existing caches remain readback-only unless the operator reconciles them manually. `settings-check` reports matching keys using reviewed native CLI readback; it is not passive doctor.
-- `agent-config` recommends inherited MCP access and supplies optional exact configuration arguments; it does not change permissions. Optional native restricted profiles require explicit schema and effect evidence.
-- The installed CBM release is operator-selected. No binary or archive checksum gate is imposed; native compatibility remains required.
-
-See [the v1.1.0 audit](docs/audit.md) for findings and remaining P0 blockers.
+Use `transition --confirm` only for explicitly authorised inactive unapproved legacy staging; existing native data and daemon are retained. Use `--mode external` to leave native lifecycle entirely outside TokenMiser. For strict certification, `--hardened` retains the prior control plane (`--mode managed` for hardened staging). Read [installation](docs/cbm-installation.md), [architecture](docs/cbm-architecture.md), [compatibility](docs/cbm-compatibility.md), [harness integration](docs/cbm-harness-integration.md), [project management](docs/cbm-project-management.md), [operations](docs/cbm-operations.md), [security](docs/cbm-security.md) and [validation](docs/cbm-validation.md). Agent-level graph discovery and verification rules remain unchanged.
 
 ## Managed delegation anchor (v1.1.1)
 

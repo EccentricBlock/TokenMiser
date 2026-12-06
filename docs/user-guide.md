@@ -34,7 +34,7 @@ python3 -B "$INSTALLER" check
 
 ## Natural-language management
 
-Use `/tokenmiser` in a loaded Claude Code session; see [management guide](management.md) for examples and the exact command mapping. Single-agent installation is additive. Repository collection discovery is read-only; explicitly approve the discovered paths before registration or indexing. Host CBM provisioning is separately authorised and native-gated. Delegate task retrieval/extraction to the installed Task Clerk; use [Task Clerk](task-clerk.md) for its lossless handback and tool configuration. The default inherits all host MCP and skills. Optional `--native-only` switches to explicit mode without CBM, retaining any explicitly configured task tools; `--no-task-tools` clears those.
+Use `/tokenmiser` in a loaded Claude Code session; see [management guide](management.md) for examples and the exact command mapping. Single-agent installation is additive. Repository collection discovery is read-only; explicitly approve the discovered paths before registration or indexing. Host CBM provisioning is separately authorised, with trusted native integration by default and strict certification only in opt-in hardened mode. Delegate task retrieval/extraction to the installed Task Clerk; use [Task Clerk](task-clerk.md) for its lossless handback and tool configuration. The default inherits all host MCP and skills. Optional `--native-only` switches to explicit mode without CBM, retaining any explicitly configured task tools; `--no-task-tools` clears those.
 
 ## CLI reference
 

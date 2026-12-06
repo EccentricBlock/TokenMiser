@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Investigator](investigator.md) · [Reviewer](reviewer.md)
 
-Codebase Memory MCP (CBM) is an optional external server providing structural, text and relationship discovery for indexed repositories. The agent installer inherits available MCP tools by default; it does not ship, install, update, launch, index or grant permissions to the server. Use the new optional host provisioning workflow in [CBM installation](cbm-installation.md), or maintain a trusted local version separately using [upstream documentation](https://github.com/DeusData/codebase-memory-mcp). Review upstream installer side effects (hooks, instructions, permissions and background indexing) before running it. Do not assume a shared index is restricted to this harness.
+Codebase Memory MCP (CBM) is an optional external server providing structural, text and relationship discovery for indexed repositories. The agent installer inherits available MCP tools by default; it does not ship, install, update, launch, index or grant permissions to the server. Use the optional trusted-host native integration (or explicitly select hardened mode) in [CBM installation](cbm-installation.md), or maintain a trusted local version separately using [upstream documentation](https://github.com/DeusData/codebase-memory-mcp). Review upstream installer side effects (hooks, instructions, permissions and background indexing) before running it. Do not assume a shared index is restricted to this harness.
 
 ## Architecture and responsibility
 

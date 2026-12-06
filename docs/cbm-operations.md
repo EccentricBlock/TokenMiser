@@ -2,12 +2,33 @@
 
 [Installation](cbm-installation.md) · [Validation](cbm-validation.md)
 
+
+## Trusted-host operations (v1.5.1)
+
+```bash
+python3 -B "$CBM" status
+python3 -B "$CBM" start
+python3 -B "$CBM" startup-enable
+python3 -B "$CBM" startup-disable
+python3 -B "$CBM" restart --confirm-shared-stop
+python3 -B "$CBM" stop --confirm-shared-stop
+python3 -B "$CBM" remove
+```
+
+`status` displays native version/status exit and output without asserting readiness; it does not execute native commands when a file journal is pending. `start` uses the owned unit when inactive or failed, otherwise explicitly requests native `daemon start`. `start --native` bypasses the unit for manual startup. `startup-enable` stages an owned oneshot user unit and enables future user-manager startup; it does not start it now. `startup-disable` does not stop a running daemon. `stop`/`restart` affect the shared native daemon: drain clients and indexing before explicitly confirming. `restart` starts through the owned unit if one exists. The service has no native `ExecStop`, but stopping its systemd cgroup can still terminate daemon processes started there. The controller checks the loaded fragment and drop-ins before enabling, starting or stopping it. These checks protect unrelated service ownership, not binary compatibility.
+
+`remove` normally detaches only unchanged owned client entries and an inactive owned unit; pre-existing native configuration, binary and graphs remain. If the unit is active, drain clients, inspect native state and use `remove --confirm-unit-stop` only if stopping that systemd unit is authorised. This does not send native `daemon stop`, but systemd may terminate processes in the unit cgroup; the result reports daemon outcome unknown. A foreign effective unit, a transitional state or a missing bus requires manual ownership reconciliation. Use direct native operation instead of forcing a systemd collision.
+
+A failing native start or systemctl command may have partial effects; inspect native status and unit state before retrying. `recover` reverses interrupted file transactions only when bytes and modes match the journal; conflicting edits are preserved. Native/systemd effects are not rolled back. The state directory may remain with saved legacy inventory. User lingering is unchanged. No chmod/chown of existing host paths. For legacy staging see [installation](cbm-installation.md).
+
+The following detailed recovery procedures are **hardened-only**. Their leases, settings intents and compatibility requirements do not apply to the trusted mode.
+
 `tokenmiser-cbm.service` is a oneshot startup controller with `RemainAfterExit=yes`, not daemon supervision. `tokenmiser-cbm-reconcile.service` restores desired watches after verified readiness; `tokenmiser-cbm-health.timer` invokes passive health with initial 60s interval, 10s service timeout. No auto-restart, no `pkill` or guessed PID files. Managed start refuses active/unknown daemon, verifies settings/UI and requires native persistent identity. A durable starting intent is written before the native start call; only a verified successful start replaces it with an identity lease. Lease binds that identity to boot ID; a verified stopped new boot may discard previous boot lease. On the same boot, stale lease requires explicit `clear-lease` after verified stopped state. External mode never starts, stops or configures shared daemon. Real systemd user bus, cgroup, linger/reboot and stop behaviour need native testing. Do not enable units in production until passed.
 
 ```bash
-python3 -B "$CBM" doctor
-python3 -B "$CBM" health
-python3 -B "$CBM" projects
+python3 -B "$CBM" --hardened doctor
+python3 -B "$CBM" --hardened health
+python3 -B "$CBM" --hardened projects
 systemctl --user status tokenmiser-cbm.service
 journalctl --user -u tokenmiser-cbm-health.service -n 30
 ```
@@ -30,7 +51,7 @@ For boot before login, administrator may explicitly approve `sudo loginctl enabl
 systemctl --user disable --now tokenmiser-cbm-health.timer
 systemctl --user disable --now tokenmiser-cbm-reconcile.service
 systemctl --user disable --now tokenmiser-cbm.service
-python3 -B "$CBM" remove
+python3 -B "$CBM" --hardened remove
 systemctl --user daemon-reload
 ```
 
@@ -45,8 +66,8 @@ If startup times out, retain the starting intent, inspect native status and drai
 `projects` exposes unresolved index intents. If a request may have reached the daemon, check actual native job status and graph integrity independently before running:
 
 ```bash
-python3 -B "$CBM" clear-index-intent "$ROOT" --confirm-no-running-job
-python3 -B "$CBM" reconcile
+python3 -B "$CBM" --hardened clear-index-intent "$ROOT" --confirm-no-running-job
+python3 -B "$CBM" --hardened reconcile
 ```
 
 The confirmation is an operator attestation, not automatic job cancellation. Clearing it does not validate an index. Managed stop, removal and root revocation refuse unresolved index intents. Do not remove intent files manually. Reconciliation holds the cooperating lock, so new TokenMiser frontend launches fail closed during that operation and must use source fallback; existing native clients are not terminated.

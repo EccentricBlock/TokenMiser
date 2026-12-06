@@ -11,7 +11,7 @@ flowchart TD
     S --> B[CBM installation or management reference]
     S --> C[Repository management reference]
     A --> I[install.py: plan and ownership lock]
-    B --> P[cbm.py: verification and native gate]
+    B --> P[cbm.py: trusted native integration / opt-in hardened]
     C --> P
     I --> R[Verify result]
     P --> R
@@ -23,16 +23,16 @@ flowchart TD
 | `/tokenmiser install Reviewer` | `install.py add --agents reviewer --dry-run`, then approved apply |
 | `/tokenmiser list agents` | `install.py list` and optionally `check` |
 | `/tokenmiser remove Documentarian` | `install.py remove --agents documentarian --dry-run`, then approved apply |
-| `/tokenmiser configure CBM` | `cbm.py doctor`, `plan`, reviewed staging and native compatibility workflow |
+| `/tokenmiser configure CBM` | `cbm.py plan`, `install`, optional `--start --systemd` |
 | `/tokenmiser discover repositories under ./repos` | `cbm.py discover ABSOLUTE_PATH` |
 | `/tokenmiser add collection omen at ./repos` | `cbm.py collection-add omen ABSOLUTE_PATH`, discovery and approval of exact candidate paths |
 | `/tokenmiser add these repositories` | `cbm.py register ROOT ... --dry-run`, then approved apply |
-| `/tokenmiser list repos` | `cbm.py projects` |
-| `/tokenmiser index a repository` | `cbm.py reconcile --root ROOT` |
+| `/tokenmiser list repos` | `cbm.py status` (local inventory), `projects --cwd ROOT` (native response) |
+| `/tokenmiser index a repository` | `cbm.py index ROOT --cwd ROOT --confirm-index` |
 | `/tokenmiser refresh collection omen` | Clarify discovery versus reindex; `discover --collection omen` or `reconcile --collection omen --refresh` |
-| `/tokenmiser CBM status` | `cbm.py doctor` |
+| `/tokenmiser CBM status` | `cbm.py status` |
 
-Use exact physical paths. Preview where available, obtain explicit approval for native or persistent effects, verify actual exit and state. The skill reads only relevant reference: [agent management](../references/agent-management.md), [CBM installation](../references/cbm-installation.md), [repository management](../references/repository-management.md), [CBM management](../references/cbm-management.md). It cannot certify native compatibility, approve model-generated assertions, bypass ownership gates or grant permissions automatically. Chat execution depends on the host LLM's actual tools and approvals; not a separate interactive program. Native integration and chat behaviour need live validation.
+Use explicit paths; trusted mode resolves aliases. Preview where available, obtain explicit approval for native or persistent effects, verify actual exit and state. The skill reads only relevant reference: [agent management](../references/agent-management.md), [CBM installation](../references/cbm-installation.md), [repository management](../references/repository-management.md), [CBM management](../references/cbm-management.md). Trusted mode requires no compatibility certification. The skill cannot fabricate compatibility evidence for hardened mode, bypass ownership conflicts or grant permissions automatically. Chat execution depends on the host LLM's actual tools and approvals; not a separate interactive program. Native integration and chat behaviour need live validation.
 
 ## Clean-release replacement
 

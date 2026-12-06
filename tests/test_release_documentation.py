@@ -65,5 +65,5 @@ class ReleaseDocumentationTests(unittest.TestCase):
             self.assertIsNotNone(row,label); self.assertEqual(count,int(row[1]),label)
         self.assertIn('EA[Engineer-Advanced - High]',readme)
         self.assertIn('| engineer | Engineer, Engineer-Advanced |',(BASE/'docs/user-guide.md').read_text())
-        self.assertEqual('1.5.0',I.VERSION)
+        self.assertEqual('1.5.1',I.VERSION)
         self.assertIn('direct Bash/Edit/Write/Agent/NotebookEdit excluded; leaf by instruction',(BASE/'docs/security-model.md').read_text())

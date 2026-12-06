@@ -2,6 +2,15 @@
 
 [Architecture](cbm-architecture.md) · [Compatibility](cbm-compatibility.md) · [Project management](cbm-project-management.md)
 
+
+## Trusted-account boundary (v1.5.1)
+
+The operator trusts the host account, selected native executable and native configuration. Trusted mode is not a sandbox or an authentication boundary: no binary pin, permission tightening, checkout admission or compatibility certificate. Native CBM may expose all indexed projects to clients under the account and may auto-index/watch according to its existing configuration. Direct stdio registration avoids a TokenMiser runtime gate; TokenMiser introduces no listener or permission grants, but native CBM may expose its configured UI/listeners and native tools. Graph mutation remains an operator-only authority; no native settings are changed. Agent-level scope, source freshness/coverage verification, explicit query selectors, prohibition on graph mutation by workers and parent/operator ownership remain unchanged. Do not treat tool names or instructions as enforcement. Use host/server isolation separately when dealing with untrusted agents/accounts.
+
+Retained operational protections concern owned configuration files: exact client-entry and unit ownership, collision refusal, compare-before-write, bounded reads/commands and recoverable file transactions. The same UID and cooperating writers are trusted; these checks are not hostile-race protection. Group-writable repo ancestors and binary symlinks are allowed; leaf configuration special files/hard links and unrelated ownership are refused rather than overwritten. Native version/build/cache consistency across live clients is enforced by the upstream implementation where supported, not by a TokenMiser preflight. Existing native settings, binary and data remain untouched by routine install/remove.
+
+The following sections describe the **optional hardened mode**. Its stricter path, approval, launcher and project gates are not requirements of trusted/external operation.
+
 Deployment is a trusted Linux account, not multi-tenant confidentiality. Inventory and allowed-root indexing constraints do not establish query ACLs over existing shared graphs. Arbitrary native clients and same-UID shell processes can bypass control-plane admission, tool restrictions and lifecycle checks. Use separate Unix accounts and local independent caches for untrusted workloads. Host state must be owner-private, physical paths only. The launcher enforces approved cwd/binding for its own path, not all processes; no native proxy or network transport. Systemd/user configuration cannot be relied on for daemon cgroup memory caps until actual cgroup placement verified.
 
 | Threat | Implemented control / residual risk |

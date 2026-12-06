@@ -2,6 +2,13 @@
 
 [Compatibility](cbm-compatibility.md) · [Source specification](specifications/cbm-persistent-daemon-v1.1.md) · [Installation](cbm-installation.md)
 
+
+## Trusted-host release validation (v1.5.1)
+
+Run `python3 -B -m unittest discover -s tests -p test_cbm_trusted.py -v` for the trusted path. The fixtures include RC metadata compatibility, legacy import, systemd fragment/override checks, unit-only detach, mode drift, explicit XDG propagation, error payloads and adjustable index deadline. They use temporary account-like directories, a synthetic executable speaking real stdio JSON-RPC, actual Git fixtures and mocked systemd outcomes. They do not run native CBM or a real user manager. Verify on an authorised disposable native Linux environment or explicitly approved target: selected binary (including different versions), consistent cache/runtime across clients, native status/start/stop, graph preservation, effective client registrations and MCP query, worktree/non-Git support, async completion, final-client disconnect, startup after reboot/login with existing linger configuration, daemon crash/recovery, and unit removal while other native clients remain. Record failures and unsupported capabilities rather than blocking all integration. These live checks are **not run** in this build environment; no native compatibility or production readiness is claimed.
+
+The T01–T50 matrix below belongs to the retained **hardened** workflow, not ordinary installation. Its historical findings and outstanding native gates remain unchanged. Hardened commands require `--hardened` when using the current source CLI.
+
 All native acceptance remains **NOT RUN** in this development environment (root container, supervisord as PID 1, native binary absent, outbound DNS/download unavailable). Mock/synthetic tests are not native interoperability. This is an implementation preview, not production-ready approval. The specification's P0 release gate remains open. Use a disposable Ubuntu systemd VM and non-root account; do not operate on live caches or clients during testing. Use synthetic Git roots, including same-basename clones, nested/ignored/credential canaries, worktree, dirty/untracked/renamed/deleted files and an unapproved root. Do not use production secrets. Record exact tag, commit, architecture, actual local build and operator trust/provenance decision, commands, exit statuses, boot ID, harness versions and sanitised observations. No arbitrary sleeps; use bounded polling and native evidence.
 
 ## Native runbook

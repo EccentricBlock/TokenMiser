@@ -14,7 +14,8 @@
 | `templates/documentarian.md` | Evidence-backed documentation, protected sections and delivery vs validation |
 | `templates/task-clerk.md` | Haiku Medium lossless task retrieval/extraction and explicitly authorised administration |
 | `SKILL.md`, `references/` | Explicit chat management and progressive command references |
-| `scripts/cbm.py` | Host provisioning, local executable trust and metadata, collections, targeted reconciliation |
+| `scripts/cbm.py` | Public CBM dispatch and retained hardened control plane |
+| `scripts/cbm_trusted.py` | Trusted/external native integration, advisory inventory, client merge, startup and staged transition |
 | `templates/delegation.md` | Selection-filtered role routing, handoff and incident policy |
 | `templates/runtime-skill.md` | Both explicit investigation commands |
 | `templates/corpus.py`, `templates/verify_evidence.py` | Optional installed parent utilities (no extra agent tools) |
@@ -72,7 +73,7 @@ Unit tests use temporary fixture harnesses; no Claude client required. The evide
 ## Release checklist
 
 - All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
-- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.5.0`; Recorder separately `1.5.0`, schema 1). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
+- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.5.1` (RC distribution); Recorder separately `1.5.0`, schema 1). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
 - Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical `docs/test-results.txt` is not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
@@ -86,7 +87,7 @@ Run `python3 -B -m unittest discover -s tests -p test_v101.py -v` for committed-
 
 ## CBM maintenance
 
-Host subsystem files and tests: `scripts/cbm.py`, `cbm_state.py`, `cbm_protocol.py`, `cbm_preflight.py`, `tests/test_cbm.py`. See [agent entry point](../agent-start-here.md), [compatibility](cbm-compatibility.md) and [validation](cbm-validation.md). No live host mutations for tests. Native compatibility record requires independent evidence; update version in both scripts and bootstrap handshake. Do not introduce migration, automatic upstream updates or broad tool approvals.
+Host subsystem files and tests: `scripts/cbm.py`, `cbm_trusted.py`, `cbm_state.py`, `cbm_protocol.py`, `cbm_preflight.py`, `tests/test_cbm.py`, `tests/test_cbm_trusted.py`. See [agent entry point](../agent-start-here.md), [compatibility](cbm-compatibility.md) and [validation](cbm-validation.md). No live host mutations for tests. Hardened native compatibility records require independent evidence; trusted mode does not use them. Keep component version identities distinct (hardened 1.4.0, trusted 1.5.1, recorder 1.5.0); do not silently migrate user data or broaden tool approvals. Explicit transition is limited to unapproved inactive owned staging.
 
 ### v1.1.0 regression focus
 
@@ -98,7 +99,7 @@ The generated delegation section contains the searchable comment `<!-- TOKENMISE
 
 ## Management and Task Clerk maintenance (v1.1.2)
 
-Review `tests/test_management_v112.py`, `templates/task-clerk.md`, the installer configuration schema and `references/`. `add`/`remove` resolve under the existing lock before planning, never overwrite foreign state. Task tools are separate exact names, only rendered into Task Clerk, no default grant. Tool name syntax validation is not effect classification. Review actual backend tools and runtime permission enforcement. Collection records live in the current-release host manifest; preserve desired/observed separation, approval and physical identity checks. Never introduce automatic indexing on discovery, shell/CLI fallback for Task Clerk, or automatic migration. Native validation remains mandatory. Keep CLI examples in the references and user guides consistent with argparse and test actual CLI semantics.
+Review `tests/test_management_v112.py`, `templates/task-clerk.md`, the installer configuration schema and `references/`. `add`/`remove` resolve under the existing lock before planning, never overwrite foreign state. Task tools are separate exact names, only rendered into Task Clerk, no default grant. Tool name syntax validation is not effect classification. Review actual backend tools and runtime permission enforcement. Collection records live in the current-release host manifest; preserve desired/observed separation, approval and physical identity checks. Never introduce automatic indexing on discovery, shell/CLI fallback for Task Clerk, or automatic migration. Native validation remains separate from trusted installation and mandatory for hardened certification. Keep CLI examples in the references and user guides consistent with argparse and test actual CLI semantics.
 
 For release validation, enumerate every non-empty group selection (63 for six groups), all supported rule destinations and representative native-only, full-CBM and restricted/custom MCP configurations. Parse rendered YAML with a development-only YAML parser (not an installer dependency), verify Task Clerk tool isolation, check relative documentation links and exercise targeted reconciliation with success, failure and changed daemon identity. Check the management skill frontmatter separately. Record actual results.
 
@@ -117,3 +118,6 @@ The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-
 
 ## v1.5.0
 Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Clean replacement only: uninstall with prior owning installer, disable prior recorder hooks with their owning version if enabled, then install/reconfigure explicitly. No automatic state migration. See [Engineer](engineering.md).
+
+## v1.5.1 trusted CBM maintenance
+Use [release assessment](release-v1.5.1.md) and the current trusted sections of [installation](cbm-installation.md), [operations](cbm-operations.md) and [validation](cbm-validation.md). Review both dispatch paths, actual native CLI/protocol differences, effective cache/runtime and client scope, unit state, transition file ownership, and recovery after partial native effects. Do not reintroduce permission/approval gates for trusted operations or bypass hardened gates for explicitly selected hardened work. Preserve specialist graph-use restrictions, native caches, knowledge and recorder state.
