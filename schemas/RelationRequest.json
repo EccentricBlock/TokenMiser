@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/RelationRequest",
+  "$defs": {
+    "Ref": {
+      "type": "object",
+      "properties": {
+        "bundle_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+        },
+        "concept_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+        }
+      },
+      "required": [
+        "bundle_id",
+        "concept_id"
+      ],
+      "additionalProperties": false
+    },
+    "RelationRequest": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "expected_generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "$ref": "#/$defs/Ref"
+        },
+        "other": {
+          "$ref": "#/$defs/Ref"
+        },
+        "target_digest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "other_digest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "operation": {
+          "enum": [
+            "supersede",
+            "conflict",
+            "resolve"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "schema",
+        "expected_generation",
+        "target",
+        "other",
+        "target_digest",
+        "other_digest",
+        "operation",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

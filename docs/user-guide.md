@@ -6,7 +6,7 @@ TokenMiser adds named specialist agents to your existing harness. It does not re
 
 ## First installation
 
-Extract `tokenmiser-v1.3.0.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
+Extract `tokenmiser-v1.3.1.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
 
 ```bash
 cd ~/Work/projects/harness
@@ -124,3 +124,6 @@ The generated delegation section contains the searchable comment `<!-- TOKENMISE
 ## Optional sub-agent recorder
 
 The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
+
+## v1.4.0 knowledge candidate
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.

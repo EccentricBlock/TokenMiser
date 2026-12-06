@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Limits",
+  "$defs": {
+    "Limits": {
+      "type": "object",
+      "properties": {
+        "concept_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "request_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "snapshot_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 134217728
+        },
+        "candidates": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "link_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "batch_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "lock_wait_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        },
+        "scan_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "json_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "yaml_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "handback_signals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "concept_bytes",
+        "request_bytes",
+        "snapshot_bytes",
+        "candidates",
+        "link_depth",
+        "batch_files",
+        "lock_wait_ms",
+        "scan_files",
+        "json_depth",
+        "yaml_depth",
+        "handback_signals"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

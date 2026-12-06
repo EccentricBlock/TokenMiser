@@ -1,6 +1,6 @@
 ---
 name: tokenmiser
-description: Manage TokenMiser specialist agents and optional Codebase Memory MCP (CBM) host integration through explicit operator requests. Install or remove individual agents, list status, discover and approve Git repositories or collections, index approved repositories and diagnose configuration; optionally manage local sub-agent recording.
+description: Manage TokenMiser specialist agents and optional Codebase Memory MCP (CBM) host integration through explicit operator requests. Install or remove individual agents, list status, discover and approve Git repositories or collections, index approved repositories and diagnose configuration; optionally manage local agent observability and explicitly approved OTLP export.
 argument-hint: "[install agent|remove agent|list agents|configure CBM|list repos|add collection|index repo|CBM status|enable logging|disable logging|logging status|list logs|rate log|export corpus]"
 disable-model-invocation: true
 ---
@@ -9,9 +9,11 @@ Use only on explicit operator request. Translate the user's natural language int
 
 Choose the smallest relevant reference:
 - Agent installation, add/remove/list, Task Clerk and default extensions: [Agent management](references/agent-management.md).
+- Investigator v2 validation and knowledge candidate status: [Knowledge management](references/knowledge-management.md).
 - CBM installation and activation: [CBM installation](references/cbm-installation.md).
 - Discover, approve, list, index repositories and collections: [Repository management](references/repository-management.md).
-- Optional local prompt/handback capture, inspection, import, retention, feedback and corpus export: [Recorder management](references/recorder-management.md).
+- Root/all-agent recording, session reconstruction and optional OTLP delivery: [Observability management](references/observability-management.md).
+- Legacy specialist prompt/handback capture, import, retention, feedback and corpus export: [Recorder management](references/recorder-management.md).
 - Offline recorded review and rubric scoring: [Evaluation bridge](evals/README.md).
 - CBM status, configuration, troubleshooting and recovery: [CBM management](references/cbm-management.md).
 

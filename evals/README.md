@@ -39,3 +39,7 @@ Allowed statuses are `pass`, `fail`, `unknown`; all require nonempty evidence/re
 ## Remaining design scope
 
 The full Inspect AI/Inspect SWE integration, pinned optional environment, native direct/delegated runners, disposable sandboxes, verified datasets, synthetic stateful task MCP, automatic effect and semantic scoring, model/effort experiments, cost and downstream usefulness metrics and live acceptance are **not implemented** in v1.3.0. The design is retained verbatim as a separate specification. Native Claude Code and Inspect were unavailable in the release environment. Do not claim synthetic unit tests establish agent quality.
+
+## v1.3.1 session observations
+
+The [observability recorder](../docs/observability.md) can capture root, all agents and general tool events. Explicit `session-export` produces a schema-v2 observed session JSON object. It is not accepted by the v1 JSONL recorded-review bridge; retain and review it separately. Existing specialist v1 feedback, invocation exports and hash bindings are unchanged. The full Inspect runner remains outstanding.

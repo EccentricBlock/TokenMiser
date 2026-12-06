@@ -1,0 +1,121 @@
+{
+  "schema": 2,
+  "investigation_id": "invest",
+  "task": null,
+  "objective": "inspect",
+  "execution": "complete",
+  "coverage_mode": "exhaustive",
+  "coverage_status": "satisfied",
+  "evidence_support": "sufficient",
+  "reasoning": "parent-review",
+  "disclosure": "evidence",
+  "capabilities": [
+    "extract"
+  ],
+  "scope": {
+    "roots": [
+      {
+        "root_id": "root",
+        "path": "/tmp/example"
+      }
+    ],
+    "exclusions": [],
+    "scope_id": null,
+    "baselines": [
+      {
+        "repository_id": "repo",
+        "checkout_id": "checkout",
+        "revision": "abc",
+        "snapshot_id": null,
+        "dirty": false,
+        "environment": "test",
+        "origin": "parent-independent"
+      }
+    ]
+  },
+  "baselines": [
+    {
+      "repository_id": "repo",
+      "checkout_id": "checkout",
+      "revision": "abc",
+      "snapshot_id": null,
+      "dirty": false,
+      "environment": "test",
+      "origin": "parent-independent"
+    }
+  ],
+  "conclusion": "observed",
+  "signals": [
+    {
+      "id": "F1",
+      "kind": "observation",
+      "tags": [
+        "exception"
+      ],
+      "claim": "a unless b",
+      "applicability": null,
+      "evidence_ids": [
+        "E1"
+      ],
+      "counterevidence_ids": [],
+      "limitations": [],
+      "significance": null,
+      "critical": true,
+      "negative_scope": null,
+      "assurance": {
+        "exactness": "unchecked",
+        "applicability": "unknown",
+        "semantic_support": "unassessed",
+        "independent": "not-performed",
+        "runtime": "not-observed",
+        "authority": "observation"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "source": {
+        "kind": "file",
+        "baseline": {
+          "repository_id": "repo",
+          "checkout_id": "checkout",
+          "revision": "abc",
+          "snapshot_id": null,
+          "dirty": false,
+          "environment": "test",
+          "origin": "parent-independent"
+        },
+        "path": "a.md",
+        "start": 1,
+        "end": 2,
+        "file_sha256": "911169ddaaf146aff539f58c26c489af3b892dff0fe283c1c264c65ae5aa59a2",
+        "resource": null,
+        "version": null,
+        "observed_at": null
+      },
+      "state": "inline",
+      "excerpt": "a\nb",
+      "excerpt_sha256": "7e18f737311b2dc3b2f269dd78396b0351f14fb66efa879f768cb23181883c78",
+      "persistent_id": null,
+      "language": "text",
+      "limitations": []
+    }
+  ],
+  "ledger": [
+    {
+      "root_id": "root",
+      "path": "a.md",
+      "start": 1,
+      "end": 2,
+      "state": "inspected",
+      "eof": true,
+      "reason": null
+    }
+  ],
+  "discovery": [],
+  "discovery_complete": true,
+  "continuations": [],
+  "incidents": [],
+  "proposals": []
+}

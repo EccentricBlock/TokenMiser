@@ -1,6 +1,8 @@
-# Manage local sub-agent recording
+# Manage specialist compatibility recording
 
-Recorder is off by default. Use only on explicit user instruction; explain that prompts, handbacks, source code, task data and optional transcripts can contain secrets. No automatic external transmission or inference. From authorised harness root, set `RECORDER=/absolute/path/to/tokenmiser/scripts/recorder.py`; use `python3 -B "$RECORDER"` with the following arguments, or `--project <physical-harness>` before command. Read [recorder guide](../docs/recorder.md) for detailed semantics.
+For root/all-agent session capture and optional OTLP use [observability management](observability-management.md).
+
+Recorder is off by default. Use only on explicit user instruction; explain that prompts, handbacks, source code, task data and optional transcripts can contain secrets. No automatic external transmission in local mode or inference. From authorised harness root, set `RECORDER=/absolute/path/to/tokenmiser/scripts/recorder.py`; use `python3 -B "$RECORDER"` with the following arguments, or `--project <physical-harness>` before command. Read [recorder guide](../docs/recorder.md) for detailed semantics.
 
 | Request | Command arguments |
 |---|---|

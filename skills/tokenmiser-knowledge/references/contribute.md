@@ -1,0 +1,2 @@
+# Contribute
+Return material source-backed observations and proposals with target, reason, supporting/counterevidence IDs, dependency identities, classification and unresolved conflicts. Do not invent stable IDs, publish, assert independent confirmation or persist secrets, raw prompts or transcripts. Mechanical capture and approval are parent responsibilities. Distinguish implementation, observed deployment, requirement and inference.

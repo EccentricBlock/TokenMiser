@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Signal",
+  "$defs": {
+    "Assurance": {
+      "type": "object",
+      "properties": {
+        "exactness": {
+          "enum": [
+            "unchecked",
+            "matched",
+            "mismatch",
+            "redacted",
+            "unavailable"
+          ]
+        },
+        "applicability": {
+          "enum": [
+            "unknown",
+            "applicable",
+            "revalidation-required",
+            "superseded",
+            "conflicted"
+          ]
+        },
+        "semantic_support": {
+          "enum": [
+            "unassessed",
+            "supported",
+            "unsupported",
+            "conflicted"
+          ]
+        },
+        "independent": {
+          "enum": [
+            "not-performed",
+            "confirmed",
+            "rejected"
+          ]
+        },
+        "runtime": {
+          "enum": [
+            "not-observed",
+            "observed",
+            "failed"
+          ]
+        },
+        "authority": {
+          "enum": [
+            "observation",
+            "approved-requirement",
+            "approved-decision",
+            "proposal",
+            "inference",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "exactness",
+        "applicability",
+        "semantic_support",
+        "independent",
+        "runtime",
+        "authority"
+      ],
+      "additionalProperties": false
+    },
+    "Signal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+        },
+        "kind": {
+          "enum": [
+            "observation",
+            "inference",
+            "contradiction",
+            "negative",
+            "anomaly",
+            "unknown"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "invariant",
+              "precondition",
+              "postcondition",
+              "exception",
+              "dependency",
+              "relationship",
+              "trust-boundary",
+              "failure-mode",
+              "state-transition",
+              "authority",
+              "constraint",
+              "temporal",
+              "side-effect"
+            ]
+          },
+          "maxItems": 1000
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536
+        },
+        "applicability": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "maxItems": 1000
+        },
+        "counterevidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "maxItems": 1000
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "maxItems": 1000
+        },
+        "significance": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "critical": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "negative_scope": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "queries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "maxItems": 1000
+                },
+                "methods": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "maxItems": 1000
+                },
+                "gaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "maxItems": 1000
+                }
+              },
+              "required": [
+                "queries",
+                "methods",
+                "gaps"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assurance": {
+          "$ref": "#/$defs/Assurance"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "tags",
+        "claim",
+        "applicability",
+        "evidence_ids",
+        "counterevidence_ids",
+        "limitations",
+        "significance",
+        "critical",
+        "negative_scope",
+        "assurance"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

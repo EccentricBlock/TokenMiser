@@ -1,5 +1,6 @@
 """Replay documented hook payloads; no live Claude or external services."""
 import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -93,7 +94,7 @@ class RecorderTests(unittest.TestCase):
 
     def test_background_and_full_transcript(self):
         self.cli('enable', '--mode', 'full')
-        source = self.root/'claude/projects/example/session-1/subagents/agent-agent-1.jsonl'
+        source = self.root/'claude/projects'/re.sub(r'[^A-Za-z0-9_-]', '-', str(self.project))/'session-1/subagents/agent-agent-1.jsonl'
         source.parent.mkdir(parents=True)
         source.write_text('{"type":"assistant"}\n')
         self.cli('hook', event=self.ev())

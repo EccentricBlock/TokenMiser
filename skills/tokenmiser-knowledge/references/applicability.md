@@ -1,0 +1,2 @@
+# Applicability
+Check current approved source, dependency identities, configuration, environment and relevant version at material reuse. Unknown or changed fingerprints require revalidation; identical bytes do not refresh semantic judgement. Retain contradictions and exceptions. Current security, financial, cryptographic and concurrency acceptance requires direct current evidence and mandatory checks. Do not equate native freshness metadata with applicability.

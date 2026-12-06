@@ -1,0 +1,2 @@
+# Lifecycle
+Parent admits stable task/attempt/event IDs, records material start, findings, changes, validation, decisions, checkpoint, interruption and terminal outcome. Distinguish backend state, execution, independent acceptance and knowledge pending. Preserve incomplete work and continuation. Reconcile interrupted sessions explicitly; elapsed time is not proof of abandonment. Do not invent backend identity or assume unsent events were captured. No mandatory recorder, CBM or Beads dependency.

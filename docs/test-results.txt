@@ -1,15 +1,3 @@
-TokenMiser v1.3.0 validation record
-Baseline v1.2.2 archive digest verified; source extracted into disposable staging.
-Python 3.9 grammar parsed for 47 Python files (not execution under Python 3.9).
-Original regression suite: python -B -m unittest discover -s tests -v (228/228 passed before final recorder-only changes and before new test discovery).
-Final recorder suite: python -B -m unittest discover -s tests -p 'test_recorder*.py' -v (32/32 passed after final recorder changes, includes 20 original and 12 new tests).
-Final offline evaluation suite: python -B -m unittest discover -s tests -p test_recorded_eval.py -v (5/5 passed).
-All 245 currently discovered test IDs matched successful IDs across the above runs; 208 unchanged tests plus 32 final recorder tests plus 5 evaluation tests. Not a single final full-suite invocation, nor a clean-extraction full rerun.
-All actual relative link targets outside fenced examples resolve. Management skill YAML parsed. Existing agent templates unchanged.
-CLI smoke: installer and recorder --version output 1.3.0; CBM has no --version CLI option (existing interface); source version constants checked. Evaluation CLI --help checked.
-No Claude Code or Inspect AI installed, no native CBM/systemd or real task MCP trials. No independent external reviewer. No live agent performance conclusions.
-
-=== Original 228-test regression run ===
 test_rule_available_in_both_locations_and_all_agent_bodies (test_agent_incidents.IncidentInstallerTests.test_rule_available_in_both_locations_and_all_agent_bodies) ... ok
 test_duplicate_test_ids_are_invalid (test_agent_incidents.OracleIdentityTests.test_duplicate_test_ids_are_invalid) ... ok
 test_reject_linked_fixture_entries (test_agent_incidents.OracleIdentityTests.test_reject_linked_fixture_entries) ... ok
@@ -183,6 +171,30 @@ test_documentarian_oracle_scope_and_stale_text (test_mcp_and_documentation.McpAn
 test_documentarian_oracle_unsafe_candidate (test_mcp_and_documentation.McpAndDocumentationTests.test_documentarian_oracle_unsafe_candidate) ... ok
 test_graph_safety_contract_all_roles (test_mcp_and_documentation.McpAndDocumentationTests.test_graph_safety_contract_all_roles) ... ok
 test_orphaned_shared_markers_refused_in_claude_mode (test_mcp_and_documentation.McpAndDocumentationTests.test_orphaned_shared_markers_refused_in_claude_mode) ... ok
+test_basic_full_override_preserves_report (test_observability.ObservabilityTests.test_basic_full_override_preserves_report) ... ok
+test_completed_span_and_stable_batch (test_observability.ObservabilityTests.test_completed_span_and_stable_batch) ... ok
+test_endpoint_and_protocol_response (test_observability.ObservabilityTests.test_endpoint_and_protocol_response) ... ok
+test_full_switches (test_observability.ObservabilityTests.test_full_switches) ... ok
+test_malformed_otlp_reply (test_observability.ObservabilityTests.test_malformed_otlp_reply) ... ok
+test_nested_and_missing_prompt_trace (test_observability.ObservabilityTests.test_nested_and_missing_prompt_trace) ... ok
+test_policy_metadata_and_exclusion (test_observability.ObservabilityTests.test_policy_metadata_and_exclusion) ... ok
+test_privacy_and_no_historical_upload (test_observability.ObservabilityTests.test_privacy_and_no_historical_upload) ... ok
+test_quota_drop_accounting (test_observability.ObservabilityTests.test_quota_drop_accounting) ... ok
+test_receiver_and_retry (test_observability.ObservabilityTests.test_receiver_and_retry) ... ok
+test_remote_root_span_and_log_join (test_observability.ObservabilityTests.test_remote_root_span_and_log_join) ... ok
+test_replays_conflicts_and_cycles (test_observability.ObservabilityTests.test_replays_conflicts_and_cycles) ... ok
+test_root_custom_and_unknown (test_observability.ObservabilityTests.test_root_custom_and_unknown) ... ok
+test_root_ids_and_scoped_tool_ids (test_observability.ObservabilityTests.test_root_ids_and_scoped_tool_ids) ... ok
+test_session_export_and_legacy_protection (test_observability.ObservabilityTests.test_session_export_and_legacy_protection) ... ok
+test_text_approval_and_redaction (test_observability.ObservabilityTests.test_text_approval_and_redaction) ... ok
+test_transcript_bounds_and_identity (test_observability.ObservabilityTests.test_transcript_bounds_and_identity) ... ok
+test_unknown_actor_with_restriction_is_metadata (test_observability.ObservabilityTests.test_unknown_actor_with_restriction_is_metadata) ... ok
+test_unprojected_config_change_requires_disposition (test_observability.ObservabilityTests.test_unprojected_config_change_requires_disposition) ... ok
+test_ambiguous_observation_and_duplicate_ids (test_recorded_eval.RecordedReviewTests.test_ambiguous_observation_and_duplicate_ids) ... ok
+test_binding_and_missing_judgements (test_recorded_eval.RecordedReviewTests.test_binding_and_missing_judgements) ... ok
+test_generic_task_clerk_and_critical_gate (test_recorded_eval.RecordedReviewTests.test_generic_task_clerk_and_critical_gate) ... ok
+test_malformed_and_untrusted_review (test_recorded_eval.RecordedReviewTests.test_malformed_and_untrusted_review) ... ok
+test_pass_and_unknown (test_recorded_eval.RecordedReviewTests.test_pass_and_unknown) ... ok
 test_ambiguous_reused_agent_id (test_recorder.RecorderTests.test_ambiguous_reused_agent_id) ... ok
 test_background_and_full_transcript (test_recorder.RecorderTests.test_background_and_full_transcript) ... ok
 test_capture_exact_and_no_cross_talk (test_recorder.RecorderTests.test_capture_exact_and_no_cross_talk) ... ok
@@ -203,6 +215,18 @@ test_export_redaction_privacy_and_no_overwrite (test_recorder_feedback.FeedbackT
 test_feedback_separate_and_candidate_selection (test_recorder_feedback.FeedbackTests.test_feedback_separate_and_candidate_selection) ... ok
 test_incomplete_and_unreviewed_explicit (test_recorder_feedback.FeedbackTests.test_incomplete_and_unreviewed_explicit) ... ok
 test_invalid_export_and_feedback (test_recorder_feedback.FeedbackTests.test_invalid_export_and_feedback) ... ok
+test_changed_agent_is_not_attributed_to_original (test_recorder_v130.RecorderIntegrityTests.test_changed_agent_is_not_attributed_to_original) ... ok
+test_conflicting_result_excludes_pair (test_recorder_v130.RecorderIntegrityTests.test_conflicting_result_excludes_pair) ... ok
+test_conflicting_terminal_events (test_recorder_v130.RecorderIntegrityTests.test_conflicting_terminal_events) ... ok
+test_feedback_tamper_and_redaction_preserves_schema (test_recorder_v130.RecorderIntegrityTests.test_feedback_tamper_and_redaction_preserves_schema) ... ok
+test_import_overlap_never_merges_sources (test_recorder_v130.RecorderIntegrityTests.test_import_overlap_never_merges_sources) ... ok
+test_post_only_and_auto_mode (test_recorder_v130.RecorderIntegrityTests.test_post_only_and_auto_mode) ... ok
+test_prune_requires_disabled_and_retains_linked_events (test_recorder_v130.RecorderIntegrityTests.test_prune_requires_disabled_and_retains_linked_events) ... ok
+test_recovery_after_hook_publication (test_recorder_v130.RecorderIntegrityTests.test_recovery_after_hook_publication) ... ok
+test_recovery_after_hook_removal (test_recorder_v130.RecorderIntegrityTests.test_recovery_after_hook_removal) ... ok
+test_settings_compare_before_replace (test_recorder_v130.RecorderIntegrityTests.test_settings_compare_before_replace) ... ok
+test_strict_json_and_identity (test_recorder_v130.RecorderIntegrityTests.test_strict_json_and_identity) ... ok
+test_unrelated_agent_and_distinct_identical_handbacks (test_recorder_v130.RecorderIntegrityTests.test_unrelated_agent_and_distinct_identical_handbacks) ... ok
 test_known_review_defects_and_clean_counterexamples (test_reviewer.ReviewFixtureTests.test_known_review_defects_and_clean_counterexamples) ... ok
 test_current_subset_uninstall_with_other_unowned_agent (test_reviewer.ReviewerTests.test_current_subset_uninstall_with_other_unowned_agent) ... ok
 test_default_all_and_exact_read_only_reviewers (test_reviewer.ReviewerTests.test_default_all_and_exact_read_only_reviewers) ... ok
@@ -240,57 +264,6 @@ test_rollback_after_committed_delete_raises (test_v101.HardeningTests.test_rollb
 test_rollback_after_manifest_commit_raises (test_v101.HardeningTests.test_rollback_after_manifest_commit_raises) ... ok
 
 ----------------------------------------------------------------------
-Ran 228 tests in 148.945s
-
-OK
-
-=== Final recorder run ===
-test_ambiguous_reused_agent_id (test_recorder.RecorderTests.test_ambiguous_reused_agent_id) ... ok
-test_background_and_full_transcript (test_recorder.RecorderTests.test_background_and_full_transcript) ... ok
-test_capture_exact_and_no_cross_talk (test_recorder.RecorderTests.test_capture_exact_and_no_cross_talk) ... ok
-test_concurrent_processes_and_session_isolation (test_recorder.RecorderTests.test_concurrent_processes_and_session_isolation) ... ok
-test_custom_destination_and_unsafe_paths (test_recorder.RecorderTests.test_custom_destination_and_unsafe_paths) ... ok
-test_default_off_no_writes (test_recorder.RecorderTests.test_default_off_no_writes) ... ok
-test_drift_disable_fails_closed (test_recorder.RecorderTests.test_drift_disable_fails_closed) ... ok
-test_enable_preserve_disable_and_idempotent (test_recorder.RecorderTests.test_enable_preserve_disable_and_idempotent) ... ok
-test_handback_before_parent_result (test_recorder.RecorderTests.test_handback_before_parent_result) ... ok
-test_historical_import_and_prune (test_recorder.RecorderTests.test_historical_import_and_prune) ... ok
-test_quota_and_limit (test_recorder.RecorderTests.test_quota_and_limit) ... ok
-test_refuse_other_native_session_transcript (test_recorder.RecorderTests.test_refuse_other_native_session_transcript) ... ok
-test_refuse_transcript_outside_native_root (test_recorder.RecorderTests.test_refuse_transcript_outside_native_root) ... ok
-test_rewritten_prompt (test_recorder.RecorderTests.test_rewritten_prompt) ... ok
-test_selection_and_malformed_fail_open (test_recorder.RecorderTests.test_selection_and_malformed_fail_open) ... ok
-test_dedicated_handback_preferred_and_ambiguity (test_recorder_feedback.FeedbackTests.test_dedicated_handback_preferred_and_ambiguity) ... ok
-test_export_redaction_privacy_and_no_overwrite (test_recorder_feedback.FeedbackTests.test_export_redaction_privacy_and_no_overwrite) ... ok
-test_feedback_separate_and_candidate_selection (test_recorder_feedback.FeedbackTests.test_feedback_separate_and_candidate_selection) ... ok
-test_incomplete_and_unreviewed_explicit (test_recorder_feedback.FeedbackTests.test_incomplete_and_unreviewed_explicit) ... ok
-test_invalid_export_and_feedback (test_recorder_feedback.FeedbackTests.test_invalid_export_and_feedback) ... ok
-test_changed_agent_is_not_attributed_to_original (test_recorder_v130.RecorderIntegrityTests.test_changed_agent_is_not_attributed_to_original) ... ok
-test_conflicting_result_excludes_pair (test_recorder_v130.RecorderIntegrityTests.test_conflicting_result_excludes_pair) ... ok
-test_conflicting_terminal_events (test_recorder_v130.RecorderIntegrityTests.test_conflicting_terminal_events) ... ok
-test_feedback_tamper_and_redaction_preserves_schema (test_recorder_v130.RecorderIntegrityTests.test_feedback_tamper_and_redaction_preserves_schema) ... ok
-test_import_overlap_never_merges_sources (test_recorder_v130.RecorderIntegrityTests.test_import_overlap_never_merges_sources) ... ok
-test_post_only_and_auto_mode (test_recorder_v130.RecorderIntegrityTests.test_post_only_and_auto_mode) ... ok
-test_prune_requires_disabled_and_retains_linked_events (test_recorder_v130.RecorderIntegrityTests.test_prune_requires_disabled_and_retains_linked_events) ... ok
-test_recovery_after_hook_publication (test_recorder_v130.RecorderIntegrityTests.test_recovery_after_hook_publication) ... ok
-test_recovery_after_hook_removal (test_recorder_v130.RecorderIntegrityTests.test_recovery_after_hook_removal) ... ok
-test_settings_compare_before_replace (test_recorder_v130.RecorderIntegrityTests.test_settings_compare_before_replace) ... ok
-test_strict_json_and_identity (test_recorder_v130.RecorderIntegrityTests.test_strict_json_and_identity) ... ok
-test_unrelated_agent_and_distinct_identical_handbacks (test_recorder_v130.RecorderIntegrityTests.test_unrelated_agent_and_distinct_identical_handbacks) ... ok
-
-----------------------------------------------------------------------
-Ran 32 tests in 95.610s
-
-OK
-
-=== Final offline evaluation run ===
-test_ambiguous_observation_and_duplicate_ids (test_recorded_eval.RecordedReviewTests.test_ambiguous_observation_and_duplicate_ids) ... ok
-test_binding_and_missing_judgements (test_recorded_eval.RecordedReviewTests.test_binding_and_missing_judgements) ... ok
-test_generic_task_clerk_and_critical_gate (test_recorded_eval.RecordedReviewTests.test_generic_task_clerk_and_critical_gate) ... ok
-test_malformed_and_untrusted_review (test_recorded_eval.RecordedReviewTests.test_malformed_and_untrusted_review) ... ok
-test_pass_and_unknown (test_recorded_eval.RecordedReviewTests.test_pass_and_unknown) ... ok
-
-----------------------------------------------------------------------
-Ran 5 tests in 0.002s
+Ran 264 tests in 143.103s
 
 OK

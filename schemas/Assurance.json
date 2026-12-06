@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Assurance",
+  "$defs": {
+    "Assurance": {
+      "type": "object",
+      "properties": {
+        "exactness": {
+          "enum": [
+            "unchecked",
+            "matched",
+            "mismatch",
+            "redacted",
+            "unavailable"
+          ]
+        },
+        "applicability": {
+          "enum": [
+            "unknown",
+            "applicable",
+            "revalidation-required",
+            "superseded",
+            "conflicted"
+          ]
+        },
+        "semantic_support": {
+          "enum": [
+            "unassessed",
+            "supported",
+            "unsupported",
+            "conflicted"
+          ]
+        },
+        "independent": {
+          "enum": [
+            "not-performed",
+            "confirmed",
+            "rejected"
+          ]
+        },
+        "runtime": {
+          "enum": [
+            "not-observed",
+            "observed",
+            "failed"
+          ]
+        },
+        "authority": {
+          "enum": [
+            "observation",
+            "approved-requirement",
+            "approved-decision",
+            "proposal",
+            "inference",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "exactness",
+        "applicability",
+        "semantic_support",
+        "independent",
+        "runtime",
+        "authority"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

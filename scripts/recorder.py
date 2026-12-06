@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Opt-in project-local Claude Code recorder; no inference or external services."""
+"""Opt-in project-local Claude Code recorder and explicit OTLP management; no inference."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
@@ -15,14 +15,17 @@ import sys
 import tempfile
 import time
 
-VERSION = '1.3.0'
+VERSION = '1.4.0'
+import observability as OBS
 SCHEMA = 1
 AGENTS = ('investigator', 'engineer', 'diagnostics', 'diagnostics-advanced',
           'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk')
 EVENTS = {'PreToolUse': '^(Agent|Task)$', 'PostToolUse': '^(Agent|Task|SubagentHandback)$',
           'PostToolUseFailure': '^(Agent|Task)$', 'SubagentStart': '|'.join(AGENTS),
           'SubagentStop': '*'}
-EVENTS['SubagentStart'] = '*'  # Filter agent names case-insensitively in Python.
+EVENTS['SubagentStart'] = '*'  # Legacy ownership inventory.
+LEGACY_EVENTS = dict(EVENTS)
+EVENTS = {event: '*' for event in OBS.HOOK_TYPES}
 MAX_EVENT = 16 * 1024 * 1024
 DEFAULT_QUOTA = 512 * 1024 * 1024
 DEFAULT_FILE = 8 * 1024 * 1024
@@ -241,9 +244,9 @@ def config(base):
     except FileNotFoundError:
         return None
     if (not isinstance(c, dict) or c.get('schema_version') != SCHEMA or
-            c.get('mode') not in ('off', 'basic', 'full') or
+            c.get('mode') not in OBS.LEVELS or
             not isinstance(c.get('hooks'), dict) or not isinstance(c.get('agents'), list) or
-            not all(a in AGENTS for a in c['agents']) or not c['agents'] or
+            not all(OBS.ident(a) for a in c['agents']) or not c['agents'] or
             not isinstance(c.get('quota_bytes'), int) or not isinstance(c.get('file_bytes'), int) or
             not isinstance(c.get('retention_days'), int) or not isinstance(c.get('log_dir'), str)):
         raise ValueError('invalid recorder configuration')
@@ -252,10 +255,10 @@ def config(base):
     if not isinstance(c.get('project'), str) or project_state(Path(c['project'])) != base:
         raise ValueError('configuration project mismatch')
     for groups in (c['hooks'], c.get('pending_hooks', {})):
-        if not isinstance(groups, dict) or set(groups) not in (set(), set(EVENTS)):
+        if not isinstance(groups, dict) or set(groups) not in (set(), set(EVENTS), set(LEGACY_EVENTS)):
             raise ValueError('invalid hook ownership inventory')
         for event, group in groups.items():
-            if not isinstance(group, dict) or group.get('matcher') != EVENTS[event] or set(group) != {'matcher', 'hooks'}:
+            if not isinstance(group, dict) or group.get('matcher') not in ({EVENTS[event], LEGACY_EVENTS.get(event)} if event in LEGACY_EVENTS else {EVENTS[event]}) or set(group) != {'matcher', 'hooks'}:
                 raise ValueError('invalid hook ownership group')
             entries = group['hooks']
             if not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict):
@@ -266,6 +269,13 @@ def config(base):
                     len(cmd) != 6 or cmd[1] != '-B' or Path(cmd[2]).name != 'recorder.py' or
                     cmd[3:] != ['--project', c['project'], 'hook']):
                 raise ValueError('invalid owned recorder command')
+    if any(type(c.get(k,True)) is not bool for k in ('tool_arguments','tool_results','transcripts')):
+        raise ValueError('invalid full capture switches')
+    if c.get('root_mode', c['mode']) not in OBS.LEVELS or type(c.get('capture_all', False)) is not bool:
+        raise ValueError('invalid capture policy')
+    modes = c.get('agent_modes', {})
+    if not isinstance(modes, dict) or any(not OBS.ident(k) or v not in OBS.LEVELS for k,v in modes.items()):
+        raise ValueError('invalid agent capture overrides')
     return c
 
 
@@ -282,7 +292,7 @@ def configure(project, base, args):
     if old and old.get('pending_remove') and args.command != 'disable':
         raise ValueError('interrupted disable: run disable again before enabling')
     c = dict(old or {'schema_version': SCHEMA, 'project': str(project), 'mode': 'off',
-                    'agents': list(AGENTS), 'quota_bytes': DEFAULT_QUOTA,
+                    'agents': list(AGENTS), 'capture_all': True, 'quota_bytes': DEFAULT_QUOTA,
                     'file_bytes': DEFAULT_FILE, 'retention_days': 90, 'hooks': {},
                     'log_dir': str(base / 'logs')})
     if args.command == 'disable':
@@ -318,9 +328,20 @@ def configure(project, base, args):
             c[field] = value * scale
     if c['file_bytes'] > MAX_EVENT or c['file_bytes'] > c['quota_bytes']:
         raise ValueError('file limit must not exceed 16 MiB or quota')
-    if args.agents:
-        c['agents'] = list(AGENTS) if args.agents == ['all'] else list(dict.fromkeys(args.agents))
-    if not c['agents'] or any(a not in AGENTS for a in c['agents']):
+    if getattr(args, 'agents', None):
+        c['capture_all'] = args.agents == ['all']
+        c['agents'] = list(AGENTS) if c['capture_all'] else list(dict.fromkeys(args.agents))
+    if getattr(args, 'root_mode', None) is not None:
+        c['root_mode'] = args.root_mode
+    for k in ('tool_arguments','tool_results','transcripts'):
+        v=getattr(args,k,None)
+        if v is not None: c[k]=v=='on'
+    for override in getattr(args, 'agent_mode', None) or []:
+        name, sep, level = override.rpartition('=')
+        if not sep or not OBS.ident(name) or level not in OBS.LEVELS:
+            raise ValueError('agent-mode must be exact-name=off|metadata|basic|full')
+        c.setdefault('agent_modes', {})[name] = level
+    if not c['agents'] or any(not OBS.ident(a) for a in c['agents']):
         raise ValueError('unknown agent')
     if args.log_dir:
         # Each project receives its own private child even if users share a destination.
@@ -338,7 +359,7 @@ def configure(project, base, args):
     if overlaps(dest, project) or dest == Path.home():
         raise ValueError('log directory must be outside project and dedicated to recorder')
     physical(dest, create=True, private=True)
-    desired = args.mode or (c['mode'] if c['mode'] != 'off' else 'basic')
+    desired = getattr(args, 'mode', None) or (c['mode'] if c['mode'] != 'off' else 'basic')
     new = hook_groups(project)
     if c['hooks'] != new:
         obj, _ = settings(project)
@@ -452,7 +473,8 @@ def copy_transcript(c, p, path, session, agent):
     root = physical(root)
     source = Path(os.path.abspath(os.path.expanduser(path)))
     physical(source.parent)
-    if (root not in source.parents or source.parent.name != 'subagents' or
+    project_dir = re.sub(r'[^A-Za-z0-9_-]', '-', c['project'])
+    if (root not in source.parents or source.parent.parent.parent != root / project_dir or source.parent.name != 'subagents' or
             source.parent.parent.name != session or source.name != 'agent-' + agent + '.jsonl'):
         raise ValueError('transcript outside native subagent directory')
     save(c, p / 'transcript.jsonl', read(source, c['file_bytes']), immutable=True)
@@ -864,13 +886,29 @@ def main(argv=None):
     parser.add_argument('--project', default=os.getcwd())
     parser.add_argument('--version', action='version', version=VERSION)
     subs = parser.add_subparsers(dest='command', required=True)
-    enable = subs.add_parser('enable')
-    enable.add_argument('--mode', choices=['basic', 'full'])
-    enable.add_argument('--agents', nargs='+')
-    enable.add_argument('--log-dir')
-    enable.add_argument('--quota-mib', type=int)
-    enable.add_argument('--file-mib', type=int)
-    enable.add_argument('--retention-days', type=int)
+    for cmd in ('enable', 'configure'):
+        enable = subs.add_parser(cmd)
+        enable.add_argument('--mode', choices=['metadata', 'basic', 'full'])
+        enable.add_argument('--agents', nargs='+')
+        enable.add_argument('--log-dir')
+        enable.add_argument('--quota-mib', type=int)
+        enable.add_argument('--file-mib', type=int)
+        enable.add_argument('--retention-days', type=int)
+        enable.add_argument('--root-mode', choices=OBS.LEVELS)
+        enable.add_argument('--agent-mode', action='append')
+        for flag in ('tool-arguments','tool-results','transcripts'): enable.add_argument('--'+flag,choices=['on','off'])
+    subs.add_parser('sessions'); subs.add_parser('health'); subs.add_parser('repair')
+    jp=subs.add_parser('journal-prune'); jp.add_argument('--older-than-days',type=int); jp.add_argument('--apply',action='store_true')
+    tree = subs.add_parser('tree'); tree.add_argument('--session', required=True)
+    trace = subs.add_parser('trace'); trace.add_argument('--interaction', required=True); trace.add_argument('--session')
+    sess = subs.add_parser('session-export'); sess.add_argument('--session', required=True); sess.add_argument('--output', required=True); sess.add_argument('--ack-sensitive', action='store_true')
+    logging = subs.add_parser('logging').add_subparsers(dest='logging_command', required=True)
+    lc = logging.add_parser('configure'); lc.add_argument('--mode', choices=['local','both']); lc.add_argument('--endpoint'); lc.add_argument('--allow-http', action='store_true', default=None); lc.add_argument('--native-join', action='store_true', default=None); lc.add_argument('--names', action='store_true', default=None); lc.add_argument('--auth-header-env'); lc.add_argument('--spool-mib',type=int); lc.add_argument('--text-field', action='append', choices=['prompt','delegation_prompt','final_message','parent_tool_text','handback']); lc.add_argument('--redact-file'); lc.add_argument('--ack-sensitive-remote', action='store_true'); lc.add_argument('--dry-run', action='store_true'); lc.add_argument('--metadata-only', action='store_true'); lc.add_argument('--no-auth',action='store_true'); lc.add_argument('--no-native-join',dest='native_join',action='store_false'); lc.add_argument('--no-names',dest='names',action='store_false')
+    logging.add_parser('status'); logging.add_parser('test')
+    rq=logging.add_parser('requeue'); rq.add_argument('--id'); rq.add_argument('--apply',action='store_true'); rq.add_argument('--ack-duplicates',action='store_true')
+    flush=logging.add_parser('flush'); flush.add_argument('--max-batches',type=int,default=10)
+    logging.add_parser('worker')
+    discard=logging.add_parser('discard'); discard.add_argument('--apply',action='store_true'); discard.add_argument('--include-unprojected',action='store_true')
     for command in ('disable', 'status', 'hook'):
         subs.add_parser(command)
     listing = subs.add_parser('list')
@@ -901,6 +939,23 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         project = physical(args.project)
+        if args.command == 'logging' and args.logging_command in ('flush','worker','test'):
+            import observability_otlp as OT
+            if args.logging_command == 'flush':
+                print(json.dumps(OT.flush(project, sys.modules[__name__], args.max_batches))); return 0
+            if args.logging_command == 'test':
+                with locked(project) as base:
+                    c = config(base)
+                    if not c or c['mode']=='off' or c.get('logging',{}).get('mode')!='both': raise ValueError('remote export not enabled')
+                    cfg=c['logging']; auth=OT.credential(cfg)
+                body=OT.envelope('logs',[{'timeUnixNano':str(time.time_ns()),'body':{'stringValue':'tokenmiser.synthetic_probe'}}])
+                outcome,reason,_=OT.transmit(cfg,'logs',body,auth); print(json.dumps({'outcome':outcome,'reason':reason})); return 0 if outcome=='accepted' else 2
+            base=project_state(project)
+            with OT.lease(base,sys.modules[__name__]):
+                try:
+                    while True:
+                        OT.flush_locked(project,sys.modules[__name__],10); time.sleep(2)
+                except KeyboardInterrupt: return 0
         with locked(project, create=args.command == 'enable', timeout=2 if args.command == 'hook' else None) as base:
             c = config(base)
             if args.command == 'hook':
@@ -908,14 +963,41 @@ def main(argv=None):
                     raw = sys.stdin.buffer.read(MAX_EVENT + 1)
                     if len(raw) > MAX_EVENT:
                         raise ValueError('event too large')
-                    handle(c, project, decode_json(raw))
+                    event = decode_json(raw)
+                    ev = OBS.capture(c, sys.modules[__name__], event)
+                    # Keep v1 specialist compatibility records, not generic root/tool events.
+                    if ev and ev['capture_level'] in ('basic','full') and (not OBS.restricted(c) or not c.get('agent_modes') and c.get('root_mode',c['mode'])==c['mode']) and (ev['event_type'].startswith(('delegation.','child.')) or ev['event_type']=='handback.observed'):
+                        legacy = dict(c, mode=ev['capture_level'])
+                        if not OBS.uniform_full(c) or not c.get('transcripts',True): legacy['mode']='basic'
+                        projected=event
+                        if OBS.restricted(c) or not c.get('tool_results',True) or not c.get('tool_arguments',True):
+                            # Do not retain arbitrary raw Agent response/error or transcript content
+                            # through the v1 compatibility route when v2 policy forbids it.
+                            projected={k:v for k,v in event.items() if k in ('session_id','hook_event_name','tool_name','tool_use_id','agent_id','agent_type','permission_mode','effort')}
+                            raw_in=event.get('tool_input') if isinstance(event.get('tool_input'),dict) else {}
+                            projected['tool_input']={k:v for k,v in raw_in.items() if k in ('subagent_type','model','effort','resume')}
+                            if 'delegation_prompt' in ev['payload']: projected['tool_input']['prompt']=ev['payload']['delegation_prompt']
+                            if 'handback' in ev['payload']: projected['tool_input']['message']=ev['payload']['handback']
+                            raw_out=event.get('tool_response')
+                            if isinstance(raw_out,dict):
+                                projected['tool_response']={k:v for k,v in raw_out.items() if k in ('status','agentId','resolvedModel','modelsUsed','totalTokens','totalDurationMs','totalToolUseCount','usage')}
+                                if 'parent_tool_text' in ev['payload']: projected['tool_response']['content']=[{'type':'text','text':ev['payload']['parent_tool_text']}]
+                            if 'final_message' in ev['payload']: projected['last_assistant_message']=ev['payload']['final_message']
+                        try:
+                            handle(legacy, project, projected)
+                        finally:
+                            with OBS.database(c,sys.modules[__name__]) as db,db:
+                                if '_bytes_used' in legacy:
+                                    OBS.put(db,'legacy_bytes',max(0,legacy['_bytes_used']-(log_dir(c)/'observability.sqlite3').stat().st_size))
                 return 0
-            if args.command == 'enable':
+            if args.command in ('enable','configure'):
+                if args.command=='configure' and (not c or c['mode']=='off'): raise ValueError('enable recorder explicitly first')
                 result = configure(project, base, args)
             elif args.command == 'disable':
                 result = configure(project, base, args) if c else {'mode': 'off'}
             elif args.command == 'status':
                 result = dict(c or {'mode': 'off'})
+                if 'logging' in result: result['logging'] = {k:v for k,v in result['logging'].items() if k!='redactions'}
                 if c:
                     result['bytes_used'] = files_size(log_dir(c))
                     observed = [m for _, m in records(c)]
@@ -925,6 +1007,26 @@ def main(argv=None):
                     result['owned_hooks_present'] = all(obj.get('hooks', {}).get(e, []).count(g) == 1 for e, g in c['hooks'].items())
             elif not c:
                 raise ValueError('recorder not configured')
+            elif args.command=='repair':
+                OBS.refresh_legacy_bytes(c,sys.modules[__name__]); result=OBS.query(c,sys.modules[__name__],'health',args)
+            elif args.command=='journal-prune':
+                result=OBS.journal_prune(c,sys.modules[__name__],args)
+            elif args.command in ('sessions','tree','trace','session-export','health'):
+                result = OBS.query(c,sys.modules[__name__],args.command,args)
+                if args.command=='health':
+                    try: result['hook_failures_lower_bound']=load(base/'health.json',private=True)
+                    except FileNotFoundError: result['hook_failures_lower_bound']={}
+            elif args.command == 'logging':
+                import observability_otlp as OT
+                if args.logging_command == 'configure':
+                    if args.dry_run: result=OT.configure(c,sys.modules[__name__],base,args)
+                    else:
+                        with OT.lease(base,sys.modules[__name__]): result = OT.configure(c,sys.modules[__name__],base,args)
+                elif args.logging_command == 'status': result = OT.status(c,sys.modules[__name__])
+                elif args.logging_command == 'requeue':
+                    with OT.lease(base,sys.modules[__name__]): result=OT.requeue(c,sys.modules[__name__],args)
+                elif args.logging_command == 'discard':
+                    with OT.lease(base,sys.modules[__name__]): result = OT.discard(c,sys.modules[__name__],args)
             elif args.command == 'list':
                 result = []
                 for p, m in records(c):
@@ -951,11 +1053,18 @@ def main(argv=None):
                 if not 0 < days <= 36500:
                     raise ValueError('retention must be positive')
                 result = prune(c, days, args.apply)
+            if c and args.command in ('import','rate','prune'): OBS.refresh_legacy_bytes(c,sys.modules[__name__])
+            if isinstance(result,dict) and isinstance(result.get('logging'),dict):
+                result = dict(result,logging={k:v for k,v in result['logging'].items() if k!='redactions'})
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:
         if args.command == 'hook':
             # Never return a permission decision, stdout content or a blocking exit status.
+            try:
+                reason='lock_busy' if str(exc)=='recorder lock busy' else ('invalid_event' if isinstance(exc,(ValueError,TypeError,KeyError)) else 'io_or_internal')
+                OBS.record_drop(project,sys.modules[__name__],reason)
+            except Exception: pass
             print('TokenMiser recorder: capture unavailable (' + type(exc).__name__ + ')', file=sys.stderr)
             return 0
         print('Recorder operation refused or incomplete: ' + str(exc), file=sys.stderr)

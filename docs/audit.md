@@ -1,3 +1,9 @@
+# TokenMiser v1.3.1 — observability preview audit
+
+Implemented the approved [observability design](specifications/observability-v1.3.1.md) as a substantive offline preview. New journal and exporter are standard-library SQLite/HTTP. The local graph is authoritative only for observed hooks; remote spans share derived trace IDs but lack full nested span parentage. Generic session export does not replace the specialist review schema. Mixed full policies conservatively refuse opaque transcripts. No actual Claude client or real collector was available; no production readiness claim. See [acceptance matrix](observability-acceptance.md) and [test results](test-results.txt) for specific gaps. Independent adversarial reviewer execution was not available; self-review and automated tests were used.
+
+---
+
 # TokenMiser v1.3.0 — self-review of v1.2.2
 
 Baseline: exact v1.2.2 archive, SHA-256 `2e87d285a26d7cce990e5d8222b3375f06807623f4471ea351fcba5028e084fe`, compared with v1.2.0. Reviewed recorder settings, configuration, paths, correlation, terminal state, import, quota, pruning, feedback and export; inspected installer ownership and CBM discovery/selection and existing regression coverage. This was a self-review, not a separate independently invoked reviewer. No production configuration modified. No agent prompt, tool policy, CBM binary trust, collection or installer ownership change beyond version bump.
@@ -155,3 +161,6 @@ The unfinished staging directory was unavailable after an interrupted generation
 | Architecture lacked model-tier portfolio | Main README portfolio and extension diagram |
 
 Residual risks: unrestricted skills/MCP may bypass direct native exclusions; operator trusts the host. Local identity is not publisher authentication, binary integrity proof or a sandbox. Managed CBM compatibility and native T01–T50 tests are not satisfied; the launcher still requires approved exact checkout binding, managed activation still requires actual evidence, existing shared settings remain readback-only and native profiles are optional. No automated version upgrades, download or service changes. See [extension policy](extensions.md), [validation](cbm-validation.md) and [test results](test-results.txt).
+
+## v1.4.0 knowledge candidate
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.

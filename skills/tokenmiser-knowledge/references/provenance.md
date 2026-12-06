@@ -1,0 +1,2 @@
+# Provenance
+Keep exact source observation distinct from semantic support, independent judgement, runtime observation, authority and applicability. Use path:line, checkout/baseline and actual evidence; independent parent file hashes bind exactness. Historical observations remain historical; reference-only evidence may be unavailable after source change. Redacted text is not exact source. Never infer human approval or effective model from requested settings.

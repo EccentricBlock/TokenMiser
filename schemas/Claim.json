@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Claim",
+  "$defs": {
+    "Assurance": {
+      "type": "object",
+      "properties": {
+        "exactness": {
+          "enum": [
+            "unchecked",
+            "matched",
+            "mismatch",
+            "redacted",
+            "unavailable"
+          ]
+        },
+        "applicability": {
+          "enum": [
+            "unknown",
+            "applicable",
+            "revalidation-required",
+            "superseded",
+            "conflicted"
+          ]
+        },
+        "semantic_support": {
+          "enum": [
+            "unassessed",
+            "supported",
+            "unsupported",
+            "conflicted"
+          ]
+        },
+        "independent": {
+          "enum": [
+            "not-performed",
+            "confirmed",
+            "rejected"
+          ]
+        },
+        "runtime": {
+          "enum": [
+            "not-observed",
+            "observed",
+            "failed"
+          ]
+        },
+        "authority": {
+          "enum": [
+            "observation",
+            "approved-requirement",
+            "approved-decision",
+            "proposal",
+            "inference",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "exactness",
+        "applicability",
+        "semantic_support",
+        "independent",
+        "runtime",
+        "authority"
+      ],
+      "additionalProperties": false
+    },
+    "Claim": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+        },
+        "kind": {
+          "enum": [
+            "observation",
+            "inference",
+            "contradiction",
+            "negative",
+            "anomaly",
+            "unknown"
+          ]
+        },
+        "text_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+          },
+          "maxItems": 1000
+        },
+        "assurance": {
+          "$ref": "#/$defs/Assurance"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "text_sha256",
+        "evidence_ids",
+        "assurance",
+        "limitations"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

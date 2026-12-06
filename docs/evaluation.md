@@ -33,3 +33,6 @@ The recorder is **off by default** and independent of agent/CBM installation. Ex
 ## Recorded review in v1.3.0
 
 The [offline recorded review bridge](../evals/README.md) inventories recorder JSONL, flags conflicted/incomplete observations and aggregates explicit independent criterion judgements bound to exact observation and case hashes. It is role-independent; it does not replace Inspect AI, establish ground truth or measure live agent quality. The [full proposed evaluation design](specifications/agent-evaluation-framework-v1.0.md) remains the roadmap for native/bridged execution, isolated MCP fixtures, automated evidence/state scoring and comparative experiments.
+
+## v1.4.0 knowledge candidate
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.

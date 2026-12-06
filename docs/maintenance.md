@@ -18,7 +18,9 @@
 | `templates/delegation.md` | Selection-filtered role routing, handoff and incident policy |
 | `templates/runtime-skill.md` | Both explicit investigation commands |
 | `templates/corpus.py`, `templates/verify_evidence.py` | Optional installed parent utilities (no extra agent tools) |
-| `scripts/recorder.py` | Optional hook lifecycle, private corpus, feedback and export |
+| `scripts/recorder.py` | Optional hook lifecycle, v1 corpus compatibility, feedback and export |
+| `scripts/observability.py` | v2 event journal, policy, graph, session export and retention |
+| `scripts/observability_otlp.py` | Optional OTLP/HTTP projection, transactional outbox and exporter |
 | `evals/recorded.py` | Offline observation inventory and independent rubric aggregation |
 | `tests/test_*.py` | Offline active-release regression tests; fixtures and independent oracles |
 | `docs/` | User guide, individual architectures, security, evaluation, troubleshooting and live acceptance |
@@ -70,7 +72,7 @@ Unit tests use temporary fixture harnesses; no Claude client required. `tests/di
 ## Release checklist
 
 - All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
-- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.1.2`). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
+- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.3.1`). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
 - Run full regression discovery and record exit status, test count and command in `docs/test-results.txt`. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
@@ -107,3 +109,8 @@ The recorder is **off by default** and independent of agent/CBM installation. Ex
 ### Recorder and evaluation
 
 Run `python3 -B -m unittest discover -s tests -p "test_recorder*.py" -v` and `python3 -B -m unittest discover -s tests -p test_recorded_eval.py -v`. Validate crash boundaries, sticky conflicts, schema provenance, export redaction and unknown criteria. Read [recorder](recorder.md) and [offline review](../evals/README.md). No live hook/native model acceptance is implied.
+
+For observability use the [operator guide](observability.md) and [acceptance matrix](observability-acceptance.md). Keep native client acceptance separate from replay tests.
+
+## v1.4.0 knowledge candidate
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Explicit managed OKF CLI operations use the supplied native checker; several P0/P1 obligations remain blocked. Native syntax or fixture success is not independent acceptance or live model evidence.

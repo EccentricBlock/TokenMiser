@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.3.0 is a clean release of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.4.0 is a final-labelled release with experimental knowledge features of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -70,3 +70,10 @@ Read [recorder](docs/recorder.md), [chat management](references/recorder-managem
 ## v1.3.0 evaluation bridge
 
 Read [offline recorded evaluation](evals/README.md), [evaluation design](docs/specifications/agent-evaluation-framework-v1.0.md) and `tests/test_recorded_eval.py`. Keep observations separate from reference answers and independent review. Do not install Inspect dependencies in the production runtime. Native/bridged experiment execution and independent synthetic MCP state verification remain outstanding. Preserve schema-v1 legacy observations; unknown provenance must not be invented.
+
+## v1.3.1 observability
+
+Read [approved observability design](docs/specifications/observability-v1.3.1.md), [operator guide](docs/observability.md) and [acceptance matrix](docs/observability-acceptance.md). `scripts/observability.py` owns policy, event journal, graph, session export and retention; `scripts/observability_otlp.py` owns positive allowlist projection, protocol and delivery. `scripts/recorder.py` preserves v1 lifecycle/feedback and dispatches the opt-in new commands. Never make network calls in hooks or infer parent relationships from proximity. Do not change the disabled default, raw-local-first policy, or native telemetry settings implicitly. Existing v1 exports and evaluation hash bindings must remain intact. Run `python3 -B -m unittest discover -s tests -v` and native acceptance separately.
+
+## v1.4.0 knowledge maintenance
+Read [authoritative revision 1.4.1](docs/specifications/tokenmiser-v1.4.1-implementation-spec.md), [architecture](docs/knowledge-architecture.md), [validation](docs/knowledge-validation.md), [traceability](docs/knowledge-traceability.md) and [upstream gate](docs/knowledge-upstream.md). The public knowledge CLI now supports explicitly approved experimental managed lifecycle, evidence, staging, retrieval and export using the vendored supplied OKF checker. Operator waived locking commits/dependency versions; native validation per snapshot remains mandatory. Read `docs/knowledge-final-review.md` first for fixed RC1 defects and remaining acceptance obligations. Prioritise external/runtime assurance, cross-bundle privacy, dependency reconciliation and remaining acceptance cases. Inspect `knowledge_native.py` and `tests/test_knowledge_native.py` alongside the other modules. Inspect `knowledge_registry.py`, `knowledge_service.py`, `knowledge_bundle.py`, `knowledge_capture.py`, `knowledge_health.py` and their tests. Validate against K01–K36; separate offline tests from native and empirical evidence. Preserve v1 agent outputs when v2 is not requested.

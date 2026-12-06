@@ -44,3 +44,6 @@ Ask a requester to delegate a fresh named `Task-Clerk`, supplying workspace/team
 ## Evaluation
 
 The offline suite validates rendered model, default inheritance and optional explicit-tool selection, selection, and scope instructions; it does not evaluate model accuracy. Run [runtime validation](runtime-validation.md) in a disposable backend with synthetic tickets, test read, create/comment/update, wrong ID/tenant, denied status, concurrent edit, duplicate request, prompt injection, timeout after committed write and actual readback. Compare Haiku Medium to current baseline for correctness, unauthorised writes, latency, tokens and cost per accepted operation. Do not assume savings or use real tickets for canary tests. Return failures with reproducible redacted evidence to parent.
+
+## v1.4.0 knowledge candidate
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.

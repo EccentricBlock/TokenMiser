@@ -1,0 +1,45 @@
+{
+  "schema": 2,
+  "investigation_id": "invest",
+  "objective": "inspect",
+  "scope": {
+    "roots": [
+      {
+        "root_id": "root",
+        "path": "/tmp/example"
+      }
+    ],
+    "exclusions": [],
+    "scope_id": null,
+    "baselines": [
+      {
+        "repository_id": "repo",
+        "checkout_id": "checkout",
+        "revision": "abc",
+        "snapshot_id": null,
+        "dirty": false,
+        "environment": "test",
+        "origin": "parent-independent"
+      }
+    ]
+  },
+  "task": null,
+  "coverage": "exhaustive",
+  "corpus": [
+    {
+      "root_id": "root",
+      "path": "a.md",
+      "start": 1,
+      "end": 2
+    }
+  ],
+  "capabilities": [
+    "extract"
+  ],
+  "disclosure": "evidence",
+  "required_signals": [],
+  "required_evidence": [],
+  "prior_evidence": [],
+  "source_only": true,
+  "soft_limits": null
+}

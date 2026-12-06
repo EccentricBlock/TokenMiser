@@ -2,6 +2,75 @@
 
 The entries describe cumulative release changes; they are a proposed commit log, not an assertion that Git commits were created.
 
+## v1.4.0 — final audit and hardening
+
+Proposed commit: `fix(knowledge): bind scope, task and evidence lifecycles and recover interrupted provisioning`
+
+- Bind scope handoff to closed prior scope and same harness; require explicit multi-project identity, parent attempt correlation and no acceptance with active direct child work. Reject backwards execution chronology and stale backend overwrites.
+- Bind proposal provenance to task/attempt/event and project; protect staged claim evidence and machine-owned metadata. Explicitly rebase unchanged proposal targets after generation drift; retain rebase history.
+- Add read-only primary-evidence reviewer views, source-only historical reuse denial, nested checkout exclusions and scoped evidence visibility; enforce broader request/ledger and assurance constraints. Render critical qualifiers and provenance.
+- Coordinate complete scoped bundle operations under registry/bundle locks; retain bounded default lock contention. Fix dependent invalidation after deletion/move. Require task prose publication at or after the latest event.
+- Add durable bootstrap/provision markers and exact-plan recovery; report pending initialisation, preserve foreign bytes. Test 13 injected boundaries.
+- Tighten review evidence baseline/project binding, JSON/path handling and offline scoring/unknown usage. Preserve upstream checker and approved waiver; no P2 or new permissions.
+- Version identity `1.4.0`; add 15 focused audit regressions. This is a final-labelled distribution, not a declaration of full acceptance. See final audit, traceability and actual packaged test log.
+
+## v1.4.0-rc1 — cooperative knowledge release candidate
+
+Proposed commit: `feat(knowledge): add review-bound lifecycle, recoverable privacy and operator maintenance`
+
+- Bind acceptance and approved decisions to explicit independent reviewer attestations, review artifact digest, committed task/event/generation, required latest passing checks and independently captured current source bytes. Persist claim verification history; no automatic native trust or runtime promotion.
+- Complete derived proposal dispositions and publication receipts, preserve task prose across mechanical events, require explicit curation completion and queue evidence-linked approved drafts.
+- Add confirmation-bound logical redaction/purge with durable cleanup marker, selected managed payload tombstones, dependent-claim invalidation, owned stage/journal cleanup, copy limitations and safe retry. Reject protected, mixed or foreign targets. Destructive tests confined to disposable fixture trees.
+- Add explicit digest-bound manual reconciliation, stable-ID moves, conflict/supersession adjudication, terminal retention, operator recovery and health after scope closure. No automatic semantic merge or external deletion.
+- Add current file/concept dependency assessment, event-driven invalidation and same-bundle cascade; unknown external/configuration/environment dependencies remain unverified.
+- Add explicit metadata-only knowledge observations, bounded previews, scoped limits, project concept provision and stronger handback/evidence checks. Preserve eight roles, installer ownership and optional subsystem independence.
+- Mark release identity RC1. Add 14 RC tests, including actual process interruption and concurrent CAS, native CLI review and purge, missing evidence, privacy crash and foreign-copy refusal. See actual packaged log separately. No live model evaluations, independent Reviewer-agent execution or P2.
+
+## v1.4.0 — supplied OKF integration candidate (supersedes extended candidate bytes)
+
+Proposed commit: `feat(knowledge): integrate supplied OKF checker and explicit managed workflows`
+
+- Vendor the supplied OKF 0.3 specification, Apache-2.0 licence and unchanged validator; operator waived commit and dependency hash/version locking. No runtime download or executable upstream skill.
+- Add bounded native validation over a private YAML 1.2 semantic shadow; distinguish native errors/warnings from managed policy and independent verification. Reject unsupported versions, unsafe paths and native warnings for managed publication.
+- Wire public CLI to registry-coordinated provision, event, ingest, evidence resolution, query/show, proposal, stage/validate/publish, pending, health, export and active-scope recovery; add scoped committed read manifest. Explicit review, generation/receipt checks and disabled/source-only boundaries retained.
+- Add opt-in restricted skill ownership and removal, update portfolio prompts without permission or role changes. Missing Documentarian reported; global data retained.
+- Test actual native-backed CLI workflows, source-bound evidence, idempotent event retry, staged tampering, native export and installer ownership. Keep independent acceptance, destructive privacy, unavailable previews and other incomplete contracts explicitly blocked. No P2, no live model claim.
+
+## v1.4.0 — extended offline candidate (supersedes earlier candidate bytes)
+
+Proposed commit: `feat(knowledge): integrate durable scoped bundle workflows behind native release gate`
+
+- Persist explicit config, registry, generated catalogue, scope records and revocation; recover interrupted registry updates and refuse foreign adoption.
+- Journal bundle directories and event/receipt contents, integrate task/attempt history with recoverable commits, add registry-before-bundle locking and scope rechecks.
+- Add managed claim markers, dependency applicability, explicit same-bundle invalidation and independently bound reference-only evidence capture/resolution.
+- Add proposal queue, staged prose with protected metadata, exact validation receipts and explicit fixture publication; reject tampering and fabricated machine records.
+- Add committed candidate ranking and pagination, scoped service, deterministic health candidates and classification-checked snapshot export.
+- Package draft knowledge skill and on-demand Investigator references without installing them; add matched offline experiment accounting and adverse controls.
+- Extend focused tests; all native publication and destructive privacy commands remain gated. No independent runtime or empirical acceptance claim. Same target version; use clean install/removal policy, not in-place candidate replacement.
+
+## v1.4.0 — incomplete offline implementation candidate
+
+Proposed commit: `feat(investigator): add v2 contracts and gated knowledge foundations`
+
+- Add strict bounded JSON contracts and generated Draft 2020-12 schema artifacts, parent-side request/handback checks, renderer and verifier adapter.
+- Add pure lifecycle reducer, policy/configuration/scope planning, evidence identity and lexical candidate ranking.
+- Add preliminary bounded YAML 1.2 parsing and descriptor-relative transaction foundation with injected interruption and conflict fixtures.
+- Add offline independent-review scoring and known/unknown cost aggregation; no live comparative evaluations.
+- Integrate candidate-specific v2 and knowledge boundaries into all eight agent definitions via shared templates; retain tools, roles and legacy protocol.
+- Preserve clean installer ownership. Update version constants and one version assertion; no change to CBM/recorder algorithmic behaviour.
+- **Release blocker:** upstream source bytes, exact pin, dependency lock and conformance unavailable; durable registry, lifecycle, curation, managed retrieval and privacy operations not delivered. No production release claim. See knowledge traceability and validation.
+
+## v1.3.1 — unified agent observability (offline preview)
+
+Suggested commit: `feat(observability): add opt-in session recording and optional OTLP delivery`
+
+- Extend passive hooks to root prompts/stops, general tools, all observed agent types and lifecycle events; preserve original identities and distinguish partial/ambiguous joins.
+- Introduce policy-filtered private SQLite journal, evidence-backed session/interaction graph, local session export, health and explicit session retention.
+- Add local-plus-OTLP/HTTP JSON metadata-first logging, pseudonymous correlation, completed derived spans and projected-event counters; no network in hooks.
+- Add transactional outbox, bounded retries, partial success/quarantine, endpoint and credential binding, manual flush or optional worker, explicit disposition and no implicit historical upload.
+- Preserve v1 specialist corpus and existing evaluation bridge; retain the approved design and document preview limitations.
+- Add replay, privacy, graph, policy and loopback HTTP regression tests. No agent model, skills/MCP or CBM behaviour changed.
+
 ## v1.3.0 — recorder integrity and recorded evaluation
 
 Suggested commit: `fix(recorder): harden corpus integrity and add offline evaluation bridge`

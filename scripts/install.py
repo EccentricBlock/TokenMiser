@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.3.0'
+VERSION = '1.4.0'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -38,6 +38,11 @@ DOCUMENTARIAN = '.claude/agents/documentarian.md'
 FILES[DOCUMENTARIAN] = 'documentarian.md'
 TASK_CLERK = '.claude/agents/task-clerk.md'
 FILES[TASK_CLERK] = 'task-clerk.md'
+# Explicit opt-in; do not change default file set or grant any new permissions.
+KNOWLEDGE_FILES = {'.claude/skills/tokenmiser-knowledge/'+name: 'skills/tokenmiser-knowledge/'+name
+                   for name in ('SKILL.md','references/consume.md','references/contribute.md',
+                                'references/curate.md','references/provenance.md','references/applicability.md','references/lifecycle.md')}
+ALL_FILES = set(FILES) | set(KNOWLEDGE_FILES)
 ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')
 DEPENDENCIES = {'investigator': (), 'diagnostics': ('investigator',),
                 'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}
@@ -199,7 +204,7 @@ def state(root):
     if obj['layout'] != layout(root):
         raise ValueError('Managed directory layout changed; restore original layout before proceeding')
     config = obj['config']
-    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp'}:
+    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge'}:
         raise ValueError('Invalid manifest config')
     validate(config)
     if schema == 3:
@@ -221,6 +226,8 @@ def validate(config):
         raise ValueError('MCP tools must be unique members of the fixed read-query allowlist')
 
 
+    if type(config.get('knowledge', False)) is not bool:
+        raise ValueError('Invalid knowledge skill installation flag')
     if type(config.get('inherit_mcp', False)) is not bool:
         raise ValueError('Invalid MCP inheritance flag')
     if config.get('inherit_mcp') and config.get('task_tools'):
@@ -280,6 +287,8 @@ def render(config, agents_md=False, roles=None):
             else:
                 content = re.sub(r'^tools: (.*)$', lambda m: 'tools: ' + m.group(1) + ', Skill, ToolSearch', content, count=1, flags=re.M)
         result[rel] = content.encode('utf-8')
+    if config.get('knowledge'):
+        result.update({rel: (BASE / source).read_bytes() for rel,source in KNOWLEDGE_FILES.items()})
     return result
 
 
@@ -437,7 +446,7 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None):
             shared = read(root, AGENTS_MD)
             if shared is not None and has_managed_markers(shared):
                 raise ValueError('Unowned managed block; refusing removal')
-            if any(read(root, p) is not None for p in FILES):
+            if any(read(root, p) is not None for p in ALL_FILES):
                 raise ValueError('Unowned destination file exists; refusing removal')
             return []
         before = {p: read(root, p) for p in sorted(owned['files'])}
@@ -451,7 +460,7 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None):
     desired = render(config, use_agents_md, roles)
     # Inspect only desired destinations and previously owned files; never adopt/delete unselected files.
     relevant = set(desired) | (set(owned['files']) if owned else set()) | {RULE}
-    before = {p: read(root, p) for p in FILES if p in relevant}
+    before = {p: read(root, p) for p in sorted(ALL_FILES) if p in relevant}
     if owned:
         for p, data in before.items():
             if p not in owned['files'] and data is not None:
@@ -600,6 +609,11 @@ def main(argv=None):
                             help='Manage a delegation block in AGENTS.md instead of .claude/rules')
     delegation.add_argument('--claude-rule', dest='agents_md', action='store_false',
                             help='Use the Claude-specific rule and remove an owned AGENTS.md block')
+    knowledge = parser.add_mutually_exclusive_group()
+    knowledge.add_argument('--knowledge', dest='knowledge', action='store_true', default=None,
+                           help='Install restricted knowledge skill only for an explicitly enabled registered harness')
+    knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
+                           help='Remove owned knowledge skill files; retain global knowledge')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--version', action='version', version=VERSION)
     args = parser.parse_args(argv)
@@ -615,7 +629,7 @@ def main(argv=None):
             raw, owned = state(root)
             config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True}
             if args.action == 'list':
-                if any((args.agents is not None, args.agents_md is not None, args.dry_run, args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None, args.task_tools is not None, args.no_task_tools)):
+                if any((args.agents is not None, args.agents_md is not None, args.dry_run, args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None, args.task_tools is not None, args.no_task_tools, args.knowledge is not None)):
                     raise ValueError('List accepts only target')
                 print(json.dumps({'installed': owned_roles(owned) or [], 'available': list(ROLES), 'dependencies': DEPENDENCIES, 'definitions': selected_agent_names(owned['roles']) if owned else [], 'task_tools': config.get('task_tools', []), 'mcp_access': 'inherited' if config.get('inherit_mcp') else 'explicit', 'status': 'owned manifest only; run check for file integrity'}, indent=2))
                 return 0
@@ -672,6 +686,22 @@ def main(argv=None):
                     raise ValueError('Select Task Clerk before granting task tools')
             if args.action in ('install', 'check') and 'task-clerk' not in roles:
                 config.pop('task_tools', None)
+            if args.knowledge is not None:
+                if args.action not in ('install','check'):
+                    raise ValueError('Knowledge installation options are valid only for install/check')
+                if args.knowledge: config['knowledge'] = True
+                else: config.pop('knowledge', None)
+            if args.action == 'install' and config.get('knowledge'):
+                # Stdlib-only on default install. Explicit opt-in reads, never creates,
+                # the separate global metadata store; native validation is optional at runtime.
+                from knowledge import roots
+                from knowledge_registry import OperatorStore
+                from knowledge_native import available
+                policy = OperatorStore(roots()).status(str(root))
+                if not policy.get('metadata_enabled') or policy.get('pending_registry') or not available():
+                    raise ValueError('Knowledge requires enabled registered harness, global policy and local validator dependencies; use --no-knowledge to remove owned references')
+                if 'documentarian' not in roles:
+                    print('Knowledge: Documentarian not selected; substantive curation remains pending.')
             validate(config)
             if args.action == 'permissions':
                 # Never recommend session-wide task mutation approvals or wildcard grants.
@@ -688,6 +718,7 @@ def main(argv=None):
                     if added:
                         print('Required dependencies added: ' + ', '.join(added))
                 print('Agent definitions: ' + ', '.join(selected_agent_names(roles)))
+                if config.get('knowledge'): print('Knowledge: restricted references only; no automatic capture or permissions granted.')
                 print('MCP access: ' + ('inherited from host; no automatic permission grants' if config.get('inherit_mcp') else 'explicit opt-in selection'))
                 use_agents_md = bool(owned and 'agents_md' in owned) if args.agents_md is None else args.agents_md
                 print(f'Delegation: {AGENTS_MD if use_agents_md else RULE}')

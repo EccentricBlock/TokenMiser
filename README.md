@@ -1,6 +1,8 @@
-# TokenMiser v1.3.0
+# TokenMiser v1.4.0
 
-**Every token counts.**
+**Optimise cost per independently accepted assignment, not raw token count.**
+
+**Release status:** v1.4.0 final-labelled build, with experimental cooperative-mode OKF integration. Public CLI supports durable work capture, review-bound acceptance, staged publication, privacy correction, recovery and operator maintenance. The operator waived upstream/dependency version locking. This build is not certified against every P0/P1 acceptance contract; live runtime, empirical effectiveness and independent review remain open. Use only disposable or explicitly approved non-sensitive evaluation stores. See [final audit](docs/knowledge-final-review.md), [validation](docs/knowledge-validation.md), [operations](docs/knowledge-operations.md) and [traceability](docs/knowledge-traceability.md).
 
 Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review, documentation maintenance and routine task administration. Opus remains responsible for material decisions and final acceptance; routine engineering reasoning is delegated to Sonnet and discovery, documentation and task administration to Haiku. The project-local installer never changes Beads, unit-of-work configuration, global settings or permissions. The optional host CBM control plane is separately authorised and native-gated.
 
@@ -289,3 +291,15 @@ Use `/tokenmiser` to rate captured invocations and export explicitly selected ev
 ## v1.3.0 — recorder integrity and offline evaluation
 
 Recording is still opt-in. This release hardens event provenance, conflict handling, interrupted hook changes, pruning and export. The [offline evaluation bridge](evals/README.md) binds independently supplied review criteria and judgements to exported observations for any of the eight roles. It is not the complete Inspect AI evaluation framework; no live model, MCP or CBM quality measurements are claimed. See [CHANGELOG.md](CHANGELOG.md), [audit](docs/audit.md) and [recorder](docs/recorder.md).
+
+## v1.3.1 — unified observability (offline preview)
+
+Capture the root conversation, all observed specialist/custom/built-in agents, nested delegation and general tools; recording remains **off by default**. The local journal and evidence graph are authoritative observations, and the optional OTLP/HTTP JSON exporter keeps the local corpus with metadata-only remote defaults. See [observability configuration and operation](docs/observability.md), [management commands](references/observability-management.md), [acceptance coverage and gaps](docs/observability-acceptance.md) and [the approved design](docs/specifications/observability-v1.3.1.md).
+
+```bash
+python3 -B scripts/recorder.py enable --mode basic --agents all
+python3 -B scripts/recorder.py sessions
+python3 -B scripts/recorder.py tree --session SESSION_ID
+```
+
+Use `logging configure --mode both --endpoint <approved-endpoint> --dry-run` to preview remote settings. No automatic remote delivery, native telemetry changes, daemon installation or historic upload. Agent definitions, model defaults, skill/MCP policy and CBM behaviour remain unchanged. Live Claude Code and a genuine OTLP receiver acceptance remain mandatory.
