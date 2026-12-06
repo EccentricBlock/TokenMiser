@@ -49,3 +49,5 @@ The recorder is **off by default** and independent of agent/CBM installation. Ex
 
 ## v1.4.0 knowledge candidate
 The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+
+If Task Clerk cannot retrieve complete data, return partial/blocked with source limits rather than silently summarising or fetching from an unauthorised backend. Extract-only mode can still operate on admitted sources. See [Task Clerk](task-clerk.md).

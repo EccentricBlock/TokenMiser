@@ -12,7 +12,7 @@
 | `templates/diagnostics.md` | Shared Sonnet/Opus independent test engineering and escalation contract |
 | `templates/reviewer.md` | Shared Sonnet/Opus read-only review contract |
 | `templates/documentarian.md` | Evidence-backed documentation, protected sections and delivery vs validation |
-| `templates/task-clerk.md` | Haiku Medium routine ticket administration, exact task MCP boundary |
+| `templates/task-clerk.md` | Haiku Medium lossless task retrieval/extraction and explicitly authorised administration |
 | `SKILL.md`, `references/` | Explicit chat management and progressive command references |
 | `scripts/cbm.py` | Host provisioning, local executable trust and metadata, collections, targeted reconciliation |
 | `templates/delegation.md` | Selection-filtered role routing, handoff and incident policy |

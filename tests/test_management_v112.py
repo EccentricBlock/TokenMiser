@@ -29,7 +29,7 @@ class TaskClerkTests(unittest.TestCase):
             tools=re.search(r'^tools: (.*)$',text,re.M)[1].split(', ')
             self.assertEqual(set(names) if name=='task-clerk' else set(),set(names)&set(tools))
             if name=='task-clerk':
-                self.assertIn('Routine task administration only:',json.loads(re.search(r'^description: (.*)$',text,re.M)[1]));self.assertIn('effort: medium',text);self.assertFalse(set(tools)&{'Bash','Agent','Edit','Write'})
+                self.assertIn('Lossless task retrieval and noisy data extraction;',json.loads(re.search(r'^description: (.*)$',text,re.M)[1]));self.assertIn('effort: medium',text);self.assertFalse(set(tools)&{'Bash','Agent','Edit','Write'})
         self.run_cli('check');self.run_cli('install','--no-task-tools');self.run_cli('check')
     def test_bad_task_tools_no_writes(self):
         for name in ('Bash','mcp__linear__*','mcp__codebase-memory-mcp__delete_project','mcp__linear__foo__bar'):

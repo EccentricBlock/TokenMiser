@@ -2,6 +2,23 @@
 
 The entries describe cumulative release changes; they are a proposed commit log, not an assertion that Git commits were created.
 
+## v1.4.1 — Task Clerk final distribution
+
+Proposed commit: `fix(task-clerk): tighten handback semantics and offline verification`
+
+- Compress agent instructions, specify explicit completeness basis and typed payload boundaries, clarify requester/leaf routing and preserve previous administration safeguards.
+- Add raw Markdown handback checks, source-grounded fixture controls, explicit observation coverage and continuation/cost hardening; expand adversarial scenarios.
+- Release identity `1.4.1`; retain previous installer for clean replacement and independent subsystem versions. Final distribution label does not certify unavailable live checks.
+
+## v1.4.1-RC — agent-led lossless task extraction
+
+Proposed commit: `feat(task-clerk): preserve task data and delegate retrieval by default`
+
+- Separate read/extract and explicitly authorised administration; preserve native records, comments, exact formatting, types and associations. Remove only structurally proven surrounding noise.
+- Default requester routing to the existing Task Clerk; compact Markdown with native JSON payload where needed, progressive limitations/coverage and continuation. No new backend code or permissions.
+- Add offline contract/oracle fixtures and release traceability; live fidelity, effective permissions and empirical savings remain separate gates.
+- Installer identity `1.4.1-rc`; retain unchanged component versions and original-installer clean replacement policy.
+
 ## v1.4.0 — final audit and hardening
 
 Proposed commit: `fix(knowledge): bind scope, task and evidence lifecycles and recover interrupted provisioning`

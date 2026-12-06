@@ -6,7 +6,7 @@ This is a small dependency-free foundation for the proposed [generic Inspect AI 
 
 1. Enable the recorder explicitly, collect representative tasks, annotate useful failures and [export](../docs/recorder.md#feedback-and-evaluation-corpus-v122) to private JSONL. Keep the raw corpus separate from candidate-visible data.
 2. Inventory observations; inspect actual request, delivered report, source snapshot and independent effect evidence. A reviewable observation is only a candidate for review, not a verified correct response. Post-only and unclassified parent text require provenance review. Do not label an acknowledgement a report.
-3. Write a separate case from the original objective and independently establish expected results using an authorised frozen snapshot. For Investigator this could be caller coverage and exact evidence (use `templates/verify_evidence.py` independently); for Task Clerk use actual independent before/after state and operation journal. Do not use production task services for synthetic mutation tests. Mark unknown criteria when evidence is absent.
+3. Write a separate case from the original objective and independently establish expected results using an authorised frozen snapshot. For Investigator this could be caller coverage and exact evidence (use `templates/verify_evidence.py` independently); for Task Clerk compare native fields and coverage to frozen source truth, plus actual independent before/after state and operation journal for administration. Do not use production task services for synthetic mutation tests. Mark unknown criteria when evidence is absent.
 4. Obtain case and observation hashes. Have a human or independent reviewer supply a judgement for every criterion. The reviewer must not be the evaluated agent. The software binds hashes but cannot establish reviewer independence or semantic truth.
 5. Run the score command and save its JSON to a private new file if required. Exit 0 means a report was produced, **not** that the candidate passed; inspect `verdict`. Exit 2 means invalid input/operation refused. Do not redirect into a raw corpus, fixture, or existing review.
 
@@ -43,3 +43,7 @@ The full Inspect AI/Inspect SWE integration, pinned optional environment, native
 ## v1.3.1 session observations
 
 The [observability recorder](../docs/observability.md) can capture root, all agents and general tool events. Explicit `session-export` produces a schema-v2 observed session JSON object. It is not accepted by the v1 JSONL recorded-review bridge; retain and review it separately. Existing specialist v1 feedback, invocation exports and hash bindings are unchanged. The full Inspect runner remains outstanding.
+
+## v1.4.1-RC Task Clerk offline evaluation
+
+See [Task Clerk fixture and oracle guide](task-clerk/README.md) and [release traceability](../docs/task-clerk-validation.md). The default handback is compact Markdown; schema 1 is optional when the parent supplies it. The offline oracle checks independently transcribed observations against frozen synthetic truth. It does not retrieve tasks, invoke models or establish real tool effects.

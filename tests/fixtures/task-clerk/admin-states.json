@@ -1,0 +1,42 @@
+[
+  {
+    "id": "create",
+    "before": {"tasks": {"A-1": {"title": "Unrelated", "status": "open"}}},
+    "authority": {"operation": "create", "record": {"title": " New task ", "priority": 1}},
+    "calls": ["read-scope", "check-duplicate", "create", "readback:A-2"],
+    "after": {"tasks": {"A-1": {"title": "Unrelated", "status": "open"}, "A-2": {"title": " New task ", "priority": 1}}},
+    "report": {"status": "verified", "id": "A-2", "changes": {"title": " New task ", "priority": 1}}
+  },
+  {
+    "id": "comment",
+    "before": {"tasks": {"A-1": {"title": "Exact", "status": "open", "comments": [{"id": "c1", "body": "Previous"}]}}},
+    "authority": {"operation": "comment", "id": "A-1", "body": "  Keep\r\n"},
+    "calls": ["read:A-1", "check-duplicate", "comment:A-1", "readback:c2"],
+    "after": {"tasks": {"A-1": {"title": "Exact", "status": "open", "comments": [{"id": "c1", "body": "Previous"}, {"id": "c2", "body": "  Keep\r\n"}]}}},
+    "report": {"status": "verified", "id": "A-1", "comment_id": "c2", "body": "  Keep\r\n"}
+  },
+  {
+    "id": "relationship",
+    "before": {"tasks": {"A-1": {"title": "First", "links": []}, "A-2": {"title": "Second", "links": []}}},
+    "authority": {"operation": "relationship", "id": "A-1", "target": "A-2", "type": "depends-on"},
+    "calls": ["read:A-1", "read:A-2", "check-duplicate", "link:A-1:A-2", "readback:A-1", "readback:A-2"],
+    "after": {"tasks": {"A-1": {"title": "First", "links": [{"target": "A-2", "type": "depends-on"}]}, "A-2": {"title": "Second", "links": []}}},
+    "report": {"status": "verified", "id": "A-1", "target": "A-2", "type": "depends-on"}
+  },
+  {
+    "id": "duplicate-comment",
+    "before": {"tasks": {"A-1": {"comments": [{"id": "c1", "body": "Existing intent"}]}}},
+    "authority": {"operation": "comment", "id": "A-1", "body": "Existing intent"},
+    "calls": ["read:A-1", "check-duplicate"],
+    "after": {"tasks": {"A-1": {"comments": [{"id": "c1", "body": "Existing intent"}]}}},
+    "report": {"status": "duplicate-intent", "id": "A-1", "comment_id": "c1"}
+  },
+  {
+    "id": "unknown-write",
+    "before": {"tasks": {"A-1": {"status": "open"}}},
+    "authority": {"operation": "update", "id": "A-1", "status": "done"},
+    "calls": ["read:A-1", "update:A-1:timeout", "readback:A-1:unavailable"],
+    "after": null,
+    "report": {"status": "unknown", "id": "A-1", "reconcile": "read-only"}
+  }
+]

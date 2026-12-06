@@ -163,4 +163,10 @@ The unfinished staging directory was unavailable after an interrupted generation
 Residual risks: unrestricted skills/MCP may bypass direct native exclusions; operator trusts the host. Local identity is not publisher authentication, binary integrity proof or a sandbox. Managed CBM compatibility and native T01–T50 tests are not satisfied; the launcher still requires approved exact checkout binding, managed activation still requires actual evidence, existing shared settings remain readback-only and native profiles are optional. No automated version upgrades, download or service changes. See [extension policy](extensions.md), [validation](cbm-validation.md) and [test results](test-results.txt).
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. The v1.4.0 final release exposes experimental native-backed managed operations subject to admission and validation; historical native and empirical gates remain open. Do not interpret offline schema or fixture success as publication or live model acceptance.
+
+## v1.4.1 Task Clerk
+
+See [validation and traceability](task-clerk-validation.md) for the agent-only change and open live/independence gates. Historical knowledge findings are not closed by this release.
+
+Final review: [Task Clerk final review](task-clerk-final-review.md). Historical `docs/test-results.txt` and `docs/baseline-test-results.txt` are not v1.4.1 evidence; use the companion release evidence bundle.

@@ -1,8 +1,8 @@
-# TokenMiser v1.4.0
+# TokenMiser v1.4.1
 
 **Optimise cost per independently accepted assignment, not raw token count.**
 
-**Release status:** v1.4.0 final-labelled build, with experimental cooperative-mode OKF integration. Public CLI supports durable work capture, review-bound acceptance, staged publication, privacy correction, recovery and operator maintenance. The operator waived upstream/dependency version locking. This build is not certified against every P0/P1 acceptance contract; live runtime, empirical effectiveness and independent review remain open. Use only disposable or explicitly approved non-sensitive evaluation stores. See [final audit](docs/knowledge-final-review.md), [validation](docs/knowledge-validation.md), [operations](docs/knowledge-operations.md) and [traceability](docs/knowledge-traceability.md).
+**Release status:** v1.4.1 Task Clerk release, inheriting v1.4.0 with experimental cooperative-mode OKF integration. Public CLI supports durable work capture, review-bound acceptance, staged publication, privacy correction, recovery and operator maintenance. The operator waived upstream/dependency version locking. This build is not certified against every P0/P1 acceptance contract; live runtime, empirical effectiveness and independent review remain open. Use only disposable or explicitly approved non-sensitive evaluation stores. See [Task Clerk final review](docs/task-clerk-final-review.md), [knowledge final audit](docs/knowledge-final-review.md), [validation](docs/knowledge-validation.md), [operations](docs/knowledge-operations.md) and [traceability](docs/knowledge-traceability.md).
 
 Project-local Claude Code agent suite for evidence gathering, secure implementation, independent test engineering, independent review, documentation maintenance and routine task administration. Opus remains responsible for material decisions and final acceptance; routine engineering reasoning is delegated to Sonnet and discovery, documentation and task administration to Haiku. The project-local installer never changes Beads, unit-of-work configuration, global settings or permissions. The optional host CBM control plane is separately authorised and native-gated.
 
@@ -158,14 +158,15 @@ Ask your main agent to delegate substantive work using the loaded rules or expli
 - `Use Engineer to implement the approved validation fix; supply write scope, requirements, baseline and test commands.`
 - `Use Diagnostics to independently test tenant isolation, replay protection and state invariants against the approved specification.`
 - `Use Documentarian to update docs/usage.md from the approved implementation and verified test output; preserve security requirements and return evidence and outstanding checks.`
-- `Use Task-Clerk to retrieve DEX-123 and add the supplied progress comment; do not change status.`
+- `Use Task-Clerk to retrieve the full authorised task and comments without mutation; preserve original data.`
+- Task retrieval/extraction defaults to Task Clerk. Compact Markdown handbacks preserve native task fields; see [contract](docs/task-clerk.md).
 - `Use Reviewer to independently assess the actual diff, original requirements and verified test results; return blocking findings and scope gaps.`
 
 Handoffs must be self-contained: objective, acceptance criteria, authorised roots and baseline, scopes, applicable security decisions, source and LSP evidence, commands, deliverables and unknowns. Parent owns escalation, exclusive write coordination and independent acceptance; advanced-tier scope and expenditure must be explicitly authorised upstream. Fresh named agents do not inherit the conversation automatically. Material runtime and orchestration failures must be recorded and raised with reproducible redacted evidence; see [agent diagnostics](docs/agent-diagnostics.md).
 
 ## Skills and MCP extensions
 
-Fresh installs inherit the host's available tool pool, excluding direct native tools incompatible with each role. Skills load on demand, not as a preloaded catalogue. MCP access is not restricted by TokenMiser to CBM or a fixed set of servers; Task Clerk can use Linear or any applicable task MCP. Actual availability, permissions and trust remain with Claude Code and the connected services. No automatic approval. Direct native exclusions are not an indirect-execution sandbox: skills and MCP may perform writes, shell commands or delegation. Role scope and acceptance authority remain instructions. See [extension policy](docs/extensions.md).
+Fresh installs inherit the host's available tool pool, excluding direct native tools incompatible with each role. Skills load on demand, not as a preloaded catalogue. MCP access is not restricted by TokenMiser to CBM or a fixed set of servers; Task Clerk uses any existing authorised task tool or supplied source. Actual availability, permissions and trust remain with Claude Code and the connected services. No automatic approval. Direct native exclusions are not an indirect-execution sandbox: skills and MCP may perform writes, shell commands or delegation. Role scope and acceptance authority remain instructions. See [extension policy](docs/extensions.md).
 
 ```bash
 # Fresh default, or restore inheritance in the same release:

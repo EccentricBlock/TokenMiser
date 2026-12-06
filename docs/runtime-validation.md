@@ -234,3 +234,5 @@ Use disposable skills and synthetic MCP backends. Verify each agent invokes an a
 
 ## v1.4.0 knowledge candidate
 The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+
+For v1.4.1, add the complete lossless retrieval/extraction scenarios and economic comparison in [Task Clerk validation](task-clerk-validation.md). Use disposable synthetic sources only; actual traces/state and independently labelled expected data are mandatory.

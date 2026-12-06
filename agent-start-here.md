@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.4.0 is a final-labelled release with experimental knowledge features of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.4.1 is a Task Clerk release retaining experimental knowledge features of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -54,6 +54,10 @@ Read [source specification](docs/specifications/cbm-persistent-daemon-v1.1.md), 
 ## Managed delegation anchor (v1.1.1)
 
 The generated delegation section contains the searchable comment `<!-- TOKENMISER — AGENT DELEGATION -->`. The shared `AGENTS.md` block also has the existing `tokenmiser:begin` and `tokenmiser:end` delimiters. Both destinations use the same anchor. Do not add these comments manually; the installer writes them. An orphaned marker/anchor or verbatim current-release rule is refused; ordinary custom delegation and review policies are preserved. Ownership still requires the exact release manifest and rendered bytes. Review semantic policy overlaps separately.
+
+## Task Clerk v1.4.1
+
+Read [approved contract](docs/specifications/tokenmiser-v1.4.1-task-clerk-spec.md), [operator guide](docs/task-clerk.md) and [validation](docs/task-clerk-validation.md). Inspect the Task Clerk and delegation templates, installer rendering and existing tests. The current specification changes task reads, not the historical Investigator/OKF specification with the same revision number. Markdown default; native JSON payload for typed records, no new production parser or backend integration. Maintain leaf restrictions, permissions and administrative readback. Read [final review](docs/task-clerk-final-review.md). Installer identity `1.4.1`; use the original installer for prior owned installations. Keep independent CBM/recorder version identities and historical OKF gates intact.
 
 ## Management and Task Clerk (v1.1.2)
 

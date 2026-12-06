@@ -36,3 +36,5 @@ The [offline recorded review bridge](../evals/README.md) inventories recorder JS
 
 ## v1.4.0 knowledge candidate
 The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+
+For lossless extraction acceptance and cost metrics, see [Task Clerk RC validation](task-clerk-validation.md). Do not treat a passing offline oracle as model fidelity.

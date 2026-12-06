@@ -1,0 +1,906 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Task Clerk optional schema 1 result",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mode": {
+      "enum": [
+        "retrieve",
+        "extract"
+      ]
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial",
+        "blocked",
+        "conflict",
+        "not-found"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "backend": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "instance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workspace": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "team": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "backend",
+        "instance",
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "selection": {
+      "enum": [
+        "full",
+        "projection"
+      ]
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Task"
+      }
+    },
+    "coverage": {
+      "$ref": "#/$defs/Coverage"
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Fragment"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "task_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pointer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "task_ref",
+          "pointer"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "continuations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Continuation"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "request_id",
+    "mode",
+    "status",
+    "scope",
+    "selection",
+    "tasks",
+    "coverage"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "backend",
+            "supplied",
+            "file"
+          ]
+        },
+        "locator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "representation": {
+          "enum": [
+            "structured",
+            "text",
+            "rendered",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "locator",
+        "representation"
+      ],
+      "additionalProperties": false
+    },
+    "Continuation": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "task_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "collection": {
+          "enum": [
+            "tasks",
+            "detail",
+            "comments",
+            "attachment_bodies",
+            "linked_tasks",
+            "activity",
+            "field"
+          ]
+        },
+        "pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cursor": {},
+        "range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "next_operation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "task_ref",
+        "source",
+        "collection",
+        "pointer",
+        "cursor",
+        "range",
+        "reason",
+        "next_operation"
+      ],
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown",
+            "blocked",
+            "not-requested"
+          ]
+        },
+        "snapshot": {
+          "enum": [
+            "stable-observed",
+            "unknown",
+            "drifted"
+          ]
+        },
+        "pages_observed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal_observed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "snapshot",
+        "terminal_observed"
+      ],
+      "additionalProperties": false
+    },
+    "Fragment": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "exact",
+            "redacted",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "pointer",
+        "text",
+        "state",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unavailable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "FieldState": {
+      "type": "object",
+      "properties": {
+        "pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "absent",
+            "null",
+            "empty",
+            "unavailable",
+            "redacted",
+            "truncated",
+            "unknown",
+            "not-requested"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pointer",
+        "state",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Collection": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "comments",
+            "attachments",
+            "attachment_bodies",
+            "relationships",
+            "linked_tasks",
+            "activity",
+            "other"
+          ]
+        },
+        "native_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "placement": {
+          "enum": [
+            "embedded",
+            "separate"
+          ]
+        },
+        "pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "$ref": "#/$defs/Source"
+              },
+              "payload": {}
+            },
+            "required": [
+              "source",
+              "payload"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "coverage": {
+          "$ref": "#/$defs/Coverage"
+        }
+      },
+      "required": [
+        "kind",
+        "native_name",
+        "placement",
+        "pointer",
+        "pages",
+        "coverage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "placement": {
+                "const": "embedded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "pages": {
+                "maxItems": 0
+              },
+              "pointer": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Alternative": {
+      "type": "object",
+      "properties": {
+        "record": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "associated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Collection"
+          }
+        },
+        "field_states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldState"
+          }
+        },
+        "fragments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Fragment"
+          }
+        }
+      },
+      "required": [
+        "record",
+        "source",
+        "associated",
+        "field_states",
+        "fragments"
+      ],
+      "additionalProperties": false
+    },
+    "Task": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "object",
+          "properties": {
+            "backend": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "instance": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "project": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "workspace": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "team": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "native_id": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "backend",
+            "instance",
+            "project",
+            "native_id"
+          ],
+          "additionalProperties": false
+        },
+        "record": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "coverage": {
+          "$ref": "#/$defs/Coverage"
+        },
+        "associated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Collection"
+          }
+        },
+        "field_states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FieldState"
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          }
+        },
+        "fragments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Fragment"
+          }
+        },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          }
+        }
+      },
+      "required": [
+        "identity",
+        "record",
+        "source",
+        "coverage"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "complete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "properties": {
+              "state": {
+                "const": "complete"
+              },
+              "terminal_observed": {
+                "const": true
+              },
+              "snapshot": {
+                "enum": [
+                  "unknown",
+                  "stable-observed"
+                ]
+              }
+            }
+          },
+          "tasks": {
+            "items": {
+              "properties": {
+                "record": {
+                  "type": "object"
+                },
+                "coverage": {
+                  "properties": {
+                    "state": {
+                      "const": "complete"
+                    },
+                    "terminal_observed": {
+                      "const": true
+                    },
+                    "snapshot": {
+                      "enum": [
+                        "unknown",
+                        "stable-observed"
+                      ]
+                    }
+                  }
+                },
+                "alternatives": {
+                  "maxItems": 0
+                },
+                "fragments": {
+                  "maxItems": 0
+                },
+                "associated": {
+                  "items": {
+                    "properties": {
+                      "coverage": {
+                        "anyOf": [
+                          {
+                            "properties": {
+                              "state": {
+                                "const": "complete"
+                              },
+                              "terminal_observed": {
+                                "const": true
+                              },
+                              "snapshot": {
+                                "enum": [
+                                  "unknown",
+                                  "stable-observed"
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "state": {
+                                "const": "not-requested"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "unresolved": {
+            "maxItems": 0
+          },
+          "continuations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "not-found"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "tasks": {
+            "maxItems": 0
+          },
+          "coverage": {
+            "properties": {
+              "state": {
+                "const": "complete"
+              },
+              "terminal_observed": {
+                "const": true
+              },
+              "snapshot": {
+                "enum": [
+                  "unknown",
+                  "stable-observed"
+                ]
+              }
+            }
+          },
+          "unresolved": {
+            "maxItems": 0
+          },
+          "continuations": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}
