@@ -4,7 +4,7 @@ For v1.3.1 root/custom agents, general tools, session graphs, capture policy and
 
 ## Purpose and scope
 
-Collect real-world delegation prompts, observed outputs and optional transcripts for future evaluations. The recorder is independent of `install.py`, CBM and Inspect AI; fresh agent installation does not create recorder state, install hooks or capture anything. It uses Python 3.9+ standard library on Linux, under the same trusted UID as Claude Code. No additional inference or model changes. The v1 compatibility view captures the eight specialist names case-insensitively; the v2 journal also captures all observed agents and root interactions. Optional OTLP and SQLite storage are documented separately. Configure per harness, not per individual repository nested inside it.
+Collect real-world delegation prompts, observed outputs and optional transcripts for future evaluations. The recorder is independent of `install.py`, CBM and Inspect AI; fresh agent installation does not create recorder state, install hooks or capture anything. It uses Python 3.9+ standard library on Linux, under the same trusted UID as Claude Code. No additional inference or model changes. The v1 compatibility view captures the nine specialist names case-insensitively; the v2 journal also captures all observed agents and root interactions. Optional OTLP and SQLite storage are documented separately. Configure per harness, not per individual repository nested inside it.
 
 ## Enable and configure
 
@@ -89,4 +89,7 @@ Optional `--redact-file /absolute/private/literals.json` accepts a JSON array of
 Use [recorded evaluation](../evals/README.md) to inventory an exported corpus and bind separately established criteria and review judgements to exact observation and case hashes. It does not execute a model, verify reviewer independence or create gold answers. Inspect AI/native execution remain future integration work.
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+
+## v1.5.0 canonical role
+Recorder component 1.5.0 retains schema 1 and adds `engineer-advanced`. Existing capture-all includes it; explicit lists do not expand automatically. Existing overrides and caller/target minimum remain. No automatic config, hook, corpus or schema migration. Disable old hooks with the owning recorder before changing release; reconfigure explicitly under the existing privacy policy, preserving logs, quotas and overrides.

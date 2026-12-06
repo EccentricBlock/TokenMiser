@@ -9,8 +9,8 @@ TokenMiser assumes a trusted release, trusted operator, authorised idle workspac
 ```mermaid
 flowchart TD
     U[User authority and existing runtime policy] --> P[Requester]
-    P -->|Read assignment| L[Read-only leaves]
-    P -->|Scoped work| W[Engineer / Diagnostics / Documentarian]
+    P -->|Read assignment| L[Read-only Investigator and Reviewer tiers]
+    P -->|Scoped work| W[Engineer and Diagnostics tiers / Documentarian]
     L --> S[Local source and query tools]
     W --> S
     W --> A[Allowed writes and commands]
@@ -25,13 +25,13 @@ flowchart TD
 
 | Boundary | Configured control | Residual risk / operator control |
 | --- | --- | --- |
-| Investigator | Inherited tools; direct Agent/Bash/Edit/Write/NotebookEdit excluded | Native reads and graph queries can disclose outside scope unless externally restricted |
-| Reviewer tiers | Inherited tools; direct Agent/Bash/Edit/Write/NotebookEdit excluded | LSP server/plugin trust and server-side access still required |
-| Engineer | Inherited tools, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
+| Investigator | Inherited tools; direct Bash/Edit/Write/Agent/NotebookEdit excluded; leaf by instruction | Native reads and graph queries can disclose outside scope unless externally restricted |
+| Reviewer tiers | Inherited tools; direct Bash/Edit/Write/NotebookEdit excluded; Agent limited by instruction to Investigator | LSP server/plugin trust and server-side access still required |
+| Engineer tiers | Inherited tools, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
 | Diagnostics tiers | Same engineering tools, instruction-based test-only writes | Path restrictions must be enforced externally; test hooks/dependencies may execute production effects |
 | Documentarian | Edit/Write, no Bash/Agent, docs-only by instruction | Markdown can contain executable/normative instructions; enforce actual paths and protected sections |
 | Task Clerk | Inherited skills and MCP; no direct shell, file writes or Agent | Task mutations can alter durable work state; actual tool effects, scope, permissions and verification must be tested. Host-available task MCP inherited by default. |
-| Child delegation | Investigator/Diagnostics destinations by instruction for capable workers | Nested Agent type filtering may not enforce destinations; parent must verify actual calls; leaf agents exclude Agent |
+| Child delegation | Engineer tiers: Investigator or Diagnostics (advanced only with explicit approval); Reviewer and Diagnostics tiers: Investigator only | Nested Agent type filtering may not enforce destinations; parent must verify actual calls; leaf agents exclude Agent |
 | Graph | Host-inherited MCP; administrative effects outside routine assignment authority | Server permissions/project isolation, tool schema, index freshness and server side effects must be independently verified |
 | Model | Fixed model/effort in frontmatter | Parent/runtime environment/provider overrides; inspect effective invocation, never assume requested = effective |
 | Installer | Current-release manifest, file checks, supported aliases, advisory lock and per-file atomic replace | Trust local administrator; malicious concurrent writer, mount manipulation, ACL/xattr changes, process crash and filesystem failures not fully isolated |
@@ -60,4 +60,4 @@ The operator explicitly chose unrestricted skill identities and MCP server inher
 The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.

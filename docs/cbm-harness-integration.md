@@ -2,7 +2,7 @@
 
 [Installation](cbm-installation.md) · [Project routing](cbm-project-management.md) · [Compatibility](cbm-compatibility.md)
 
-Default recommendation: configure Claude Code user scope on the Linux host first (including its remote extension only after verifying the extension uses that configuration); then Codex, native VS Code and custom harnesses only when actually used. Keep existing orchestrator/unit-of-work definitions unchanged until separately authorised. Inspect actual loaded roster and propose exact permission changes, never silently edit unrelated agents. All eight managed definitions already support exact query names; use only the reviewed supported subset and actual registration name, not broad approvals. No automatic global permission or trust changes.
+Default recommendation: configure Claude Code user scope on the Linux host first (including its remote extension only after verifying the extension uses that configuration); then Codex, native VS Code and custom harnesses only when actually used. Keep existing orchestrator/unit-of-work definitions unchanged until separately authorised. Inspect actual loaded roster and propose exact permission changes, never silently edit unrelated agents. All nine managed definitions already support exact query names; use only the reviewed supported subset and actual registration name, not broad approvals. No automatic global permission or trust changes.
 
 ```bash
 python3 -B "$CBM" client-config

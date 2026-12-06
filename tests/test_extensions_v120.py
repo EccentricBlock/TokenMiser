@@ -16,7 +16,7 @@ class ExtensionsTests(unittest.TestCase):
         manifest = json.loads((self.root / I.STATE).read_text())
         self.assertTrue(manifest['config']['inherit_mcp'])
         paths = [p for p in manifest['files'] if p.startswith('.claude/agents/')]
-        self.assertEqual(8, len(paths))
+        self.assertEqual(9, len(paths))
         for path in paths:
             front = (self.root / path).read_text().split('---')[1]
             self.assertNotRegex(front, r'(?m)^tools:')
@@ -25,7 +25,9 @@ class ExtensionsTests(unittest.TestCase):
             denied = set(re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', '))
             expected = {'NotebookEdit'}
             if path in (I.DOCUMENTARIAN, I.TASK_CLERK, I.REVIEWER, I.REVIEWER_ADVANCED, '.claude/agents/investigator.md'):
-                expected |= {'Bash', 'Agent'}
+                expected |= {'Bash'}
+            if path in (I.DOCUMENTARIAN, I.TASK_CLERK, '.claude/agents/investigator.md'):
+                expected |= {'Agent'}
             if path in (I.TASK_CLERK, I.REVIEWER, I.REVIEWER_ADVANCED, '.claude/agents/investigator.md'):
                 expected |= {'Edit', 'Write'}
             self.assertEqual(expected, denied)

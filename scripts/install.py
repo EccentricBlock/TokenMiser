@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.4.1'
+VERSION = '1.5.0'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -27,7 +27,8 @@ FILES = {'.claude/agents/investigator.md': 'investigator.md',
          '.claude/tokenmiser/verify_evidence.py': 'verify_evidence.py'}
 INVESTIGATION_FILES = frozenset(FILES)
 ENGINEER = '.claude/agents/engineer.md'
-FILES[ENGINEER] = 'engineer.md'
+ENGINEER_ADVANCED = '.claude/agents/engineer-advanced.md'
+FILES[ENGINEER] = FILES[ENGINEER_ADVANCED] = 'engineer.md'
 DIAGNOSTICS = '.claude/agents/diagnostics.md'
 DIAGNOSTICS_ADVANCED = '.claude/agents/diagnostics-advanced.md'
 FILES[DIAGNOSTICS] = FILES[DIAGNOSTICS_ADVANCED] = 'diagnostics.md'
@@ -47,7 +48,7 @@ ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian',
 DEPENDENCIES = {'investigator': (), 'diagnostics': ('investigator',),
                 'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}
 ROLE_FILES = {'investigator': INVESTIGATION_FILES - {'.claude/rules/tokenmiser-delegation.md'},
-              'engineer': {ENGINEER}, 'diagnostics': {DIAGNOSTICS, DIAGNOSTICS_ADVANCED},
+              'engineer': {ENGINEER, ENGINEER_ADVANCED}, 'diagnostics': {DIAGNOSTICS, DIAGNOSTICS_ADVANCED},
               'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}, 'task-clerk': {TASK_CLERK}}
 RULE = '.claude/rules/tokenmiser-delegation.md'
 AGENTS_MD = 'AGENTS.md'
@@ -256,6 +257,12 @@ def render(config, agents_md=False, roles=None):
         if template == 'investigator.md':
             content = (content.replace('@MODEL@', MODEL).replace('maxTurns: @TURNS@\n', '' if config['turns'] is None else f"maxTurns: {config['turns']}\n")
                        .replace('@TOOLS@', ', '.join(['Read', 'Grep', 'Glob'] + names(config))))
+        if template == 'engineer.md':
+            advanced = rel == ENGINEER_ADVANCED
+            content = (content.replace('@ENGINEER_NAME@', 'Engineer-Advanced' if advanced else 'Engineer')
+                       .replace('@ENGINEER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
+                       .replace('@ENGINEER_DESCRIPTION@', 'Parent-authorised high-risk or model-limited implementation only; never auto-select for routine work.' if advanced else 'Proactively use for bounded, authorised, implementation-ready secure engineering, defect remediation, tests and local validation. Escalate material design, security and acceptance decisions to the requester.')
+                       .replace('@ENGINEER_TIER@', 'Opus tier: require explicit parent scope and expenditure approval; no further model escalation.' if advanced else 'Sonnet default: request parent-managed Engineer-Advanced only for model-limited or high-risk work.'))
         if template == 'diagnostics.md':
             advanced = rel == DIAGNOSTICS_ADVANCED
             content = (content.replace('@DIAGNOSTICS_NAME@', 'Diagnostics-Advanced' if advanced else 'Diagnostics')
@@ -268,7 +275,7 @@ def render(config, agents_md=False, roles=None):
                        .replace('@REVIEWER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
                        .replace('@REVIEWER_DESCRIPTION@', 'Parent-authorised advanced review of complex or high-risk changes; never auto-select for routine work.' if advanced else 'Independent read-only code, security, architecture, specification and test review; use after substantive changes or for scoped audits.')
                        .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: request parent-managed Reviewer-Advanced for model-limited or high-risk review.')
-                       .replace('@REVIEWER_TOOLS@', ', '.join(['Read', 'Grep', 'Glob', 'LSP'] + names(config))))
+                       .replace('@REVIEWER_TOOLS@', ', '.join(['Read', 'Grep', 'Glob', 'LSP', 'Agent'] + names(config))))
         if template in ('engineer.md', 'diagnostics.md', 'documentarian.md'):
             native = ['Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write']
             if template != 'documentarian.md':
@@ -280,7 +287,8 @@ def render(config, agents_md=False, roles=None):
             content = content.replace('@SKILL_NAME@', Path(rel).parent.name)
         if rel.startswith('.claude/agents/'):
             if config.get('inherit_mcp', False):
-                denied = (['Edit', 'Write', 'Bash', 'Agent', 'NotebookEdit'] if rel in ('.claude/agents/investigator.md', REVIEWER, REVIEWER_ADVANCED, TASK_CLERK)
+                denied = (['Edit', 'Write', 'Bash', 'Agent', 'NotebookEdit'] if rel in ('.claude/agents/investigator.md', TASK_CLERK)
+                          else ['Edit', 'Write', 'Bash', 'NotebookEdit'] if rel in (REVIEWER, REVIEWER_ADVANCED)
                           else ['Bash', 'Agent', 'NotebookEdit'] if rel == DOCUMENTARIAN else ['NotebookEdit'])
                 content = re.sub(r'^tools: .*$', 'disallowedTools: ' + ', '.join(denied), content, count=1, flags=re.M)
                 content = content.replace('permissionMode: dontAsk', 'permissionMode: default')

@@ -24,13 +24,13 @@ python3 -B "$INSTALLER" check
 | Group | Definition(s) | Automatically added groups |
 | --- | --- | --- |
 | investigator | Investigator | None |
-| engineer | Engineer | Investigator, Diagnostics |
+| engineer | Engineer, Engineer-Advanced | Investigator, Diagnostics |
 | diagnostics | Diagnostics, Diagnostics-Advanced | Investigator |
 | reviewer | Reviewer, Reviewer-Advanced | Investigator |
 | documentarian | Documentarian | Investigator |
 | task-clerk | Task Clerk | None |
 
-`--agents all` or no selection on a fresh harness installs eight definitions. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer, Diagnostics tiers, Documentarian and Task Clerk. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime.
+`--agents all` or no selection on a fresh harness installs nine definitions. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer tiers, Diagnostics tiers, Documentarian and Task Clerk. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime.
 
 ## Natural-language management
 
@@ -71,7 +71,7 @@ harness/
 ├── .agents/agents/                   # if using the exact supported alias
 ├── .agents/skills/tokenmiser/         # installer source, placed by operator
 └── .claude/
-    ├── agents/                       # physical or supported alias; eight names on full install
+    ├── agents/                       # physical or supported alias; nine names on full install
     ├── skills/                       # physical or supported alias
     │   ├── investigate/SKILL.md
     │   └── investigate-codebase/SKILL.md
@@ -95,7 +95,7 @@ Use the existing main agent with an explicit named delegation and objective. The
 - Investigator: `/investigate Trace all authorisation call paths in repos/demo, targeted coverage, include exact code ranges, counterevidence and trust boundaries.` For exhaustive KB reviews supply exact authorised roots, suffixes, exclusions and stable inventory; see [large-file investigation](investigator.md) and [corpus planner](corpus-planner.md).
 - Engineer: `Use Engineer to implement the approved validation change in the specified checkout. Write only the assigned paths. Preserve the security invariant and run the approved tests.` Provide original requirements, exclusive ownership and baseline; Engineer delegates independent testing for substantive changes.
 - Diagnostics: `Use Diagnostics to independently test the approved tenant isolation and conservation requirements. Only modify tests/..., run the listed local test commands; report product defects separately.` If unresolved, requester decides whether Diagnostics-Advanced is warranted.
-- Reviewer: `Use Reviewer against the original requirement IDs, verified complete diff including untracked files, current source and actual test results; report blocking findings and limitations.` No shell or direct child delegation. Parent supplies further evidence. Use Reviewer-Advanced only for authorised high-risk/model-limited work.
+- Reviewer: `Use Reviewer against the original requirement IDs, verified complete diff including untracked files, current source and actual test results; report blocking findings and limitations.` No shell or writes; only direct bounded Investigator discovery, with parent fallback. Parent supplies further evidence. Use Reviewer-Advanced only for authorised high-risk/model-limited work.
 - Documentarian: `Use Documentarian to update docs/usage.md from approved changes; keep normative requirements and executable sections unchanged, provide source references and unrun checks.` No shell or direct delegation. Parent validates links, executable examples and rendering.
 
 ## Handoff, review and incident handling
@@ -126,4 +126,4 @@ The generated delegation section contains the searchable comment `<!-- TOKENMISE
 The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.

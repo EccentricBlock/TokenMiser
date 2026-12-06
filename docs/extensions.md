@@ -6,9 +6,10 @@ The default suite is a trusted extensible foundation, not a sandbox. No TokenMis
 
 | Roles | Requested default direct native exclusions |
 |---|---|
-| Investigator, Reviewer tiers, Task Clerk | Edit, Write, Bash, Agent, NotebookEdit |
+| Investigator, Task Clerk | Edit, Write, Bash, Agent, NotebookEdit |
+| Reviewer tiers | Edit, Write, Bash, NotebookEdit |
 | Documentarian | Bash, Agent, NotebookEdit |
-| Engineer, Diagnostics tiers | NotebookEdit |
+| Engineer and Diagnostics tiers | NotebookEdit |
 
 All use inherited tool availability (`tools` omitted, `disallowedTools` names only above), permission mode `default`, no skill preloads. Other host tools may be inherited as well. Exact availability varies by client/runtime. No direct leaf Agent tool is intended, but skills may fork and MCP may delegate indirectly. Parent scope and independent acceptance remain unchanged.
 
@@ -38,4 +39,6 @@ Fresh install inherits by default. Same-release reruns preserve recorded mode; `
 For lossless task retrieval/extraction and routine task administration, use `/tokenmiser install Task Clerk`, then request an exact ticket operation through the applicable project-management skill and actual MCP backend. No task API adapter or server-name catalogue is needed. Test with synthetic tickets. Use direct graph retrieval and source verification as before. The optional managed CBM host controller retains explicit native compatibility and project routing gates; it does not limit the agents' use of other host services. See [runtime validation](runtime-validation.md).
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations; current experimental native-backed operation requires explicit registration, policy and per-snapshot validation. Existing historical gaps and live/empirical gates remain open; do not interpret offline fixture success as general publication authority or live acceptance.
+
+Reviewer explicit mode retains `dontAsk`: Read, Grep, Glob, LSP, Agent, exact configured MCP queries, Skill, ToolSearch. Inherited mode remains `default`. The Agent grant is intentional, not target enforcement. Only Investigator is authorised; no other direct or indirect child. Denied/unavailable/unknown routing falls back to permitted reads or parent-managed discovery. Use independently verified host least privilege, read-only backends, filesystem and egress restrictions for hard confinement. No invented selectors or settings changes.

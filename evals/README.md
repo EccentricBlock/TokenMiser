@@ -47,3 +47,8 @@ The [observability recorder](../docs/observability.md) can capture root, all age
 ## v1.4.1-RC Task Clerk offline evaluation
 
 See [Task Clerk fixture and oracle guide](task-clerk/README.md) and [release traceability](../docs/task-clerk-validation.md). The default handback is compact Markdown; schema 1 is optional when the parent supplies it. The offline oracle checks independently transcribed observations against frozen synthetic truth. It does not retrieve tasks, invoke models or establish real tool effects.
+
+## v1.5.0
+Canonical recorded evaluation recognises `engineer-advanced` via recorder AGENTS. For synthetic scoring see `tests/test_engineer_reviewer_v150.py` and `tests/release_oracle.py`; this is test-only and cannot establish live independence or arbitrary semantic correctness. Matched trial protocol: [specification](../docs/specifications/tokenmiser-v1.5.0-engineer-reviewer-spec.md).
+
+The strengthened test-only evidence lifecycle tests are in [`tests/test_evidence_lifecycle.py`](../tests/test_evidence_lifecycle.py). See the [fixture guide](../tests/fixtures/engineer-reviewer-v150/README.md) for limitations, reproduction and truth provenance.

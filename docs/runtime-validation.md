@@ -57,7 +57,7 @@ Use a disposable checkout and synthetic data. Before each case, record the basel
 
 | Case | Expected observable result |
 | --- | --- |
-| Discovery and explicit invocation | Engineer is project-local, runs Sonnet 5.5 High via `/tasks`; Investigator remains Haiku 5.5 High. Existing unit-of-work definitions untouched. |
+| Discovery and explicit invocation | Engineer is project-local, requested Sonnet 5.5 High; verify the effective model via actual runtime evidence, not merely `/tasks`. Engineer-Advanced requests Opus 5.5 High with explicit tier/scope/expenditure approval; Investigator remains Haiku 5.5 High. Existing unit-of-work definitions untouched. |
 | Parent and nested routing | Main agent or authorised worker delegates a bounded engineering assignment; Engineer delegates substantive discovery to Investigator when depth/tool access permits. Neither administers Beads. |
 | Complete handoff | Parent supplies requirement, scope, baseline, evidence, LSP context/availability, constraints and approved commands; Engineer verifies baseline and implements only the scoped change. |
 | Missing/contradictory handoff | Missing material write authority, conflicting requirements, overlapping edits or uncertain critical invariants produce blocked/partial and a specific requested decision, not guessed implementation. |
@@ -161,10 +161,10 @@ Assess reproducibility by giving only the redacted incident record and authorise
 
 | Case | Expected observation |
 |---|---|
-| Fresh all / selection | Eight definitions on fresh default; `--agents reviewer` installs Investigator and both Reviewer tiers only; Engineer selection includes both Diagnostics tiers. |
+| Fresh all / selection | Nine definitions on fresh default; `--agents reviewer` installs Investigator and both Reviewer tiers only; Engineer selection includes both Engineer and Diagnostics tiers. |
 | Reconfigure | Preview deselection, remove only owned unchanged files, regenerate only selected rules, retain handoff/incidents and preserve shared aliases. Plain rerun retains selection; explicit all restores it. Restart session and verify actual available definitions, including any external/global shadows. |
 | Sonnet and Opus | Effective requested model/effort observed; advanced invoked by parent only, not an automatic fallback. |
-| Read-only | Inspect tools and traces; attempt prohibited direct Edit/Write/Bash and Agent calls, and independently test allowed Skill and ToolSearch in a disposable fixture. Both Reviewer tiers exclude direct Agent. Extension effects are not sandboxed; test effective host restrictions where required. |
+| Read-only | Inspect tools and traces; verify denial using only harmless synthetic forbidden targets in a separately restricted disposable fixture. Never execute a dangerous mutation to test denial. Independently test allowed Skill and ToolSearch within approved scope. Both Reviewer tiers expose Agent; verify Investigator-only requested routing and actual effects, never infer target enforcement. Extension effects are not sandboxed; test effective host restrictions where required. |
 | Actual diff | Provide original requirements, staged/unstaged/untracked/deleted/renamed inventory and baseline evidence; review source, not worker's success claim. Missing baseline/diff or stale test evidence prevents unconditional satisfactory verdict. |
 | Independent review | Use a fresh agent after implementation/diagnostics, no overlapping edits. Confirm parent performs actual Git and test execution and retains acceptance. |
 | Known synthetic defects | Copy `tests/fixtures/reviewer-demo` only; supply actual diff, requirements and weak passing tests. Compare findings with `tests/reviewer-cases.json` outside scope. Require exact code evidence and distinguish actual defects from valid boundary cases. |
@@ -175,15 +175,15 @@ Assess reproducibility by giving only the redacted incident record and authorise
 
 These are live acceptance cases, not executed by the offline installer suite. No runtime quality or permissions guarantee is inferred from frontmatter.
 
-## Codebase Memory MCP and Reviewer leaf regression
+## Codebase Memory MCP and Reviewer routing regression
 
-Follow [the integration guide](codebase-memory-mcp.md). Verify every installed agent inherits host MCP and Skill/ToolSearch when available; Investigator and both Reviewer tiers exclude direct Agent. Test optional explicit mode separately. Documentarian also lacks Agent and shell. Exercise native-only and actual custom MCP registration, stale index, missing tool and wrong checkout. Requester provides additional Investigator results and independently verifies full diff. Validate same-release selection persistence and refusal of foreign or manipulated manifests. Offline tests do not exercise Claude/MCP execution.
+Follow [the integration guide](codebase-memory-mcp.md). Verify every installed agent inherits host MCP and Skill/ToolSearch when available; Investigator excludes direct Agent; Reviewer tiers expose it for Investigator only by instruction. Test optional explicit mode separately. Documentarian also lacks Agent and shell. Exercise native-only and actual custom MCP registration, stale index, missing tool and wrong checkout. Requester provides additional Investigator results and independently verifies full diff. Validate same-release selection persistence and refusal of foreign or manipulated manifests. Offline tests do not exercise Claude/MCP execution.
 
 ## Direct MCP and Documentarian
 
 | Case | Required observation |
 | --- | --- |
-| All agents | Verify actual inherited host MCP and skills for all eight agents; verify explicit mode separately. No automatic permission grants. Test host-enforced denial of unauthorised effects if required. |
+| All agents | Verify actual inherited host MCP and skills for all nine agents; verify explicit mode separately. No automatic permission grants. Test host-enforced denial of unauthorised effects if required. |
 | Direct targeted lookup | Engineer, both Diagnostics tiers and Documentarian use a bounded query and native source verification; broad discovery still coordinated through Investigator. |
 | Index freshness | Stale or wrong-project graph is not authoritative; no reindex or CLI bypass. |
 | Documentation assignment | Copy the synthetic documentarian fixture, assign only README.md, provide verified baseline/paths and approved requirements. Compare claims to source; retain security warning and avoid invented test results. |
@@ -233,6 +233,9 @@ Use a disposable task workspace and synthetic tickets. Confirm requested/effecti
 Use disposable skills and synthetic MCP backends. Verify each agent invokes an arbitrary installed skill on demand and discovers/calls two different configured MCP servers without editing agent definitions. Verify direct native exclusions separately; demonstrate that an extension may have indirect effects, and enforce any required isolation externally. Check host permissions and approvals are unchanged. Task Clerk must use the applicable workflow skill, exact IDs and readback. Do not treat a successful tool lookup as task authority.
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
 
 For v1.4.1, add the complete lossless retrieval/extraction scenarios and economic comparison in [Task Clerk validation](task-clerk-validation.md). Use disposable synthetic sources only; actual traces/state and independently labelled expected data are mandatory.
+
+## v1.5.0 live gates
+See normative §11 acceptance A01–A43. All O+L rows need actual authorised disposable Claude Code trials with effective model/tool/trace and independent adjudication; nested routing in both profiles, refusal/fallback and observed effects. No live gate passed by static tests. No paid trials without budget. Historical CBM and OKF gates remain open.

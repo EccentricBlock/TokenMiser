@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Reviewer methodology](reviewer.md) · [Codebase Memory MCP](codebase-memory-mcp.md)
 
-Opus 5.5 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Same inherited tools and direct native exclusions as Reviewer. Leaf: no Agent, Bash, Edit, Write, tests or recursive escalation. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
+Opus 5.5 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Same inherited tools and direct native exclusions as Reviewer. Agent may request Investigator only; no Bash, Edit, Write, tests or recursive/indirect delegation. Native/parent fallback if denied or unavailable. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
 
 ```mermaid
 flowchart TD
@@ -12,7 +12,8 @@ flowchart TD
     N --> V[Independent high-risk assessment]
     M --> V
     V -->|Findings and additional evidence needs| P
-    P --> I[Investigator if necessary]
+    A --> I[Investigator if authorised]
+    P -->|Fallback| I
     I --> P
     P --> X[Remediation, expert decision or scoped acceptance]
 ```
@@ -30,4 +31,4 @@ Direct inherited MCP and Skill access remains subject to host availability and p
 All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations; current experimental native-backed operation requires explicit registration, policy and per-snapshot validation. Existing historical gaps and live/empirical gates remain open; do not interpret offline fixture success as general publication authority or live acceptance.

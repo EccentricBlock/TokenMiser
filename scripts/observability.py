@@ -21,7 +21,7 @@ HOOK_TYPES = {'SessionStart':'session.started','SessionEnd':'session.ended',
               'PermissionDenied':'tool.denied','PostModelSwitch':'model.changed',
               'PreCompact':'compaction.started','PostCompact':'compaction.completed'}
 LEVELS = ('off','metadata','basic','full')
-SPECIALISTS=('investigator','engineer','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk')
+SPECIALISTS=('investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk')
 SAFE_ID = re.compile(r'^[A-Za-z0-9_.:-]{1,512}$')
 
 

@@ -20,12 +20,13 @@ class IntegrationContractTests(unittest.TestCase):
     def test_exact_query_access_across_roles(self):
         self.shared(); self.run_cli('install','--update-agents-md','--all-mcp-tools')
         config = json.loads((self.root / I.STATE).read_text())['config']
-        for path in (I.REVIEWER,I.REVIEWER_ADVANCED,'.claude/agents/investigator.md',I.ENGINEER,I.DIAGNOSTICS,I.DIAGNOSTICS_ADVANCED):
+        for path in (I.REVIEWER,I.REVIEWER_ADVANCED,'.claude/agents/investigator.md',I.ENGINEER,I.ENGINEER_ADVANCED,I.DIAGNOSTICS,I.DIAGNOSTICS_ADVANCED):
             tools = re.search(r'^tools: (.*)$',(self.root/path).read_text(),re.M)[1].split(', ')
             read_only = path in (I.REVIEWER,I.REVIEWER_ADVANCED,'.claude/agents/investigator.md')
             self.assertEqual(I.names(config),[t for t in tools if t.startswith('mcp__')])
             if read_only:
-                self.assertFalse(set(tools) & {'Agent','Bash','Edit','Write'})
+                self.assertFalse(set(tools) & {'Bash','Edit','Write'})
+            self.assertEqual(path != ".claude/agents/investigator.md", "Agent" in tools)
         self.run_cli('check')
 
     def test_permissions_reject_irrelevant_flags(self):

@@ -7,6 +7,9 @@
 ```mermaid
 flowchart TD
     P[Requester] --> E[Engineer - Sonnet High]
+    P -->|Explicit tier and budget| EA[Engineer-Advanced - Opus High]
+    EA --> I
+    EA -->|Engineer-coordinated| D
     E -->|Scoped discovery| I[Investigator]
     I --> M[Codebase Memory MCP and native reads]
     E -->|Targeted queries| M
@@ -14,16 +17,19 @@ flowchart TD
     I --> E
     E --> A[Authorised baseline and security gate]
     A --> B[Production change and basic tests]
-    B --> D[Diagnostics - independent test scope]
+    B -->|Engineer-coordinated| D[Diagnostics - independent test scope]
+    B -->|Parent-coordinated: pending independent checks| P
+    P -->|Parent-coordinated| D
     D -->|Test evidence and defects| E
+    D -->|Parent-coordinated results| P
     E -->|Actual diff and checks| P
     P --> R[Independent Reviewer if installed]
     R --> P
 ```
 
-Install `--agents engineer` (includes Investigator and both Diagnostics tiers). Ask the parent to invoke Engineer with approved requirements, write ownership and commands; do not invoke a generic fork. Engineer has direct inherited MCP and Skill access; broad or exhaustive discovery routes through Investigator. Parent coordinates any high-risk decision, Reviewer and final acceptance. No Beads administration.
+Install `--agents engineer` (includes Engineer-Advanced, Investigator and both Diagnostics tiers). Ask the parent to invoke Engineer with approved requirements, write ownership and commands; do not invoke a generic fork. Engineer has direct inherited MCP and Skill access; broad or exhaustive discovery routes through Investigator. Parent coordinates any high-risk decision, Reviewer and final acceptance. No Beads administration.
 
-Engineer is an independent Sonnet 5.5 High project sub-agent, not a Beads worker, orchestrator or independent security reviewer. It receives a bounded assignment and returns implementation evidence. The parent may be Opus, a unit-of-work agent or another eligible requester. Do not automatically route small edits if the cost of reconstructing context exceeds the expected benefit. Use Opus for unresolved design decisions and high-risk implementation/review where warranted.
+Engineer is a Sonnet 5.5 High unit-of-work executor (with explicitly authorised [Engineer-Advanced](engineer-advanced.md) for complex work), not a Beads worker, orchestrator or independent security reviewer. It receives a bounded assignment and returns implementation evidence. The parent may be Opus, a unit-of-work agent or another eligible requester. Do not automatically route small edits if the cost of reconstructing context exceeds the expected benefit. Refer unresolved design decisions to the parent; use an explicitly authorised Opus tier for high-risk implementation/review where warranted.
 
 ## Handoff template
 
@@ -31,6 +37,8 @@ Use only relevant fields, explicitly mark material unknowns or unavailable capab
 
 ```text
 Objective:
+Role/tier (advanced scope and expenditure explicitly approved if applicable):
+Assignment identity or parent continuation reference:
 Requirements and acceptance criteria (IDs if available):
 Authorised workspace, checkout, revision/baseline and initial staged/unstaged/untracked state:
 Explicit read/write/command scope, exclusions and non-overlapping ownership:
@@ -42,6 +50,8 @@ Security assets, trust boundaries, threat assumptions, invariants and risk const
 Approved local commands, working directory, offline/fixture environment, prerequisites, side effects and expected outputs:
 Prohibited actions (e.g. external services, package installation, release):
 Expected deliverables, mandatory tests/checks, existing baseline evidence:
+Validation coordinator (engineer-coordinated by default; explicit parent-coordinated alternative):
+Prior attempts, candidate/evidence identities, remaining budget (if applicable):
 Known blockers, unknowns and escalation conditions:
 ```
 
@@ -62,7 +72,7 @@ Identify affected trust boundaries and assets before modification. Consider appl
 
 - `Read`, `Grep`, `Glob`, `LSP` for targeted verification and source navigation. LSP requires installed language support and an active server for the checkout; the installer neither installs nor configures a server. Use native source discovery plus deterministic tests if absent. Existing LSP plugins may run their own code; trust and scope them independently.
 - `Edit`, `Write` and `Bash` allow engineering and validation with existing user/runtime permissions. This is not a restricted shell. Arbitrary paths, commands and network capabilities may be possible without OS/sandbox enforcement; no hard scope enforcement is claimed. Inspect relevant scripts/hooks before execution. Parent permission modes can override Manual mode. No automatic approvals.
-- `Agent` is needed for Investigator discovery and independent Diagnostics testing/escalation, subject to nesting depth. The current Claude Code runtime does not enforce `Agent(Investigator)` type restrictions in nested agent definitions. Engineer is instructed not to spawn implementation workers or recurse; Diagnostics is a separate verification assignment; enforce stronger restrictions separately if needed.
+- `Agent` is needed for Investigator discovery and independent Diagnostics testing/escalation, subject to nesting depth. TokenMiser does not configure or establish host-enforced named target restrictions for nested Agent calls. Engineer is instructed not to spawn implementation workers or recurse; Diagnostics is a separate verification assignment; enforce stronger restrictions separately if needed.
 - Inherited [Codebase Memory MCP](codebase-memory-mcp.md) queries and native Skill invocation are available when supported. Verify current source and graph freshness. Do not administer indexes outside assignment authority. Supply relevant skill/instruction text in the handoff or reference trusted accessible documents. Runtime overrides, managed settings and provider model resolution can affect effective behaviour; verify through traces.
 
 ## Return and acceptance
@@ -86,15 +96,15 @@ Use a fresh named Engineer rather than a generic fork. It may start in the backg
 
 ### Completion status
 
-- `complete`: all mandatory implementation and validation criteria evidenced; independent acceptance remains pending.
+- `complete`: implementation and required basic checks complete; engineer-coordinated assignments additionally require the assigned independent validation. Parent-coordinated independent validation/review can remain pending. Final acceptance remains pending.
 - `partial`: useful work exists but required changes/checks remain failed, unverified or incomplete.
 - `blocked`: material missing authority, decision, prerequisite or conflicting state prevents safe progress; report any changes already made.
 
 Return exact changed paths and `path:line` evidence, criterion status, security effects, commands and working directories, exit status and pass/fail/skip counts when available, reasons for skipped checks and owned artefacts left behind. Preserve unrelated changes; never attempt destructive rollback. The requester should separately run independent tests, inspect the actual diff and compare against the original baseline. The bundled synthetic exercise in [runtime validation](runtime-validation.md#synthetic-engineer-exercise) provides a reproducible starting point.
 
-## independent testing integration
+## Independent testing integration
 
-Engineer retains responsibility for implementation and basic regression tests. For substantive changes, delegate comprehensive independent testing to Diagnostics after confirming the implementation/test baseline and transferring exclusive ownership of named test paths. The requester may coordinate the independent assignment itself; supply its verified result to Engineer rather than invoking a duplicate. Freeze overlapping writes while the diagnostic agent runs; recheck baseline and actual test diff at handback. Pass approved requirements, business rules, controls, threat assumptions and invariants, not merely the patch or intended implementation. Do not instruct Diagnostics to modify production. If tests expose a defect, Engineer may remediate within its original authorised scope and repeat affected verification; material changes require parent approval. Failed or unverified mandatory checks, including missing independent validation, prevent completion. For model-limited blockers the immediate requester can delegate to Diagnostics-Advanced with the same authority and prior evidence, or return upstream if depth/authority is insufficient. No child self-escalation. See [Diagnostics](diagnostics.md).
+Engineer retains responsibility for implementation and basic regression tests. For substantive changes, delegate comprehensive independent testing to Diagnostics after confirming the implementation/test baseline and transferring exclusive ownership of named test paths. The requester may explicitly coordinate the independent assignment itself; Engineer returns implementation/basic evidence with the independent gate pending, rather than invoking a duplicate. Freeze overlapping writes while the diagnostic agent runs; recheck baseline and actual test diff at handback. Pass approved requirements, business rules, controls, threat assumptions and invariants, not merely the patch or intended implementation. Do not instruct Diagnostics to modify production. If tests expose a defect, Engineer may remediate within its original authorised scope and repeat affected verification; material changes require parent approval. Failed or unverified mandatory checks prevent acceptance. Missing independent validation prevents completion of an engineer-coordinated assignment, but a parent-coordinated implementation handback may complete with independent validation pending. For model-limited blockers the immediate requester can delegate to Diagnostics-Advanced with the same authority and prior evidence, or return upstream if depth/authority is insufficient. No child self-escalation. See [Diagnostics](diagnostics.md).
 
 ## Advanced-tier authority
 
@@ -109,4 +119,7 @@ Direct inherited MCP and Skill access remains subject to host availability and p
 All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations; current experimental native-backed operation requires explicit registration, policy and per-snapshot validation. Existing historical gaps and live/empirical gates remain open; do not interpret offline fixture success as general publication authority or live acceptance.
+
+## v1.5.0 candidate identity and coordination
+Parent admits physical roots, exclusive paths and actual initial dirty/untracked/mode inventory; freeze overlapping writes, check cross-root compatibility, never treat a commit SHA as content identity. Record start, candidate (source/test/config/dependency/generated inputs) and evidence (criteria/test IDs, command/cwd/options, runtime/environment/result/trace) separately. Drift stops affected work. Basic tests remain Engineer-owned. Default engineer-coordinated Diagnostics receives original criteria, exclusive test paths and commands; wait for terminal ownership, verify diff/results. Explicit parent-coordinated route returns basic evidence and pending independent validation, no duplicate call. Diagnostics additions change candidate; re-run affected checks, reuse only with independently proven unchanged dependency closure and rationale. Parent verifies and commissions independent Reviewer; no worker accepts or exempts required checks. Report implementation, basic, independent validation, independent review and acceptance separately. See normative §§4–6, 9.

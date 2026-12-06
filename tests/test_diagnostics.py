@@ -41,10 +41,10 @@ class DiagnosticsInstallerTests(unittest.TestCase):
     def test_rule_contract_and_engineer_coordination(self):
         self.run_cli('install', '--update-agents-md')
         rule = (self.root / 'AGENTS.md').read_text()
-        for item in ('MUST delegate independent comprehensive', 'exclusive test-path handoff', 'Only the immediate requester with explicit advanced-tier authority may invoke', 'never widen authority', 'independent-validation gap', 'Diagnostics-Advanced', 'Handoff.'):
+        for item in ('require independent comprehensive', 'exclusive test paths', 'Only the immediate requester with explicit advanced-tier authority for scope/expenditure', 'no duplicate calls', 'report missing gates', 'Diagnostics-Advanced', 'Handoff.'):
             self.assertIn(item, rule)
         body = (self.root / I.ENGINEER).read_text()
-        for item in ('MUST delegate independent comprehensive', 'Freeze overlapping', 'Do not ask Diagnostics to patch production', 'authority, depth or remaining budget is insufficient'):
+        for item in ('require independent comprehensive Diagnostics', 'freeze overlapping', 'Diagnostics never patches production', 'original assignment explicitly authorises advanced-tier expenditure and scope'):
             self.assertIn(item, body)
         self.assertFalse((self.root / RULE).exists())
 

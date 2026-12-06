@@ -28,7 +28,7 @@ class DocumentarianTests(unittest.TestCase):
 
     def test_all_agents_direct_mcp_and_native_only(self):
         self.run_cli('install', '--all-mcp-tools')
-        self.assertEqual(8, len(I.selected_agent_names(self.manifest()['roles'])))
+        self.assertEqual(9, len(I.selected_agent_names(self.manifest()['roles'])))
         self.check_mcp()
         self.run_cli('install', '--mcp-server', 'graph-local', '--mcp-tools', 'trace_path', 'search_graph')
         self.check_mcp()

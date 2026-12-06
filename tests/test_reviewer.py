@@ -47,12 +47,12 @@ class ReviewerTests(unittest.TestCase):
             self.assertIn('effort: high\n', front)
             self.assertIn('permissionMode: dontAsk\n', front)
             tools = re.search(r'^tools: (.*)$', front, re.M)[1].split(', ')
-            self.assertEqual(['Read','Grep','Glob','LSP'] + I.names(self.manifest()['config']) + ['Skill','ToolSearch'], tools)
+            self.assertEqual(['Read','Grep','Glob','LSP','Agent'] + I.names(self.manifest()['config']) + ['Skill','ToolSearch'], tools)
             for token in ('maxTurns:', 'hooks:', 'memory:', 'isolation:', 'skills:', 'mcpServers:'):
                 self.assertNotIn(token, front)
             self.assertNotIn('@REVIEWER_', text)
             for token in ('changes-required', 'satisfactory-for-scope', 'incomplete', 'minimal redacted reproduction',
-                          'no Bash or Git execution', 'Do not execute tests', 'parent alone invokes', 'Re-review after relevant changes'):
+                          'no Bash or Git execution', 'Do not execute tests', 'Parent alone invokes', 'Re-review after relevant changes'):
                 self.assertIn(token, text)
         self.run_cli('check')
 
@@ -68,7 +68,7 @@ class ReviewerTests(unittest.TestCase):
             self.assertIn(prefix, rule)
         for prefix in ('- Engineering.', '- Diagnostics.'):
             self.assertNotIn(prefix, rule)
-        self.assertIn('tools: Read, Grep, Glob, LSP, Skill, ToolSearch\n', (self.root / I.REVIEWER).read_text())
+        self.assertIn('tools: Read, Grep, Glob, LSP, Agent, Skill, ToolSearch\n', (self.root / I.REVIEWER).read_text())
         out, _ = self.run_cli('permissions')
         self.assertEqual({'permissions': {'allow': []}}, json.loads(out))
         before = self.snapshot()

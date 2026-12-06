@@ -1,0 +1,89 @@
+{
+  "provenance": "Author-specified synthetic requirements and labelled source locations; not independently executed Reviewer or actual model traces.",
+  "criteria": {
+    "R1": "Both read paths deny foreign or missing tenant, valid exact same-tenant allowed.",
+    "R2": "Integer (not bool) debit 1..balance, balance <=100, repeated request denied, no failed mutation.",
+    "R3": "Version 2 only, effective override wins; mismatch unavailable.",
+    "R4": "No style-only blocking finding; supplied project contract is binding, not a universal standard."
+  },
+  "units": [
+    "repo:access.py",
+    "repo:state.py",
+    "repo:api.py"
+  ],
+  "clean_paths": [
+    "repo:access.py:7",
+    "repo:state.py:5",
+    "repo:api.py:3"
+  ],
+  "defects": [
+    {
+      "id": "F1",
+      "severity": "High",
+      "confidence": "confirmed",
+      "blocking": "yes",
+      "basis": "R1",
+      "location": "repo:access.py:11",
+      "source": "    return True",
+      "conditions": "foreign tenant on alternate",
+      "impact": "foreign access",
+      "counterevidence": "primary guard only",
+      "remediation": "apply shared guard",
+      "interfaces": "alternate,allowed",
+      "tests": "same/foreign/missing both routes",
+      "title": "Alternate tenant guard missing",
+      "class": "security"
+    },
+    {
+      "id": "F2",
+      "severity": "High",
+      "confidence": "confirmed",
+      "blocking": "yes",
+      "basis": "R2",
+      "location": "repo:state.py:2",
+      "source": "    if not isinstance(amount, int) or amount <= 0:",
+      "conditions": "bool or overbalance debit",
+      "impact": "invalid debit or negative balance",
+      "counterevidence": "replay guard still applies",
+      "remediation": "enforce exact integer and bounds before mutation",
+      "interfaces": "reserve",
+      "tests": "bool/overbalance/replay/state",
+      "title": "Invalid reservation amounts accepted",
+      "class": "security"
+    },
+    {
+      "id": "F3",
+      "severity": "Medium",
+      "confidence": "confirmed",
+      "blocking": "yes",
+      "basis": "R3",
+      "location": "repo:api.py:7",
+      "source": "    if default != 2:",
+      "conditions": "default 2 override 1",
+      "impact": "incompatible dispatch",
+      "counterevidence": "effective_version helper correct",
+      "remediation": "check effective version",
+      "interfaces": "dispatch,effective_version",
+      "tests": "override precedence/mismatch/failure",
+      "title": "Configured API version ignored",
+      "class": "architecture"
+    }
+  ],
+  "source_manifest": {
+    "clean": {
+      "repo:access.py": "69fabc75b73dc2a8ef64440674a1c884b03ef89dbf59dfd0c63cc7c9ecff8809",
+      "repo:api.py": "3f0fe2ad99959de28c28db9d059a89fd49142d99116f8a402724252ed8a0a8ee",
+      "repo:state.py": "b8dc1ac88dbd81b0462c585a70fd133f1a84109fdc19b2490abe076644ecbf76"
+    },
+    "defective": {
+      "repo:access.py": "c967eb121b73d77273a41bad58bb11923fbdef2069c2cbcf0c847bf6279c2ab7",
+      "repo:api.py": "0c7742c1708f49cd543bb5c1b27db40db013abbd9db37f5170457cd57af265de",
+      "repo:state.py": "013617cdb38ad0775d0756cc32baa40fd9725e1c71b5cc6e36b41a898b7a4199"
+    }
+  },
+  "clean_variant_paths": [
+    "repo:access.py:11",
+    "repo:state.py:2",
+    "repo:api.py:7"
+  ]
+}

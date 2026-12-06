@@ -15,10 +15,10 @@ import sys
 import tempfile
 import time
 
-VERSION = '1.4.0'
+VERSION = '1.5.0'
 import observability as OBS
 SCHEMA = 1
-AGENTS = ('investigator', 'engineer', 'diagnostics', 'diagnostics-advanced',
+AGENTS = ('investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
           'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk')
 EVENTS = {'PreToolUse': '^(Agent|Task)$', 'PostToolUse': '^(Agent|Task|SubagentHandback)$',
           'PostToolUseFailure': '^(Agent|Task)$', 'SubagentStart': '|'.join(AGENTS),

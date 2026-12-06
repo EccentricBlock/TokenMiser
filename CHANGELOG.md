@@ -2,6 +2,17 @@
 
 The entries describe cumulative release changes; they are a proposed commit log, not an assertion that Git commits were created.
 
+## v1.5.0 — final distribution candidate (supersedes RC1)
+
+Proposed commit: `feat(agents): introduce bounded engineer tiers and independent scoped review`
+
+- Introduce parent-authorised Engineer-Advanced (Opus 5.5 High), shared Engineer template, nine definitions in six groups and unchanged dependency closure.
+- Give both Reviewer tiers the exact Agent permission delta, with Investigator-only prompt routing, four audit modes, evidence and coverage ledgers, counterevidence and re-review. Preserve host enforcement caveats.
+- Separate Engineer basic checks, independent Diagnostics, independent Reviewer and parent acceptance. Bind work to start, candidate and evidence identities, physical ownership and explicit coordination.
+- Recognise `engineer-advanced` in Recorder 1.5.0 and observability without schema migration or capture-policy expansion. Preserve Task Clerk, CBM and experimental OKF contracts.
+- After RC1 author audit, reject asserted evidence reuse and missing advanced authority; observe actual staged/unstaged/untracked fixture state and compare evidence dependencies; extend ownership-transfer, test-result and adverse effect checks. Correct stale documentation counts, role grants, architecture diagrams and historical OKF wording.
+- Final-labelled distribution is not evidence of offline completeness or live certification. See [release assessment](docs/release-v1.5.0.md) and external validation evidence. Clean replacement using owning installers; no automatic migration.
+
 ## v1.4.1 — Task Clerk final distribution
 
 Proposed commit: `fix(task-clerk): tighten handback semantics and offline verification`

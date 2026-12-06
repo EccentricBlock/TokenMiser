@@ -12,16 +12,18 @@ flowchart TD
     N --> V[Independent assessment]
     M --> V
     V -->|Findings, gaps, further discovery request| P
-    P --> I[Investigator if needed]
-    I --> P
+    R --> I[Investigator if authorised]
+    P -->|Fallback| I
+    I --> R
     P -->|Approved high-risk escalation| A[Reviewer-Advanced]
+    A --> I
     A --> P
     P --> X[Remediation or acceptance]
 ```
 
-Install `--agents reviewer` (includes Investigator and Advanced). Request a fresh named Reviewer after implementation and testing, or for a scoped existing-system audit. Neither Reviewer can invoke a child agent. Parent supplies additional Investigator evidence in a bounded follow-up, not a blanket context dump. Graph-derived change impact never substitutes for verified baseline/diff. A clean scoped verdict is not release approval.
+Install `--agents reviewer` (includes Investigator and Advanced). Request a fresh named Reviewer after implementation and testing, or for a scoped existing-system audit. Both Reviewer tiers may directly invoke only Investigator for bounded read-only discovery. If routing is denied, unavailable or its effects are unknown, use scoped reads or parent-mediated Investigator; no bypass. Graph-derived change impact never substitutes for verified baseline/diff. A clean scoped verdict is not release approval.
 
-Reviewer (Sonnet 5.5 High) and Reviewer-Advanced (Opus 5.5 High) share one read-only contract. Both use native Read/Grep/Glob, optional LSP, host-available Codebase Memory queries and skills. Neither has Agent; additional Investigator work is requested through the parent. Neither receives Bash, Edit, Write, Skill, ToolSearch, persistent memory or a configured turn cap. The parent owns actual Git/test execution and acceptance. Repository scope and server/LSP behaviour are not isolated by prompt instructions; enforce hard boundaries separately and verify MCP/LSP behaviour. No permission changes are made by the installer.
+Reviewer (Sonnet 5.5 High) and Reviewer-Advanced (Opus 5.5 High) share one read-only contract. Both use native Read/Grep/Glob, optional LSP, host-available Codebase Memory queries and skills. Explicit mode: `dontAsk`, Read/Grep/Glob/LSP/Agent, exact configured MCP query tools, Skill and ToolSearch. Inherited: `default`, excludes Edit/Write/Bash/NotebookEdit. Neither has a configured turn cap or persistent memory. Only Investigator is authorised by instruction, not host-enforced target isolation. The parent owns actual Git/test execution and acceptance. Repository scope and server/LSP behaviour are not isolated by prompt instructions; enforce hard boundaries separately and verify MCP/LSP behaviour. No permission changes are made by the installer.
 
 ## Assignment and handback
 
@@ -40,9 +42,10 @@ A satisfactory scoped review is never release approval or a guarantee of securit
 ## Example finding format
 
 ````markdown
-### F1 — Tenant boundary not enforced (High, confirmed in source)
+### F1 — Tenant boundary not enforced (security/change; High; confirmed)
+Blocking: yes — mandatory R1 under the fixture policy.
 Requirement: R1; impact: cross-tenant quota changes under the fixture's input model.
-Evidence E1: candidate/reservation.py:1-7
+Evidence E1: repo:candidate/reservation.py:1-7 (synthetic fixture, inspected source)
 
 ```python
 def reserve(account, tenant, amount):
@@ -54,10 +57,10 @@ def reserve(account, tenant, amount):
     return True
 ```
 
-Preconditions: caller passes an account and a different tenant identifier.
+Preconditions: caller can reach this function, supplies an account and a different tenant identifier, and requests a valid positive amount within available quota.
 Expected vs actual: reject without state change vs successful debit.
 Counterevidence: no check in the reviewed function; upstream controls outside reviewed scope unknown.
-Remediation: requester route to Engineer to restore approved tenant check; Diagnostics should verify allowed and denied requests and state effects.
+Remediation: parent route to Engineer to restore approved tenant check without changing legitimate calls or error contract. Affected interface: reserve(account, tenant, amount). Diagnostics independently verifies same-tenant allowed, cross-tenant denied and unchanged state on rejection; parent commissions re-review of reserve, callers and current regression evidence.
 ````
 
 See the synthetic `tests/fixtures/reviewer-demo` and golden `tests/reviewer-cases.json`. Offline tests establish that the baseline and defective candidate both pass the weak existing suite, that the planted behavioural defects are reproducible, and that known correct boundary cases remain correct. This is not evidence of a live Reviewer finding them. For live evaluation copy the fixture (not golden cases) to a disposable harness, have parent provide an actual diff and independently run the test suite, then request review; compare against the golden cases and exact source. Record precision/recall, unsupported claims, evidence accuracy, baseline and scope, and tool traces. Re-review after corrections. No real credentials, systems or external targets.
@@ -73,4 +76,7 @@ Direct inherited MCP and Skill access remains subject to host availability and p
 All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.
 
 ## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Managed OKF operations are blocked; do not interpret offline schema or fixture success as publication or live model acceptance.
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations; current experimental native-backed operation requires explicit registration, policy and per-snapshot validation. Existing historical gaps and live/empirical gates remain open; do not interpret offline fixture success as general publication authority or live acceptance.
+
+## v1.5.0 audit modes and coverage
+Change audit examines full actual diff and affected callers, tests and config; security audit traces legitimate and denied paths, alternate guards and preconditions; architecture audit compares approved constraints/contracts against actual failure and data flows; best-practice audit distinguishes versioned binding requirements, advisory guidance and heuristics. Existing-system audit uses explicit corpus and controls. Record inspected/partial/unreviewed/blocked/not-applicable units with denominators, evidence and rationale; discovered is not inspected, nor control coverage. Fresh primary-source assessment before historical KB; disclose prior exposure. Findings retain stable ID, severity, confidence and blocking policy separately, conditions, consequence, counterevidence, minimal remediation constraints, affected interfaces and independent tests/re-review. Suspected material risk unresolved means incomplete; confirmed material defect plus gaps means changes-required. No universal absence claim. See normative §7.

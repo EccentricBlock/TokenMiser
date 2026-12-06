@@ -170,3 +170,6 @@ The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-
 See [validation and traceability](task-clerk-validation.md) for the agent-only change and open live/independence gates. Historical knowledge findings are not closed by this release.
 
 Final review: [Task Clerk final review](task-clerk-final-review.md). Historical `docs/test-results.txt` and `docs/baseline-test-results.txt` are not v1.4.1 evidence; use the companion release evidence bundle.
+
+## v1.5.0 author review
+Refer to companion release evidence for actual source diff, checks, gaps and decisions. The new Agent grant is not verified host target isolation. Existing historical OKF/CBM gaps remain open; no independent live review or economic claim.
