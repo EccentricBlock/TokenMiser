@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.5'
+VERSION = '1.5.6'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -245,6 +245,23 @@ def names(config):
     return [f'mcp__{config["server"]}__{t}' for t in config['tools']]
 
 
+RETRIEVAL_TEMPLATES = frozenset({'investigator.md', 'engineer.md', 'diagnostics.md',
+                                 'reviewer.md', 'documentarian.md'})
+RETRIEVAL_MARKER = '@RETRIEVAL_CONTRACT@'
+
+
+def render_retrieval(template, content):
+    expected = int(template in RETRIEVAL_TEMPLATES)
+    if content.count(RETRIEVAL_MARKER) != expected:
+        raise ValueError('Invalid retrieval fragment marker count')
+    if expected:
+        fragment = (BASE / 'templates/retrieval.md').read_text(encoding='utf-8').rstrip('\n')
+        if not fragment or RETRIEVAL_MARKER in fragment:
+            raise ValueError('Invalid retrieval fragment')
+        content = content.replace(RETRIEVAL_MARKER, fragment)
+    return content
+
+
 def render(config, agents_md=False, roles=None):
     validate(config)
     result = {}
@@ -252,6 +269,7 @@ def render(config, agents_md=False, roles=None):
         if rel not in selected_files(roles, agents_md):
             continue
         content = (BASE / 'templates' / template).read_text(encoding='utf-8')
+        content = render_retrieval(template, content)
         if template == 'delegation.md':
             content = delegation_text(roles)
         if template == 'investigator.md':

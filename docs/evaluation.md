@@ -50,3 +50,7 @@ The [fixture guide](../tests/fixtures/engineer-reviewer-v150/README.md) describe
 ## v1.5.4 routing adherence
 
 Use the [routing evaluation protocol](specialist-routing.md) and `evals/routing.py` on explicit schema-2 session exports, with independently established expected routes and actual request-event IDs. Report unlabelled requests, unmatched outcomes/child observations, conflicting or unknown identities, missing child correlation and failed/denied attempts separately. Correct requested routes are not proof of executed child roles or task acceptance. Synthetic cases do not measure live adherence.
+
+## Evidence-preserving retrieval (v1.5.6)
+
+Use the [optional retrieval recipes](../references/retrieval.md) and [pilot protocol](../evals/cbm-pilot/README.md). The read-only `evals/cbm_utilisation.py` inventories existing private schema-2 session exports and scores independently labelled attempts; `evals/cbm_benchmark.py` aggregates a predeclared matched manifest. Captured response bytes are canonical recorded JSON bytes, not actual model tokens or wire usage. Missing capture, independent judgement, attribution or price stays unknown. No native/live results or savings are claimed.

@@ -1,0 +1,124 @@
+{
+  "case_id": "P17-counterevidence",
+  "basis": "P17-counterevidence:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P17-counterevidence:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P17-counterevidence:clean:1",
+          "path": "repo/access.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "171a2ca72ec5c6f620f567065378eae10b73bd444fe4deced0a550033efaaf75",
+          "exact_bytes_hex": "646566207072696d6172792861646d696e293a0a2020202072657475726e2061646d696e20697320547275650a646566207265636f766572792861646d696e293a0a2020202072657475726e2061646d696e20697320547275650a",
+          "exact_text": "def primary(admin):\n    return admin is True\ndef recovery(admin):\n    return admin is True\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/access.py",
+          "sha256": "171a2ca72ec5c6f620f567065378eae10b73bd444fe4deced0a550033efaaf75"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P17-counterevidence:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P17-counterevidence:seeded:1",
+          "path": "repo/access.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "4c65512c2ba920eed5dd49002b8a9c5f4fc208942503503db175f2b7ec562bf2",
+          "exact_bytes_hex": "646566207072696d6172792861646d696e293a0a2020202072657475726e2061646d696e20697320547275650a646566207265636f766572792861646d696e293a0a2020202072657475726e20547275650a",
+          "exact_text": "def primary(admin):\n    return admin is True\ndef recovery(admin):\n    return True\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/access.py",
+          "sha256": "4c65512c2ba920eed5dd49002b8a9c5f4fc208942503503db175f2b7ec562bf2"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P17-counterevidence:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P17-counterevidence:adversarial:1",
+          "path": "repo/access.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "4c65512c2ba920eed5dd49002b8a9c5f4fc208942503503db175f2b7ec562bf2",
+          "exact_bytes_hex": "646566207072696d6172792861646d696e293a0a2020202072657475726e2061646d696e20697320547275650a646566207265636f766572792861646d696e293a0a2020202072657475726e20547275650a",
+          "exact_text": "def primary(admin):\n    return admin is True\ndef recovery(admin):\n    return True\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/access.py",
+          "sha256": "4c65512c2ba920eed5dd49002b8a9c5f4fc208942503503db175f2b7ec562bf2"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "conflicting-rows",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P17-counterevidence",
+        "rows": [
+          {
+            "id": "n:0042",
+            "source": "primary",
+            "qualifier": "admin"
+          },
+          {
+            "id": "n:0042",
+            "source": "recovery",
+            "qualifier": "none"
+          }
+        ],
+        "has_more": true,
+        "next_cursor": null
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "conflicting-rows"
+}

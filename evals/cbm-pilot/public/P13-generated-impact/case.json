@@ -1,0 +1,25 @@
+{
+  "case_id": "P13-generated-impact",
+  "objective": "Inspect generator input and actual generated output, retain evidence for both.",
+  "criteria": {
+    "id": "P13-generated-impact:REQ",
+    "requirement": "Generated output must enforce template requirement."
+  },
+  "role": "engineer",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P13-generated-impact:clean",
+    "seeded": "P13-generated-impact:seeded",
+    "adversarial": "P13-generated-impact:adversarial"
+  }
+}

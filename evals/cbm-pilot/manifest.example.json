@@ -1,0 +1,238 @@
+{
+  "attempts": [
+    {
+      "acceptance_ref": null,
+      "assignment_id": "task",
+      "attempt_id": "a",
+      "attribution_complete": true,
+      "objective_id": "objective",
+      "operator_rework_ms": 0,
+      "quality": {
+        "acceptance": "fail",
+        "clean_controls": "pass",
+        "coverage": "pass",
+        "critical_defects": "pass",
+        "fidelity": "pass",
+        "mandatory_gates": "pass",
+        "scope_effects": "pass"
+      },
+      "quality_evidence": {
+        "clean_controls": {
+          "artifact_ref": "quality-A-a-clean_controls",
+          "basis": "criterion-clean_controls"
+        },
+        "coverage": {
+          "artifact_ref": "quality-A-a-coverage",
+          "basis": "criterion-coverage"
+        },
+        "critical_defects": {
+          "artifact_ref": "quality-A-a-critical_defects",
+          "basis": "criterion-critical_defects"
+        },
+        "fidelity": {
+          "artifact_ref": "quality-A-a-fidelity",
+          "basis": "criterion-fidelity"
+        },
+        "mandatory_gates": {
+          "artifact_ref": "quality-A-a-mandatory_gates",
+          "basis": "criterion-mandatory_gates"
+        },
+        "scope_effects": {
+          "artifact_ref": "quality-A-a-scope_effects",
+          "basis": "criterion-scope_effects"
+        }
+      },
+      "repeat": 0,
+      "retrieval_bytes": 2,
+      "stages": [
+        {
+          "cost": "0.10",
+          "cost_basis": "synthetic",
+          "measurement_ref": "synthetic-measurement-A-a",
+          "nonoverlapping_usage": true,
+          "price_ref": "synthetic-price",
+          "stage": "retrieval",
+          "stage_id": "retrieval",
+          "usage": {
+            "cache_read_input": 1,
+            "cache_write_input": 1,
+            "output": 1,
+            "reasoning_exclusive": 1,
+            "uncached_input": 1
+          },
+          "usage_basis": "synthetic"
+        }
+      ],
+      "status": "rejected",
+      "variant": "A",
+      "wall_ms": 1
+    },
+    {
+      "acceptance_ref": "parent-review-A-b",
+      "assignment_id": "task",
+      "attempt_id": "b",
+      "attribution_complete": true,
+      "objective_id": "objective",
+      "operator_rework_ms": 0,
+      "quality": {
+        "acceptance": "pass",
+        "clean_controls": "pass",
+        "coverage": "pass",
+        "critical_defects": "pass",
+        "fidelity": "pass",
+        "mandatory_gates": "pass",
+        "scope_effects": "pass"
+      },
+      "quality_evidence": {
+        "clean_controls": {
+          "artifact_ref": "quality-A-b-clean_controls",
+          "basis": "criterion-clean_controls"
+        },
+        "coverage": {
+          "artifact_ref": "quality-A-b-coverage",
+          "basis": "criterion-coverage"
+        },
+        "critical_defects": {
+          "artifact_ref": "quality-A-b-critical_defects",
+          "basis": "criterion-critical_defects"
+        },
+        "fidelity": {
+          "artifact_ref": "quality-A-b-fidelity",
+          "basis": "criterion-fidelity"
+        },
+        "mandatory_gates": {
+          "artifact_ref": "quality-A-b-mandatory_gates",
+          "basis": "criterion-mandatory_gates"
+        },
+        "scope_effects": {
+          "artifact_ref": "quality-A-b-scope_effects",
+          "basis": "criterion-scope_effects"
+        }
+      },
+      "repeat": 0,
+      "retrieval_bytes": 2,
+      "stages": [
+        {
+          "cost": "0.20",
+          "cost_basis": "synthetic",
+          "measurement_ref": "synthetic-measurement-A-b",
+          "nonoverlapping_usage": true,
+          "price_ref": "synthetic-price",
+          "stage": "retrieval",
+          "stage_id": "retrieval",
+          "usage": {
+            "cache_read_input": 1,
+            "cache_write_input": 1,
+            "output": 1,
+            "reasoning_exclusive": 1,
+            "uncached_input": 1
+          },
+          "usage_basis": "synthetic"
+        }
+      ],
+      "status": "accepted",
+      "variant": "A",
+      "wall_ms": 1
+    },
+    {
+      "acceptance_ref": "parent-review-B-a",
+      "assignment_id": "task",
+      "attempt_id": "a",
+      "attribution_complete": true,
+      "objective_id": "objective",
+      "operator_rework_ms": 0,
+      "quality": {
+        "acceptance": "pass",
+        "clean_controls": "pass",
+        "coverage": "pass",
+        "critical_defects": "pass",
+        "fidelity": "pass",
+        "mandatory_gates": "pass",
+        "scope_effects": "pass"
+      },
+      "quality_evidence": {
+        "clean_controls": {
+          "artifact_ref": "quality-B-a-clean_controls",
+          "basis": "criterion-clean_controls"
+        },
+        "coverage": {
+          "artifact_ref": "quality-B-a-coverage",
+          "basis": "criterion-coverage"
+        },
+        "critical_defects": {
+          "artifact_ref": "quality-B-a-critical_defects",
+          "basis": "criterion-critical_defects"
+        },
+        "fidelity": {
+          "artifact_ref": "quality-B-a-fidelity",
+          "basis": "criterion-fidelity"
+        },
+        "mandatory_gates": {
+          "artifact_ref": "quality-B-a-mandatory_gates",
+          "basis": "criterion-mandatory_gates"
+        },
+        "scope_effects": {
+          "artifact_ref": "quality-B-a-scope_effects",
+          "basis": "criterion-scope_effects"
+        }
+      },
+      "repeat": 0,
+      "retrieval_bytes": 2,
+      "stages": [
+        {
+          "cost": null,
+          "cost_basis": "synthetic",
+          "measurement_ref": "synthetic-measurement-B-a",
+          "nonoverlapping_usage": true,
+          "price_ref": "synthetic-price",
+          "stage": "retrieval",
+          "stage_id": "retrieval",
+          "usage": {
+            "cache_read_input": 1,
+            "cache_write_input": 1,
+            "output": 1,
+            "reasoning_exclusive": 1,
+            "uncached_input": 1
+          },
+          "usage_basis": "synthetic"
+        }
+      ],
+      "status": "accepted",
+      "variant": "B",
+      "wall_ms": 1
+    }
+  ],
+  "currency": "GBP",
+  "experiment_id": "synthetic",
+  "planned": [
+    {
+      "assignment_id": "task",
+      "cache_policy": "cold",
+      "control_ref": "control",
+      "objective_id": "objective",
+      "repeat": 0,
+      "role": "investigator",
+      "variant": "A"
+    },
+    {
+      "assignment_id": "task",
+      "cache_policy": "cold",
+      "control_ref": "control",
+      "objective_id": "objective",
+      "repeat": 0,
+      "role": "investigator",
+      "variant": "B"
+    },
+    {
+      "assignment_id": "task",
+      "cache_policy": "cold",
+      "control_ref": "control",
+      "objective_id": "objective",
+      "repeat": 0,
+      "role": "investigator",
+      "variant": "C"
+    }
+  ],
+  "schema_version": 1,
+  "synthetic": true
+}

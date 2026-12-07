@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "case_id": "P15-failure-path",
+  "isError": true,
+  "error": "synthetic permission denial",
+  "tool": "trace_path"
+}

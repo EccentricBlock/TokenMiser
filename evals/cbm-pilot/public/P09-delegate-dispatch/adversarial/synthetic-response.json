@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "case_id": "P09-delegate-dispatch",
+  "edges": [
+    {
+      "id": "e:004",
+      "from": "Router.route",
+      "to": "Guard.check",
+      "resolution": "unresolved"
+    }
+  ],
+  "warning": "actual address unknown"
+}

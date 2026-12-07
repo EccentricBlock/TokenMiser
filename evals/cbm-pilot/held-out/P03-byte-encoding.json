@@ -1,0 +1,115 @@
+{
+  "case_id": "P03-byte-encoding",
+  "basis": "P03-byte-encoding:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P03-byte-encoding:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P03-byte-encoding:clean:1",
+          "path": "repo/data.txt",
+          "start": 1,
+          "end": 3,
+          "sha256": "0ad7f2f1ec27b6b8155acffc48a7573304efd6a6ee230273a4b02eb56d41c1b8",
+          "exact_bytes_hex": "20204062797465733a6c69746572616c0d0a0940757466383a6c69746572616c0d0aff0d0a",
+          "exact_text": null
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/data.txt",
+          "sha256": "0ad7f2f1ec27b6b8155acffc48a7573304efd6a6ee230273a4b02eb56d41c1b8"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P03-byte-encoding:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P03-byte-encoding:seeded:1",
+          "path": "repo/data.txt",
+          "start": 1,
+          "end": 3,
+          "sha256": "aa7a661e4be191c4e9ba98c0345add249a23753be91c3bab328c73c0f9a48376",
+          "exact_bytes_hex": "20204062797465733a6c69746572616c0a0940757466383a6c69746572616c0aefbfbd0a",
+          "exact_text": "  @bytes:literal\n\t@utf8:literal\n\ufffd\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/data.txt",
+          "sha256": "aa7a661e4be191c4e9ba98c0345add249a23753be91c3bab328c73c0f9a48376"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P03-byte-encoding:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P03-byte-encoding:adversarial:1",
+          "path": "repo/data.txt",
+          "start": 1,
+          "end": 3,
+          "sha256": "aa7a661e4be191c4e9ba98c0345add249a23753be91c3bab328c73c0f9a48376",
+          "exact_bytes_hex": "20204062797465733a6c69746572616c0a0940757466383a6c69746572616c0aefbfbd0a",
+          "exact_text": "  @bytes:literal\n\t@utf8:literal\n\ufffd\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/data.txt",
+          "sha256": "aa7a661e4be191c4e9ba98c0345add249a23753be91c3bab328c73c0f9a48376"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "malformed-encoding",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P03-byte-encoding",
+        "format": "unsupported",
+        "path": "@0+data.txt",
+        "dictionary": {},
+        "value": "@bytes:NOT_HEX",
+        "preview": "\ufffd"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "malformed-encoding"
+}

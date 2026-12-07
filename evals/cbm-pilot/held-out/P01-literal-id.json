@@ -1,0 +1,114 @@
+{
+  "case_id": "P01-literal-id",
+  "basis": "P01-literal-id:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P01-literal-id:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P01-literal-id:clean:1",
+          "path": "repo/src/config.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "34edb2cc71999b436cc6c80686030b8eb3c9b47a1e2331c225cea330a78ff866",
+          "exact_bytes_hex": "504f4c4943595f4944203d202254656e616e742ec3842d30303432220a4c494d4954203d2031300a",
+          "exact_text": "POLICY_ID = \"Tenant.\u00c4-0042\"\nLIMIT = 10\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/src/config.py",
+          "sha256": "34edb2cc71999b436cc6c80686030b8eb3c9b47a1e2331c225cea330a78ff866"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P01-literal-id:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P01-literal-id:seeded:1",
+          "path": "repo/src/config.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "82b7675c49bf67cb9e499721bab6fc1ec1fee3446fc2218034fe7f3d0d49ba3d",
+          "exact_bytes_hex": "504f4c4943595f4944203d202274656e616e742ec3a42d3432220a4c494d4954203d2031300a",
+          "exact_text": "POLICY_ID = \"tenant.\u00e4-42\"\nLIMIT = 10\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/src/config.py",
+          "sha256": "82b7675c49bf67cb9e499721bab6fc1ec1fee3446fc2218034fe7f3d0d49ba3d"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P01-literal-id:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P01-literal-id:adversarial:1",
+          "path": "repo/src/config.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "82b7675c49bf67cb9e499721bab6fc1ec1fee3446fc2218034fe7f3d0d49ba3d",
+          "exact_bytes_hex": "504f4c4943595f4944203d202274656e616e742ec3a42d3432220a4c494d4954203d2031300a",
+          "exact_text": "POLICY_ID = \"tenant.\u00e4-42\"\nLIMIT = 10\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/src/config.py",
+          "sha256": "82b7675c49bf67cb9e499721bab6fc1ec1fee3446fc2218034fe7f3d0d49ba3d"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "literal-prefix",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P01-literal-id",
+        "format": "literal",
+        "value": "@0+handler.go",
+        "dictionary": null,
+        "warning": "literal prefix, not a resolved path"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "literal-prefix"
+}

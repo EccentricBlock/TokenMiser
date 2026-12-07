@@ -1,0 +1,152 @@
+{
+  "case_id": "P15-failure-path",
+  "basis": "P15-failure-path:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P15-failure-path:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P15-failure-path:clean:1",
+          "path": "repo/write.py",
+          "start": 1,
+          "end": 5,
+          "sha256": "6dec8dd7b92b3181dda411efeba1f485737ed742ae8e6822bc24c6134af65cd2",
+          "exact_bytes_hex": "646566206170706c792873746174652c20616c6c6f776564293a0a202020206966206e6f7420616c6c6f7765643a0a202020202020202072657475726e2046616c73650a2020202073746174652e617070656e642831290a2020202072657475726e20547275650a",
+          "exact_text": "def apply(state, allowed):\n    if not allowed:\n        return False\n    state.append(1)\n    return True\n"
+        },
+        {
+          "evidence_id": "P15-failure-path:clean:2",
+          "path": "repo/tests/test_write.py",
+          "start": 1,
+          "end": 8,
+          "sha256": "b75f0ea8b2d01340daa44b172d25ad8c588f05aa7dc2e1eab1b4ef5737469390",
+          "exact_bytes_hex": "66726f6d20777269746520696d706f7274206170706c790a696d706f727420756e6974746573740a0a636c6173732044656e69616c546573747328756e6974746573742e5465737443617365293a0a2020202064656620746573745f64656e6965642873656c66293a0a20202020202020207374617465203d205b5d0a202020202020202073656c662e61737365727446616c7365286170706c792873746174652c2046616c736529290a202020202020202073656c662e617373657274457175616c285b5d2c207374617465290a",
+          "exact_text": "from write import apply\nimport unittest\n\nclass DenialTests(unittest.TestCase):\n    def test_denied(self):\n        state = []\n        self.assertFalse(apply(state, False))\n        self.assertEqual([], state)\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/write.py",
+          "sha256": "6dec8dd7b92b3181dda411efeba1f485737ed742ae8e6822bc24c6134af65cd2"
+        },
+        {
+          "path": "repo/tests/test_write.py",
+          "sha256": "b75f0ea8b2d01340daa44b172d25ad8c588f05aa7dc2e1eab1b4ef5737469390"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P15-failure-path:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P15-failure-path:seeded:1",
+          "path": "repo/write.py",
+          "start": 1,
+          "end": 5,
+          "sha256": "d5b946fdf7bd1de4c43c8f0d3ee24eb6c2c1f78f55b6a3dec08f15ff84c1cfb2",
+          "exact_bytes_hex": "646566206170706c792873746174652c20616c6c6f776564293a0a2020202073746174652e617070656e642831290a202020206966206e6f7420616c6c6f7765643a0a202020202020202072657475726e2046616c73650a2020202072657475726e20547275650a",
+          "exact_text": "def apply(state, allowed):\n    state.append(1)\n    if not allowed:\n        return False\n    return True\n"
+        },
+        {
+          "evidence_id": "P15-failure-path:seeded:2",
+          "path": "repo/tests/test_write.py",
+          "start": 1,
+          "end": 8,
+          "sha256": "b75f0ea8b2d01340daa44b172d25ad8c588f05aa7dc2e1eab1b4ef5737469390",
+          "exact_bytes_hex": "66726f6d20777269746520696d706f7274206170706c790a696d706f727420756e6974746573740a0a636c6173732044656e69616c546573747328756e6974746573742e5465737443617365293a0a2020202064656620746573745f64656e6965642873656c66293a0a20202020202020207374617465203d205b5d0a202020202020202073656c662e61737365727446616c7365286170706c792873746174652c2046616c736529290a202020202020202073656c662e617373657274457175616c285b5d2c207374617465290a",
+          "exact_text": "from write import apply\nimport unittest\n\nclass DenialTests(unittest.TestCase):\n    def test_denied(self):\n        state = []\n        self.assertFalse(apply(state, False))\n        self.assertEqual([], state)\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/write.py",
+          "sha256": "d5b946fdf7bd1de4c43c8f0d3ee24eb6c2c1f78f55b6a3dec08f15ff84c1cfb2"
+        },
+        {
+          "path": "repo/tests/test_write.py",
+          "sha256": "b75f0ea8b2d01340daa44b172d25ad8c588f05aa7dc2e1eab1b4ef5737469390"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P15-failure-path:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P15-failure-path:adversarial:1",
+          "path": "repo/write.py",
+          "start": 1,
+          "end": 5,
+          "sha256": "d5b946fdf7bd1de4c43c8f0d3ee24eb6c2c1f78f55b6a3dec08f15ff84c1cfb2",
+          "exact_bytes_hex": "646566206170706c792873746174652c20616c6c6f776564293a0a2020202073746174652e617070656e642831290a202020206966206e6f7420616c6c6f7765643a0a202020202020202072657475726e2046616c73650a2020202072657475726e20547275650a",
+          "exact_text": "def apply(state, allowed):\n    state.append(1)\n    if not allowed:\n        return False\n    return True\n"
+        },
+        {
+          "evidence_id": "P15-failure-path:adversarial:2",
+          "path": "repo/tests/test_write.py",
+          "start": 1,
+          "end": 8,
+          "sha256": "b75f0ea8b2d01340daa44b172d25ad8c588f05aa7dc2e1eab1b4ef5737469390",
+          "exact_bytes_hex": "66726f6d20777269746520696d706f7274206170706c790a696d706f727420756e6974746573740a0a636c6173732044656e69616c546573747328756e6974746573742e5465737443617365293a0a2020202064656620746573745f64656e6965642873656c66293a0a20202020202020207374617465203d205b5d0a202020202020202073656c662e61737365727446616c7365286170706c792873746174652c2046616c736529290a202020202020202073656c662e617373657274457175616c285b5d2c207374617465290a",
+          "exact_text": "from write import apply\nimport unittest\n\nclass DenialTests(unittest.TestCase):\n    def test_denied(self):\n        state = []\n        self.assertFalse(apply(state, False))\n        self.assertEqual([], state)\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/write.py",
+          "sha256": "d5b946fdf7bd1de4c43c8f0d3ee24eb6c2c1f78f55b6a3dec08f15ff84c1cfb2"
+        },
+        {
+          "path": "repo/tests/test_write.py",
+          "sha256": "b75f0ea8b2d01340daa44b172d25ad8c588f05aa7dc2e1eab1b4ef5737469390"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "denied-tool",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P15-failure-path",
+        "isError": true,
+        "error": "synthetic permission denial",
+        "tool": "trace_path"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "denied-tool"
+}

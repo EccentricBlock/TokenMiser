@@ -1,6 +1,6 @@
-# TokenMiser v1.5.5
+# TokenMiser v1.5.6 Final
 
-TokenMiser installs project-local Claude Code specialists for bounded discovery, engineering, independent testing and review, documentation, and lossless task administration. It complements an existing orchestrator; it is not a router, task system, model proxy or security sandbox. This release consolidates documentation and retains v1.5.4 Final's rendered agent and skill contents; installer ownership is version-specific.
+TokenMiser installs project-local Claude Code specialists for bounded discovery, engineering, independent testing and review, documentation, and lossless task administration. It complements an existing orchestrator; it is not a router, task system, model proxy or security sandbox. This release adds [evidence-preserving retrieval](references/retrieval.md) and offline CBM evaluation, retaining the v1.5.5 documentation layout and specialist permissions. Final is not live-validated; installer ownership is version- and rendered-byte-specific.
 
 ## Specialist architecture
 
@@ -41,7 +41,7 @@ Fresh default delegation destination is `.claude/rules/tokenmiser-delegation.md`
 | `all` | All | 9 |
 
 
-Explicit `install --agents` replaces the desired set; `add` is additive and `remove` is dependency-aware. Omission retains an existing selection or defaults to all. Do not overwrite an installed different release; use the unchanged owning installer and, if enabled, owning recorder to remove owned state/hooks first. Even with unchanged rendered bytes, v1.5.5 refuses a v1.5.4 manifest. Retain the original release and follow clean replacement; do not edit the manifest or treat source replacement as an upgrade. See [replacement procedure](docs/user-guide.md#clean-replacement-and-recovery).
+Explicit `install --agents` replaces the desired set; `add` is additive and `remove` is dependency-aware. Omission retains an existing selection or defaults to all. Do not overwrite an installed different release; use the unchanged owning installer and, if enabled, owning recorder to remove owned state/hooks first. v1.5.6 refuses v1.5.5 and earlier manifests; use the actual previous owning installer. Retain the original release and follow clean replacement; do not edit the manifest or treat source replacement as an upgrade. See [replacement procedure](docs/user-guide.md#clean-replacement-and-recovery).
 
 ## Optional subsystems
 

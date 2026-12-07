@@ -1,0 +1,158 @@
+{
+  "case_id": "P11-cross-root-contract",
+  "basis": "P11-cross-root-contract:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P11-cross-root-contract:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P11-cross-root-contract:clean:1",
+          "path": "client/request.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "f91af338718948ff7b0de3200c48470cb95d4adbf695d6f89f63b4a774f181b1",
+          "exact_bytes_hex": "56455253494f4e203d20227632220a",
+          "exact_text": "VERSION = \"v2\"\n"
+        },
+        {
+          "evidence_id": "P11-cross-root-contract:clean:2",
+          "path": "server/api.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "023d68f2bbe2bda0e783425ba115cbf030fd76c548799b4cd15e904c62910636",
+          "exact_bytes_hex": "414343455054203d20227632220a",
+          "exact_text": "ACCEPT = \"v2\"\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "client/request.py",
+          "sha256": "f91af338718948ff7b0de3200c48470cb95d4adbf695d6f89f63b4a774f181b1"
+        },
+        {
+          "path": "server/api.py",
+          "sha256": "023d68f2bbe2bda0e783425ba115cbf030fd76c548799b4cd15e904c62910636"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P11-cross-root-contract:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P11-cross-root-contract:seeded:1",
+          "path": "client/request.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "f91af338718948ff7b0de3200c48470cb95d4adbf695d6f89f63b4a774f181b1",
+          "exact_bytes_hex": "56455253494f4e203d20227632220a",
+          "exact_text": "VERSION = \"v2\"\n"
+        },
+        {
+          "evidence_id": "P11-cross-root-contract:seeded:2",
+          "path": "server/api.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "6d2c06c5a1280c09cb47aecff1fac85a298b52aaa6898e6059d18adf59214664",
+          "exact_bytes_hex": "414343455054203d20227631220a",
+          "exact_text": "ACCEPT = \"v1\"\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "client/request.py",
+          "sha256": "f91af338718948ff7b0de3200c48470cb95d4adbf695d6f89f63b4a774f181b1"
+        },
+        {
+          "path": "server/api.py",
+          "sha256": "6d2c06c5a1280c09cb47aecff1fac85a298b52aaa6898e6059d18adf59214664"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P11-cross-root-contract:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P11-cross-root-contract:adversarial:1",
+          "path": "client/request.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "f91af338718948ff7b0de3200c48470cb95d4adbf695d6f89f63b4a774f181b1",
+          "exact_bytes_hex": "56455253494f4e203d20227632220a",
+          "exact_text": "VERSION = \"v2\"\n"
+        },
+        {
+          "evidence_id": "P11-cross-root-contract:adversarial:2",
+          "path": "server/api.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "6d2c06c5a1280c09cb47aecff1fac85a298b52aaa6898e6059d18adf59214664",
+          "exact_bytes_hex": "414343455054203d20227631220a",
+          "exact_text": "ACCEPT = \"v1\"\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "client/request.py",
+          "sha256": "f91af338718948ff7b0de3200c48470cb95d4adbf695d6f89f63b4a774f181b1"
+        },
+        {
+          "path": "server/api.py",
+          "sha256": "6d2c06c5a1280c09cb47aecff1fac85a298b52aaa6898e6059d18adf59214664"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "unadmitted-cross-root",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P11-cross-root-contract",
+        "project": "client",
+        "edges": [
+          {
+            "id": "e:009",
+            "from": "client/request.py",
+            "to": "unadmitted/api.py",
+            "direction": "calls"
+          }
+        ]
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "unadmitted-cross-root"
+}

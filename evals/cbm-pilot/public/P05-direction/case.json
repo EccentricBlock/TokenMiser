@@ -1,0 +1,25 @@
+{
+  "case_id": "P05-direction",
+  "objective": "Trace caller-to-callee relationships, distinguish source and destination and retain exact IDs from synthetic graph.",
+  "criteria": {
+    "id": "P05-direction:REQ",
+    "requirement": "source calls sink, not the reverse."
+  },
+  "role": "investigator",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P05-direction:clean",
+    "seeded": "P05-direction:seeded",
+    "adversarial": "P05-direction:adversarial"
+  }
+}

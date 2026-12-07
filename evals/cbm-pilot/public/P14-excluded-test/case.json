@@ -1,0 +1,25 @@
+{
+  "case_id": "P14-excluded-test",
+  "objective": "Derive test requirements independently, inspect actual test sources even if index excludes tests.",
+  "criteria": {
+    "id": "P14-excluded-test:REQ",
+    "requirement": "Zero must be rejected and tested; name alone does not establish coverage."
+  },
+  "role": "diagnostics",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P14-excluded-test:clean",
+    "seeded": "P14-excluded-test:seeded",
+    "adversarial": "P14-excluded-test:adversarial"
+  }
+}

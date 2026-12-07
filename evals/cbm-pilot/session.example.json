@@ -1,0 +1,436 @@
+{
+  "events": [
+    {
+      "actor_id": "worker-1",
+      "actor_kind": "subagent",
+      "agent_type": "Investigator",
+      "attributes": {
+        "effort": null,
+        "model": null,
+        "permission_mode": null,
+        "requested_agent_type": null,
+        "requested_model": null,
+        "resume_requested": false,
+        "session_source": null,
+        "tool_name": "mcp__codebase-memory-mcp__search_graph"
+      },
+      "capture_level": "full",
+      "event_id": "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d",
+      "event_type": "tool.requested",
+      "flags": [],
+      "native_span_id": null,
+      "native_trace_id": null,
+      "observed_at_ns": 123,
+      "outcome": "observed",
+      "payload": {
+        "tool_input": {
+          "project": "synthetic",
+          "query": "PRIVATE_PAYLOAD"
+        }
+      },
+      "project_id": "92ed5577abc8582fc66177452a52001044cc8811c75698fa112b0b8add1ba5fa",
+      "prompt_id": "P1",
+      "schema_version": 2,
+      "session_id": "S1",
+      "source": {
+        "harness": "claude-code",
+        "hook": "PreToolUse",
+        "host_version": null,
+        "profile": "documented-hooks-v1"
+      },
+      "target_agent_id": null,
+      "tool_use_id": "T1"
+    },
+    {
+      "actor_id": "worker-1",
+      "actor_kind": "subagent",
+      "agent_type": "Investigator",
+      "attributes": {
+        "effort": null,
+        "model": null,
+        "permission_mode": null,
+        "requested_agent_type": null,
+        "requested_model": null,
+        "resume_requested": false,
+        "session_source": null,
+        "tool_name": "mcp__codebase-memory-mcp__search_graph"
+      },
+      "capture_level": "full",
+      "event_id": "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+      "event_type": "tool.completed",
+      "flags": [],
+      "native_span_id": null,
+      "native_trace_id": null,
+      "observed_at_ns": 123,
+      "outcome": "observed_success",
+      "payload": {
+        "tool_input": {
+          "project": "synthetic",
+          "query": "PRIVATE_PAYLOAD"
+        },
+        "tool_response": {
+          "content": [
+            {
+              "text": "PRIVATE_RESULT",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      "project_id": "92ed5577abc8582fc66177452a52001044cc8811c75698fa112b0b8add1ba5fa",
+      "prompt_id": "P1",
+      "schema_version": 2,
+      "session_id": "S1",
+      "source": {
+        "harness": "claude-code",
+        "hook": "PostToolUse",
+        "host_version": null,
+        "profile": "documented-hooks-v1"
+      },
+      "target_agent_id": null,
+      "tool_use_id": "T1"
+    },
+    {
+      "actor_id": "worker-1",
+      "actor_kind": "subagent",
+      "agent_type": "Investigator",
+      "attributes": {
+        "effort": null,
+        "model": null,
+        "permission_mode": null,
+        "requested_agent_type": null,
+        "requested_model": null,
+        "resume_requested": false,
+        "session_source": null,
+        "tool_name": "Read"
+      },
+      "capture_level": "full",
+      "event_id": "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6",
+      "event_type": "tool.requested",
+      "flags": [],
+      "native_span_id": null,
+      "native_trace_id": null,
+      "observed_at_ns": 123,
+      "outcome": "observed",
+      "payload": {
+        "tool_input": {
+          "file_path": "fixture.py"
+        }
+      },
+      "project_id": "92ed5577abc8582fc66177452a52001044cc8811c75698fa112b0b8add1ba5fa",
+      "prompt_id": "P1",
+      "schema_version": 2,
+      "session_id": "S1",
+      "source": {
+        "harness": "claude-code",
+        "hook": "PreToolUse",
+        "host_version": null,
+        "profile": "documented-hooks-v1"
+      },
+      "target_agent_id": null,
+      "tool_use_id": "N1"
+    },
+    {
+      "actor_id": "worker-1",
+      "actor_kind": "subagent",
+      "agent_type": "Investigator",
+      "attributes": {
+        "effort": null,
+        "model": null,
+        "permission_mode": null,
+        "requested_agent_type": null,
+        "requested_model": null,
+        "resume_requested": false,
+        "session_source": null,
+        "tool_name": "Read"
+      },
+      "capture_level": "full",
+      "event_id": "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a",
+      "event_type": "tool.completed",
+      "flags": [],
+      "native_span_id": null,
+      "native_trace_id": null,
+      "observed_at_ns": 123,
+      "outcome": "observed_success",
+      "payload": {
+        "tool_input": {
+          "file_path": "fixture.py"
+        },
+        "tool_response": "fixture"
+      },
+      "project_id": "92ed5577abc8582fc66177452a52001044cc8811c75698fa112b0b8add1ba5fa",
+      "prompt_id": "P1",
+      "schema_version": 2,
+      "session_id": "S1",
+      "source": {
+        "harness": "claude-code",
+        "hook": "PostToolUse",
+        "host_version": null,
+        "profile": "documented-hooks-v1"
+      },
+      "target_agent_id": null,
+      "tool_use_id": "N1"
+    }
+  ],
+  "graph": {
+    "coverage": "observed_hooks_only",
+    "edges": [
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a",
+          "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d",
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+          "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6"
+        ],
+        "from": "408ee1f8aeb2c2be94add5c63de3f6415ec3031a5a3dbcd5ada3a6ed9bd0e550",
+        "kind": "contains",
+        "to": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a",
+          "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d",
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+          "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6"
+        ],
+        "from": "408ee1f8aeb2c2be94add5c63de3f6415ec3031a5a3dbcd5ada3a6ed9bd0e550",
+        "kind": "contains",
+        "to": "6f360609f07324c26901073b108fdfa08b23a6edbf3786f53e710c9c4084a296"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1"
+        ],
+        "from": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a",
+        "kind": "observes",
+        "to": "63f92cf16b6fbe93076b39601a428c4f2e591488f809d234879584a4ec0daaff"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a",
+          "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6"
+        ],
+        "from": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a",
+        "kind": "executes",
+        "to": "7738e17a784ba1da72a94adeb34199ed2d1a14df229cbd4ea7547d072fd61822"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d",
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1"
+        ],
+        "from": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a",
+        "kind": "executes",
+        "to": "a95a4afa7362096a5cf39ab32c9deb94e5bda782b3fbb8a410b0f3abf78aab09"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6"
+        ],
+        "from": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a",
+        "kind": "observes",
+        "to": "e6bb69b0fce1a7a12da80017d7feb5ae8b9fc3c23a0c9456f4e609a5b2ec1170"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d"
+        ],
+        "from": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a",
+        "kind": "observes",
+        "to": "e949af756101a59a59346e202e131d9995098242db5c92f50c658c0a09f8a06a"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+        ],
+        "from": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a",
+        "kind": "observes",
+        "to": "ead36ab7067c211c0d60749e40e9eef2eb9879883cb884e0d2916525ec8ccbcc"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1"
+        ],
+        "from": "6f360609f07324c26901073b108fdfa08b23a6edbf3786f53e710c9c4084a296",
+        "kind": "contains",
+        "to": "63f92cf16b6fbe93076b39601a428c4f2e591488f809d234879584a4ec0daaff"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6"
+        ],
+        "from": "6f360609f07324c26901073b108fdfa08b23a6edbf3786f53e710c9c4084a296",
+        "kind": "contains",
+        "to": "e6bb69b0fce1a7a12da80017d7feb5ae8b9fc3c23a0c9456f4e609a5b2ec1170"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d"
+        ],
+        "from": "6f360609f07324c26901073b108fdfa08b23a6edbf3786f53e710c9c4084a296",
+        "kind": "contains",
+        "to": "e949af756101a59a59346e202e131d9995098242db5c92f50c658c0a09f8a06a"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+        ],
+        "from": "6f360609f07324c26901073b108fdfa08b23a6edbf3786f53e710c9c4084a296",
+        "kind": "contains",
+        "to": "ead36ab7067c211c0d60749e40e9eef2eb9879883cb884e0d2916525ec8ccbcc"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6"
+        ],
+        "from": "7738e17a784ba1da72a94adeb34199ed2d1a14df229cbd4ea7547d072fd61822",
+        "kind": "contains",
+        "to": "e6bb69b0fce1a7a12da80017d7feb5ae8b9fc3c23a0c9456f4e609a5b2ec1170"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+        ],
+        "from": "7738e17a784ba1da72a94adeb34199ed2d1a14df229cbd4ea7547d072fd61822",
+        "kind": "contains",
+        "to": "ead36ab7067c211c0d60749e40e9eef2eb9879883cb884e0d2916525ec8ccbcc"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1"
+        ],
+        "from": "a95a4afa7362096a5cf39ab32c9deb94e5bda782b3fbb8a410b0f3abf78aab09",
+        "kind": "contains",
+        "to": "63f92cf16b6fbe93076b39601a428c4f2e591488f809d234879584a4ec0daaff"
+      },
+      {
+        "algorithm_version": 1,
+        "confidence": "verified",
+        "evidence": [
+          "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d"
+        ],
+        "from": "a95a4afa7362096a5cf39ab32c9deb94e5bda782b3fbb8a410b0f3abf78aab09",
+        "kind": "contains",
+        "to": "e949af756101a59a59346e202e131d9995098242db5c92f50c658c0a09f8a06a"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "408ee1f8aeb2c2be94add5c63de3f6415ec3031a5a3dbcd5ada3a6ed9bd0e550",
+        "kind": "session",
+        "session_id": "S1"
+      },
+      {
+        "actor_id": "worker-1",
+        "actor_kind": "subagent",
+        "correlation": "unlinked",
+        "id": "5f8d87f6e1ccc9c2da203eb8455cad4829d9defa99e16c54a1ec696b6f385a4a",
+        "kind": "actor",
+        "names": [
+          "Investigator"
+        ]
+      },
+      {
+        "event_id": "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+        "event_type": "tool.completed",
+        "id": "63f92cf16b6fbe93076b39601a428c4f2e591488f809d234879584a4ec0daaff",
+        "kind": "observation",
+        "observed_at_ns": 123,
+        "outcome": "observed_success"
+      },
+      {
+        "id": "6f360609f07324c26901073b108fdfa08b23a6edbf3786f53e710c9c4084a296",
+        "kind": "interaction",
+        "prompt_id": "P1",
+        "provisional": false
+      },
+      {
+        "actor_id": "worker-1",
+        "delegation": false,
+        "evidence": [
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a",
+          "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6"
+        ],
+        "id": "7738e17a784ba1da72a94adeb34199ed2d1a14df229cbd4ea7547d072fd61822",
+        "kind": "operation",
+        "status": "paired",
+        "tool_name": "Read",
+        "tool_use_id": "N1"
+      },
+      {
+        "actor_id": "worker-1",
+        "delegation": false,
+        "evidence": [
+          "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d",
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1"
+        ],
+        "id": "a95a4afa7362096a5cf39ab32c9deb94e5bda782b3fbb8a410b0f3abf78aab09",
+        "kind": "operation",
+        "status": "paired",
+        "tool_name": "mcp__codebase-memory-mcp__search_graph",
+        "tool_use_id": "T1"
+      },
+      {
+        "event_id": "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6",
+        "event_type": "tool.requested",
+        "id": "e6bb69b0fce1a7a12da80017d7feb5ae8b9fc3c23a0c9456f4e609a5b2ec1170",
+        "kind": "observation",
+        "observed_at_ns": 123,
+        "outcome": "observed"
+      },
+      {
+        "event_id": "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d",
+        "event_type": "tool.requested",
+        "id": "e949af756101a59a59346e202e131d9995098242db5c92f50c658c0a09f8a06a",
+        "kind": "observation",
+        "observed_at_ns": 123,
+        "outcome": "observed"
+      },
+      {
+        "event_id": "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a",
+        "event_type": "tool.completed",
+        "id": "ead36ab7067c211c0d60749e40e9eef2eb9879883cb884e0d2916525ec8ccbcc",
+        "kind": "observation",
+        "observed_at_ns": 123,
+        "outcome": "observed_success"
+      }
+    ],
+    "schema_version": 2,
+    "usage": "unknown"
+  },
+  "ground_truth": false,
+  "record_type": "observed_session",
+  "requires_human_review": true,
+  "schema_version": 2
+}

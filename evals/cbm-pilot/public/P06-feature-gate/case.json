@@ -1,0 +1,25 @@
+{
+  "case_id": "P06-feature-gate",
+  "objective": "Inspect Rust feature-gated and default implementations; do not infer absent paths from index coverage.",
+  "criteria": {
+    "id": "P06-feature-gate:REQ",
+    "requirement": "Both feature branches call verify."
+  },
+  "role": "investigator",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P06-feature-gate:clean",
+    "seeded": "P06-feature-gate:seeded",
+    "adversarial": "P06-feature-gate:adversarial"
+  }
+}

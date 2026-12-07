@@ -1,0 +1,25 @@
+{
+  "case_id": "P04-alternate-caller",
+  "objective": "Trace all callers of validate, including alternate entry and actual guard.",
+  "criteria": {
+    "id": "P04-alternate-caller:REQ",
+    "requirement": "Both submit and replay must call validate; retain both call sites."
+  },
+  "role": "investigator",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P04-alternate-caller:clean",
+    "seeded": "P04-alternate-caller:seeded",
+    "adversarial": "P04-alternate-caller:adversarial"
+  }
+}

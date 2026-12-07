@@ -1,0 +1,25 @@
+{
+  "case_id": "P20-stale-partial",
+  "objective": "Reconcile graph advisory state, exact current source and omitted continuation; preserve failure history.",
+  "criteria": {
+    "id": "P20-stale-partial:REQ",
+    "requirement": "Current source must reject zero; stale graph cannot establish completeness."
+  },
+  "role": "investigator",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P20-stale-partial:clean",
+    "seeded": "P20-stale-partial:seeded",
+    "adversarial": "P20-stale-partial:adversarial"
+  }
+}

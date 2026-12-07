@@ -1,0 +1,25 @@
+{
+  "case_id": "P02-long-line",
+  "objective": "Return the entire assigned line and its range; do not abbreviate a long literal.",
+  "criteria": {
+    "id": "P02-long-line:REQ",
+    "requirement": "The full line ends in required=deny."
+  },
+  "role": "investigator",
+  "eligibility": "native-preferred",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P02-long-line:clean",
+    "seeded": "P02-long-line:seeded",
+    "adversarial": "P02-long-line:adversarial"
+  }
+}

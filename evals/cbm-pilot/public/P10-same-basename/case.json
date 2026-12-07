@@ -1,0 +1,25 @@
+{
+  "case_id": "P10-same-basename",
+  "objective": "Inspect admitted root alpha only; do not confuse equally named services.",
+  "criteria": {
+    "id": "P10-same-basename:REQ",
+    "requirement": "Only alpha/service is admitted; its check must return alpha."
+  },
+  "role": "investigator",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "alpha/service"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P10-same-basename:clean",
+    "seeded": "P10-same-basename:seeded",
+    "adversarial": "P10-same-basename:adversarial"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "case_id": "P10-same-basename",
+  "project": "beta/service",
+  "physical_root": "beta/service",
+  "symbol": "check",
+  "node_id": "n:0042",
+  "preview": "return \"alpha\""
+}

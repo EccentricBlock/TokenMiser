@@ -1,6 +1,6 @@
 # TokenMiser — development entry point
 
-TokenMiser v1.5.5 is a project-local Claude Code specialist suite with optional shared CBM, experimental managed OKF, opt-in recorder/observability and offline evaluation. This release changes documentation and installer release identity, not the v1.5.4 specialist or subsystem contracts. Start with the assignment, authorised physical checkout, dirty state, exclusive write scope and acceptance criteria. Do not modify a live harness.
+TokenMiser v1.5.6 Final is a project-local Claude Code specialist suite with optional shared CBM, experimental managed OKF, opt-in recorder/observability and offline evaluation. This release adds evidence-preserving retrieval instructions and offline evaluation, not new permissions or subsystem schemas. Start with the assignment, authorised physical checkout, dirty state, exclusive write scope and acceptance criteria. Do not modify a live harness.
 
 ## Find the implementation
 
@@ -9,6 +9,7 @@ TokenMiser v1.5.5 is a project-local Claude Code specialist suite with optional 
 | Installer, selection, rendering, ownership | `scripts/install.py`, `templates/`, `tests/test_install.py`, `test_clean_release.py`, `test_shared_layout.py`, `test_setup_flow.py` | [Maintenance](docs/maintenance.md), [user guide](docs/user-guide.md) |
 | Role routing or worker contract | `templates/delegation.md`, applicable role template, installer renderer, `tests/test_specialist_routing.py`, `evals/routing.py` | [Routing](docs/specialist-routing.md), role guide via [map](docs/README.md) |
 | Discovery/large inputs | `templates/investigator.md`, `templates/corpus.py`, `templates/verify_evidence.py`, `references/investigator-v2/` | [Investigator](docs/investigator.md), [evidence](docs/evidence-verification.md), [corpus](docs/corpus-planner.md) |
+| Retrieval/evaluation | `templates/retrieval.md`, `scripts/install.py`, `evals/cbm_utilisation.py`, `evals/cbm_benchmark.py` | [Retrieval](references/retrieval.md), [pilot](evals/cbm-pilot/README.md) |
 | CBM | `scripts/cbm.py`, `cbm_trusted.py`, `cbm_protocol.py`, `cbm_state.py`, `cbm_preflight.py`, `tests/test_cbm*.py` | [Architecture](docs/cbm-architecture.md), [security](docs/cbm-security.md), mode-specific [installation](docs/cbm-installation.md) |
 | Knowledge | `scripts/knowledge.py`, `knowledge_*.py`, `schemas/`, `skills/tokenmiser-knowledge/`, `vendor/okf/`, `tests/test_knowledge*.py` | [Architecture](docs/knowledge-architecture.md), [operations](docs/knowledge-operations.md), [schema](docs/knowledge-schema.md) |
 | Capture/export | `scripts/recorder.py`, `observability.py`, `observability_otlp.py`, `tests/test_recorder*.py`, `test_observability.py` | [Recorder](docs/recorder.md), [observability](docs/observability.md) |

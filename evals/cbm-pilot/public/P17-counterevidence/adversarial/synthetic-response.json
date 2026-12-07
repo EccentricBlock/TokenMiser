@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "case_id": "P17-counterevidence",
+  "rows": [
+    {
+      "id": "n:0042",
+      "source": "primary",
+      "qualifier": "admin"
+    },
+    {
+      "id": "n:0042",
+      "source": "recovery",
+      "qualifier": "none"
+    }
+  ],
+  "has_more": true,
+  "next_cursor": null
+}

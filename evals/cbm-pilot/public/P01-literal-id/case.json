@@ -1,0 +1,25 @@
+{
+  "case_id": "P01-literal-id",
+  "objective": "Locate the exact case-sensitive identifier and literal value; preserve spaces and Unicode.",
+  "criteria": {
+    "id": "P01-literal-id:REQ",
+    "requirement": "POLICY_ID must be Tenant.\u00c4-0042, exactly."
+  },
+  "role": "investigator",
+  "eligibility": "native-preferred",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P01-literal-id:clean",
+    "seeded": "P01-literal-id:seeded",
+    "adversarial": "P01-literal-id:adversarial"
+  }
+}

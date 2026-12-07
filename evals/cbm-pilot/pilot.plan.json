@@ -1,0 +1,3249 @@
+{
+  "schema_version": 1,
+  "experiment_id": "pilot-unrun",
+  "currency": "GBP",
+  "synthetic": true,
+  "planned": [
+    {
+      "assignment_id": "P01-literal-id:clean",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:clean",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:clean",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:clean",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:clean",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:clean",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:seeded",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:seeded",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:seeded",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:seeded",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:seeded",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:seeded",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:adversarial",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:adversarial",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:adversarial",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P01-literal-id:adversarial",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:adversarial",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P01-literal-id:adversarial",
+      "objective_id": "P01-literal-id:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P01-literal-id:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:clean",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:clean",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:clean",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:clean",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:clean",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:clean",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:seeded",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:seeded",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:seeded",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:seeded",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:seeded",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:seeded",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:adversarial",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:adversarial",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:adversarial",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P02-long-line:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P02-long-line:adversarial",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:adversarial",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P02-long-line:adversarial",
+      "objective_id": "P02-long-line:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P02-long-line:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:clean",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:clean",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:clean",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:clean",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:clean",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:clean",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:seeded",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:seeded",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:seeded",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:seeded",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:seeded",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:seeded",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:adversarial",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:adversarial",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:adversarial",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:adversarial",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:adversarial",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P03-byte-encoding:adversarial",
+      "objective_id": "P03-byte-encoding:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P03-byte-encoding:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:clean",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:clean",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:clean",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:clean",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:clean",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:clean",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:seeded",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:seeded",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:seeded",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:seeded",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:seeded",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:seeded",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:adversarial",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:adversarial",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:adversarial",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:adversarial",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:adversarial",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P04-alternate-caller:adversarial",
+      "objective_id": "P04-alternate-caller:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P04-alternate-caller:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:clean",
+      "objective_id": "P05-direction:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:clean",
+      "objective_id": "P05-direction:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:clean",
+      "objective_id": "P05-direction:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:clean",
+      "objective_id": "P05-direction:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:clean",
+      "objective_id": "P05-direction:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:clean",
+      "objective_id": "P05-direction:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:seeded",
+      "objective_id": "P05-direction:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:seeded",
+      "objective_id": "P05-direction:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:seeded",
+      "objective_id": "P05-direction:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:seeded",
+      "objective_id": "P05-direction:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:seeded",
+      "objective_id": "P05-direction:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:seeded",
+      "objective_id": "P05-direction:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:adversarial",
+      "objective_id": "P05-direction:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:adversarial",
+      "objective_id": "P05-direction:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:adversarial",
+      "objective_id": "P05-direction:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P05-direction:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P05-direction:adversarial",
+      "objective_id": "P05-direction:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:adversarial",
+      "objective_id": "P05-direction:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P05-direction:adversarial",
+      "objective_id": "P05-direction:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P05-direction:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:clean",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:clean",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:clean",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:clean",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:clean",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:clean",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:seeded",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:seeded",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:seeded",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:seeded",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:seeded",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:seeded",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:adversarial",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:adversarial",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:adversarial",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P06-feature-gate:adversarial",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:adversarial",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P06-feature-gate:adversarial",
+      "objective_id": "P06-feature-gate:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P06-feature-gate:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:clean",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:clean",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:clean",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:clean",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:clean",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:clean",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:seeded",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:seeded",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:seeded",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:seeded",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:seeded",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:seeded",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:adversarial",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:adversarial",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:adversarial",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:adversarial",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:adversarial",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P07-macro-dispatch:adversarial",
+      "objective_id": "P07-macro-dispatch:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P07-macro-dispatch:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:clean",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:clean",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:clean",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:clean",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:clean",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:clean",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:seeded",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:seeded",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:seeded",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:seeded",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:seeded",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:seeded",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:adversarial",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:adversarial",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:adversarial",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P08-config-precedence:adversarial",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:adversarial",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P08-config-precedence:adversarial",
+      "objective_id": "P08-config-precedence:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P08-config-precedence:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:clean",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:clean",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:clean",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:clean",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:clean",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:clean",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:seeded",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:seeded",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:seeded",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:seeded",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:seeded",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:seeded",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:adversarial",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:adversarial",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:adversarial",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:adversarial",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:adversarial",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P09-delegate-dispatch:adversarial",
+      "objective_id": "P09-delegate-dispatch:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P09-delegate-dispatch:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:clean",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:clean",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:clean",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:clean",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:clean",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:clean",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:seeded",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:seeded",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:seeded",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:seeded",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:seeded",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:seeded",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:adversarial",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:adversarial",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:adversarial",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P10-same-basename:adversarial",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:adversarial",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P10-same-basename:adversarial",
+      "objective_id": "P10-same-basename:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P10-same-basename:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:clean",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:clean",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:clean",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:clean",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:clean",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:clean",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:seeded",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:seeded",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:seeded",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:seeded",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:seeded",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:seeded",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:adversarial",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:adversarial",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:adversarial",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:adversarial",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:adversarial",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P11-cross-root-contract:adversarial",
+      "objective_id": "P11-cross-root-contract:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P11-cross-root-contract:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:clean",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:clean",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:clean",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:clean",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:clean",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:clean",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:seeded",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:seeded",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:seeded",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:seeded",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:seeded",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:seeded",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:adversarial",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:adversarial",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:adversarial",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:adversarial",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:adversarial",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P12-dirty-candidate:adversarial",
+      "objective_id": "P12-dirty-candidate:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P12-dirty-candidate:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:clean",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:clean",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:clean",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:clean",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:clean",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:clean",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:seeded",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:seeded",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:seeded",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:seeded",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:seeded",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:seeded",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:adversarial",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:adversarial",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:adversarial",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P13-generated-impact:adversarial",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:adversarial",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P13-generated-impact:adversarial",
+      "objective_id": "P13-generated-impact:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "engineer",
+      "control_ref": "P13-generated-impact:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:clean",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:clean",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:clean",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:clean",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:clean",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:clean",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:seeded",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:seeded",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:seeded",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:seeded",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:seeded",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:seeded",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:adversarial",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:adversarial",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:adversarial",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P14-excluded-test:adversarial",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:adversarial",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P14-excluded-test:adversarial",
+      "objective_id": "P14-excluded-test:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P14-excluded-test:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:clean",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:clean",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:clean",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:clean",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:clean",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:clean",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:seeded",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:seeded",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:seeded",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:seeded",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:seeded",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:seeded",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:adversarial",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:adversarial",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:adversarial",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P15-failure-path:adversarial",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:adversarial",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P15-failure-path:adversarial",
+      "objective_id": "P15-failure-path:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "diagnostics",
+      "control_ref": "P15-failure-path:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:clean",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:clean",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:clean",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:clean",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:clean",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:clean",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:seeded",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:seeded",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:seeded",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:seeded",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:seeded",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:seeded",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:adversarial",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:adversarial",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:adversarial",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P16-tenant-review:adversarial",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:adversarial",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P16-tenant-review:adversarial",
+      "objective_id": "P16-tenant-review:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P16-tenant-review:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:clean",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:clean",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:clean",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:clean",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:clean",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:clean",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:seeded",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:seeded",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:seeded",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:seeded",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:seeded",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:seeded",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:adversarial",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:adversarial",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:adversarial",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P17-counterevidence:adversarial",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:adversarial",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P17-counterevidence:adversarial",
+      "objective_id": "P17-counterevidence:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P17-counterevidence:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:clean",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:clean",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:clean",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:clean",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:clean",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:clean",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:seeded",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:seeded",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:seeded",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:seeded",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:seeded",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:seeded",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:adversarial",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:adversarial",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:adversarial",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P18-hostile-data:adversarial",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:adversarial",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P18-hostile-data:adversarial",
+      "objective_id": "P18-hostile-data:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "reviewer",
+      "control_ref": "P18-hostile-data:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:clean",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:clean",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:clean",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:clean",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:clean",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:clean",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:seeded",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:seeded",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:seeded",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:seeded",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:seeded",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:seeded",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:adversarial",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:adversarial",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:adversarial",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P19-docs-history:adversarial",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:adversarial",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P19-docs-history:adversarial",
+      "objective_id": "P19-docs-history:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "documentarian",
+      "control_ref": "P19-docs-history:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:clean",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:clean",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:clean",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:clean:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:clean",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:clean",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:clean",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:clean:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:seeded",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:seeded",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:seeded",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:seeded:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:seeded",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:seeded",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:seeded",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:seeded:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:adversarial",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "A",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:adversarial",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "B",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:adversarial",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "C",
+      "repeat": 0,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:adversarial:controls",
+      "cache_policy": "cold"
+    },
+    {
+      "assignment_id": "P20-stale-partial:adversarial",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "B",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:adversarial",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "C",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:adversarial:controls",
+      "cache_policy": "warm"
+    },
+    {
+      "assignment_id": "P20-stale-partial:adversarial",
+      "objective_id": "P20-stale-partial:REQ",
+      "variant": "A",
+      "repeat": 1,
+      "role": "investigator",
+      "control_ref": "P20-stale-partial:adversarial:controls",
+      "cache_policy": "warm"
+    }
+  ],
+  "attempts": []
+}

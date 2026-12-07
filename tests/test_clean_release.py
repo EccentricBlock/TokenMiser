@@ -26,8 +26,8 @@ class CleanReleaseTests(unittest.TestCase):
         self.run_cli('install')
         path = self.root / I.STATE
         original = json.loads(path.read_text())
-        self.assertEqual(('TokenMiser', '1.5.5'), (original['product'], original['version']))
-        for key, val in [('product', 'Other'), ('version', '0.9.0'), ('version', '1.5.4'), ('version', '2.0.0'), ('schema', 1)]:
+        self.assertEqual(('TokenMiser', '1.5.6'), (original['product'], original['version']))
+        for key, val in [('product', 'Other'), ('version', '0.9.0'), ('version', '1.5.4'), ('version', '1.5.5'), ('version', '2.0.0'), ('schema', 1)]:
             path.write_text(json.dumps(dict(original, **{key: val})))
             before = self.snapshot()
             for action in ('install', 'check', 'uninstall', 'permissions'):
@@ -37,15 +37,15 @@ class CleanReleaseTests(unittest.TestCase):
         self.assertFalse(any(p.name.startswith('v1') for p in (BASE/'tests/fixtures').iterdir()))
 
     def test_owning_release_replacement_preserves_custom_selection(self):
-        # The 1.5.4 renderer is unchanged; model its old manifest identity.
-        # Real archived 1.5.4 interoperability is additionally checked at release time.
+        # Isolate version-only ownership mismatch using identical rendered bytes.
+        # Actual v1.5.5 owning-installer replacement is a separate release check.
         self.write('AGENTS.md', 'unrelated instructions\n')
         self.write('.claude/agents/custom.md', 'custom agent')
         before = self.snapshot()
         options = ('--agents', 'reviewer', 'task-clerk', '--update-agents-md',
                    '--max-turns', '42', '--mcp-server', 'graph-local',
                    '--mcp-tools', 'trace_path', '--task-tools', 'mcp__tasks__read')
-        with patch.object(I, 'VERSION', '1.5.4'):
+        with patch.object(I, 'VERSION', '1.5.5'):
             self.run_cli('install', *options)
             self.run_cli('check')
         old = json.loads((self.root / I.STATE).read_text())
@@ -53,7 +53,7 @@ class CleanReleaseTests(unittest.TestCase):
         for action in ('install', 'check', 'list', 'uninstall', 'permissions'):
             self.run_cli(action, expected=2)
             self.assertEqual(owned, self.snapshot())
-        with patch.object(I, 'VERSION', '1.5.4'):
+        with patch.object(I, 'VERSION', '1.5.5'):
             self.run_cli('uninstall', '--dry-run')
             self.assertEqual(owned, self.snapshot())
             self.run_cli('uninstall')
@@ -63,7 +63,7 @@ class CleanReleaseTests(unittest.TestCase):
         self.run_cli('install', *options)
         self.run_cli('check')
         new = json.loads((self.root / I.STATE).read_text())
-        self.assertEqual('1.5.5', new['version'])
+        self.assertEqual('1.5.6', new['version'])
         self.assertEqual({k:v for k,v in old.items() if k != 'version'},
                          {k:v for k,v in new.items() if k != 'version'})
         self.run_cli('uninstall')

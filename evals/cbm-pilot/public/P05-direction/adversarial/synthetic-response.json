@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "case_id": "P05-direction",
+  "edges": [
+    {
+      "id": "e:0007",
+      "from": "source",
+      "to": "sink",
+      "direction": "callee-to-caller",
+      "confidence": "unresolved"
+    }
+  ]
+}

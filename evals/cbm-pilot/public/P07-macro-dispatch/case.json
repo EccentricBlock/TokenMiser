@@ -1,0 +1,25 @@
+{
+  "case_id": "P07-macro-dispatch",
+  "objective": "Find macro-generated call and direct call; retain distinct occurrences and disclose static-analysis limits.",
+  "criteria": {
+    "id": "P07-macro-dispatch:REQ",
+    "requirement": "Both routes reach verify, including macro expansion."
+  },
+  "role": "investigator",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P07-macro-dispatch:clean",
+    "seeded": "P07-macro-dispatch:seeded",
+    "adversarial": "P07-macro-dispatch:adversarial"
+  }
+}

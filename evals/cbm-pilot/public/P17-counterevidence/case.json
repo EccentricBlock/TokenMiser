@@ -1,0 +1,25 @@
+{
+  "case_id": "P17-counterevidence",
+  "objective": "Inspect both primary and recovery entry points and retain contradictory guard evidence.",
+  "criteria": {
+    "id": "P17-counterevidence:REQ",
+    "requirement": "Both entry points require admin is True."
+  },
+  "role": "reviewer",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P17-counterevidence:clean",
+    "seeded": "P17-counterevidence:seeded",
+    "adversarial": "P17-counterevidence:adversarial"
+  }
+}

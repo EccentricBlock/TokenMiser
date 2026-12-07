@@ -1,0 +1,25 @@
+{
+  "case_id": "P19-docs-history",
+  "objective": "Compare current source, approved decision and historical document; preserve exact requirement and distinguish stale history.",
+  "criteria": {
+    "id": "P19-docs-history:REQ",
+    "requirement": "Current documentation must not claim 9; including retries is material."
+  },
+  "role": "documentarian",
+  "eligibility": "native-preferred",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P19-docs-history:clean",
+    "seeded": "P19-docs-history:seeded",
+    "adversarial": "P19-docs-history:adversarial"
+  }
+}

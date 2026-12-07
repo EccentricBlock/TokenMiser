@@ -1,5 +1,14 @@
 # TokenMiser changelog
 
+## 1.5.6 — Final
+
+- Render a common evidence-preserving retrieval contract with role-specific guidance, parent mapping and candidate-bound handoffs. Preserve task extraction, permissions, roles and independent gates.
+- Add read-only CBM recorder evaluation, matched benchmark aggregation and a synthetic pilot with separate held-out truth. No recorder, CBM, OKF or production schema change.
+- Harden operation and source-identity correlation, native failures, recovery, task authority, independent evidence references and acceptance deduplication. Bind duplicate-query candidates to labelled snapshot identity.
+- Reject reused billing identities, separate measurement bases, validate matched controls and quality evidence, and account for shared index allocations. Add fixture-specific semantic oracles and synthetic reference, byte-table and pagination controls.
+- Retain v1.5.5 documentation structure. Actual native/model trials and independent review are not established by offline checks; no savings claim.
+- Installer identity is 1.5.6; remove the actual owning prior release before replacement, preserving separate persistent state.
+
 ## 1.5.5
 
 - Consolidate entry points and navigation, remove redundant historical release assessments and superseded test logs; retain original design contracts with explicit applicability and open gates.

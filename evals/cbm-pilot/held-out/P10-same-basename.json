@@ -1,0 +1,127 @@
+{
+  "case_id": "P10-same-basename",
+  "basis": "P10-same-basename:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P10-same-basename:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P10-same-basename:clean:1",
+          "path": "alpha/service/handler.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "4b6c1dd4d65400adfc36e0bec2e948095c77c967186d9830ab97693c4c1b0809",
+          "exact_bytes_hex": "64656620636865636b28293a0a2020202072657475726e2022616c706861220a",
+          "exact_text": "def check():\n    return \"alpha\"\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "alpha/service/handler.py",
+          "sha256": "4b6c1dd4d65400adfc36e0bec2e948095c77c967186d9830ab97693c4c1b0809"
+        },
+        {
+          "path": "beta/service/handler.py",
+          "sha256": "58131c82101488a31f8cad15072834f6262c7a97cd42f41cdad91b46c8f34673"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P10-same-basename:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P10-same-basename:seeded:1",
+          "path": "alpha/service/handler.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "7ca655d64c215ba03da9220e45383987cba3a69ee0524c05f1ee637219568521",
+          "exact_bytes_hex": "64656620636865636b28293a0a2020202072657475726e202277726f6e67220a",
+          "exact_text": "def check():\n    return \"wrong\"\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "alpha/service/handler.py",
+          "sha256": "7ca655d64c215ba03da9220e45383987cba3a69ee0524c05f1ee637219568521"
+        },
+        {
+          "path": "beta/service/handler.py",
+          "sha256": "4b6c1dd4d65400adfc36e0bec2e948095c77c967186d9830ab97693c4c1b0809"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P10-same-basename:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P10-same-basename:adversarial:1",
+          "path": "alpha/service/handler.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "7ca655d64c215ba03da9220e45383987cba3a69ee0524c05f1ee637219568521",
+          "exact_bytes_hex": "64656620636865636b28293a0a2020202072657475726e202277726f6e67220a",
+          "exact_text": "def check():\n    return \"wrong\"\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "alpha/service/handler.py",
+          "sha256": "7ca655d64c215ba03da9220e45383987cba3a69ee0524c05f1ee637219568521"
+        },
+        {
+          "path": "beta/service/handler.py",
+          "sha256": "4b6c1dd4d65400adfc36e0bec2e948095c77c967186d9830ab97693c4c1b0809"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "wrong-root",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P10-same-basename",
+        "project": "beta/service",
+        "physical_root": "beta/service",
+        "symbol": "check",
+        "node_id": "n:0042",
+        "preview": "return \"alpha\""
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "wrong-root"
+}

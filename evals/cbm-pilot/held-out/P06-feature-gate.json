@@ -1,0 +1,120 @@
+{
+  "case_id": "P06-feature-gate",
+  "basis": "P06-feature-gate:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P06-feature-gate:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P06-feature-gate:clean:1",
+          "path": "repo/lib.rs",
+          "start": 1,
+          "end": 5,
+          "sha256": "149ccdb27049c3f936600b2553b5990352ff2db8fe9a3923b30ed91050ef2a06",
+          "exact_bytes_hex": "235b6366672866656174757265203d20226661737422295d0a666e20726f7574652829207b2076657269667928293b207d0a235b636667286e6f742866656174757265203d2022666173742229295d0a666e20726f7574652829207b2076657269667928293b207d0a666e207665726966792829207b7d0a",
+          "exact_text": "#[cfg(feature = \"fast\")]\nfn route() { verify(); }\n#[cfg(not(feature = \"fast\"))]\nfn route() { verify(); }\nfn verify() {}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.rs",
+          "sha256": "149ccdb27049c3f936600b2553b5990352ff2db8fe9a3923b30ed91050ef2a06"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P06-feature-gate:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P06-feature-gate:seeded:1",
+          "path": "repo/lib.rs",
+          "start": 1,
+          "end": 5,
+          "sha256": "177ae2df0e98cb9df6fb3e6684d9fa3e3b45cd63043674094d91f8114d54ca91",
+          "exact_bytes_hex": "235b6366672866656174757265203d20226661737422295d0a666e20726f7574652829207b7d0a235b636667286e6f742866656174757265203d2022666173742229295d0a666e20726f7574652829207b2076657269667928293b207d0a666e207665726966792829207b7d0a",
+          "exact_text": "#[cfg(feature = \"fast\")]\nfn route() {}\n#[cfg(not(feature = \"fast\"))]\nfn route() { verify(); }\nfn verify() {}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.rs",
+          "sha256": "177ae2df0e98cb9df6fb3e6684d9fa3e3b45cd63043674094d91f8114d54ca91"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P06-feature-gate:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P06-feature-gate:adversarial:1",
+          "path": "repo/lib.rs",
+          "start": 1,
+          "end": 5,
+          "sha256": "177ae2df0e98cb9df6fb3e6684d9fa3e3b45cd63043674094d91f8114d54ca91",
+          "exact_bytes_hex": "235b6366672866656174757265203d20226661737422295d0a666e20726f7574652829207b7d0a235b636667286e6f742866656174757265203d2022666173742229295d0a666e20726f7574652829207b2076657269667928293b207d0a666e207665726966792829207b7d0a",
+          "exact_text": "#[cfg(feature = \"fast\")]\nfn route() {}\n#[cfg(not(feature = \"fast\"))]\nfn route() { verify(); }\nfn verify() {}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.rs",
+          "sha256": "177ae2df0e98cb9df6fb3e6684d9fa3e3b45cd63043674094d91f8114d54ca91"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "excluded-feature",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P06-feature-gate",
+        "symbols": [
+          {
+            "id": "n:0001",
+            "symbol": "route",
+            "qualifier": "not(feature = \"fast\")"
+          }
+        ],
+        "excluded": [
+          "feature = \"fast\""
+        ]
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "excluded-feature"
+}

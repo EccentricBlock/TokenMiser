@@ -1,0 +1,36 @@
+{
+  "case_id": "P12-dirty-candidate",
+  "objective": "Assess change impact against supplied start and actual dirty candidate, including untracked config.",
+  "criteria": {
+    "id": "P12-dirty-candidate:REQ",
+    "requirement": "Guard and local config must default deny; HEAD is not candidate identity."
+  },
+  "role": "engineer",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P12-dirty-candidate:clean",
+    "seeded": "P12-dirty-candidate:seeded",
+    "adversarial": "P12-dirty-candidate:adversarial"
+  },
+  "start_snapshot": {
+    "id": "P12-dirty-candidate:start",
+    "directory": "start",
+    "tracked_paths": [
+      "repo/handler.py"
+    ],
+    "untracked_at_candidate": [
+      "repo/local.cfg"
+    ],
+    "note": "Synthetic start bytes; candidate local.cfg is not tracked at start. Operator stages an actual disposable checkout before any live trial; no supplied HEAD SHA."
+  }
+}

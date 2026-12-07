@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "case_id": "P12-dirty-candidate",
+  "candidate": "HEAD-same",
+  "watch": "unknown",
+  "generation": "old",
+  "indexed_files": [
+    "handler.py"
+  ],
+  "excluded": [
+    "local.cfg"
+  ]
+}

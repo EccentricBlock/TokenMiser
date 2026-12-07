@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "case_id": "P07-macro-dispatch",
+  "edges": [
+    {
+      "id": "e:002",
+      "from": "second",
+      "to": "verify",
+      "direction": "caller-to-callee"
+    }
+  ],
+  "coverage": "macro expansion unknown"
+}

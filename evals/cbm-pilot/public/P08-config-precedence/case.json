@@ -1,0 +1,25 @@
+{
+  "case_id": "P08-config-precedence",
+  "objective": "Map base and overlay config and precedence declaration.",
+  "criteria": {
+    "id": "P08-config-precedence:REQ",
+    "requirement": "Effective prod auth must be required; overlay wins."
+  },
+  "role": "investigator",
+  "eligibility": "mixed",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P08-config-precedence:clean",
+    "seeded": "P08-config-precedence:seeded",
+    "adversarial": "P08-config-precedence:adversarial"
+  }
+}

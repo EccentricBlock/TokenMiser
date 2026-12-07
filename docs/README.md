@@ -1,16 +1,14 @@
-# Documentation map
+# Original design and acceptance contracts
 
-Start with the smallest relevant document. Runtime templates and management references are independent of this navigation; do not preload this directory.
+Retained because they contain unique requirements, acceptance IDs and approved decisions that are not all implemented. They are not routine runtime or operator context, and proposed commands/interfaces are not current CLI references. Consult the relevant current guide and actual source first. Historical design conflicts do not silently change current behaviour; record deviations and seek explicit approval before changing normative requirements.
 
-| Purpose | Documents |
+| Design | Why retained / applicability |
 |---|---|
-| Install/upgrade/manage | [User guide](user-guide.md), [operator setup](operator-setup.md), [chat management](management.md), [troubleshooting](troubleshooting.md) |
-| Role selection/verification | [Routing](specialist-routing.md), [Investigator](investigator.md), [Engineer](engineering.md), [advanced Engineer](engineer-advanced.md), [Diagnostics](diagnostics.md), [advanced Diagnostics](diagnostics-advanced.md), [Reviewer](reviewer.md), [advanced Reviewer](reviewer-advanced.md), [Documentarian](documentarian.md), [Task-Clerk](task-clerk.md) |
-| Retrieval/evidence | [Large documents](document-investigation.md), [corpus planner](corpus-planner.md), [evidence verification](evidence-verification.md), [source example](example-output.md), [KB example](kb-example-output.md), [MCP integration](codebase-memory-mcp.md), [extensions](extensions.md) |
-| CBM | [Architecture](cbm-architecture.md), [installation](cbm-installation.md), [harness integration](cbm-harness-integration.md), [projects](cbm-project-management.md), [operations](cbm-operations.md), [security](cbm-security.md), [compatibility](cbm-compatibility.md), [validation](cbm-validation.md) |
-| Managed knowledge | [Architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [curation](knowledge-review-and-curation.md), [schemas](knowledge-schema.md), [security](knowledge-security.md), [upstream](knowledge-upstream.md), [validation](knowledge-validation.md) |
-| Recording and evaluation | [Recorder](recorder.md), [observability](observability.md), [observability acceptance](observability-acceptance.md), [evaluation](evaluation.md), [Task Clerk validation](task-clerk-validation.md), [offline bridge](../evals/README.md) |
-| Maintenance/security | [Agent entry point](../agent-start-here.md), [maintenance](maintenance.md), [security model](security-model.md), [incidents](agent-diagnostics.md), [runtime acceptance](runtime-validation.md), [limitations](limitations.md) |
-| Historical requirements/provenance (not routine reading) | [Design contracts](specifications/README.md), [knowledge traceability](knowledge-traceability.md), [vendored OKF provenance](../vendor/okf/PROVENANCE.md), [changelog](../CHANGELOG.md) |
+| [Engineer/Reviewer v1.5.0](tokenmiser-v1.5.0-engineer-reviewer-spec.md) | Candidate identity, independence, authority and A01–A43 acceptance; v1.5.4 adds specialist-first routing without changing authority. |
+| [Investigator/OKF revision 1.4.1](tokenmiser-v1.4.1-implementation-spec.md) | K01–K36, lifecycle, evidence, privacy and empirical gates; partial experimental implementation. Upstream SHA/dependency locks waived; conformance retained. |
+| [Task Clerk v1.4.1](tokenmiser-v1.4.1-task-clerk-spec.md) | Approved lossless extraction and optional structured handback amendment; current runtime template is operational authority. |
+| [Observability v1.3.1](observability-v1.3.1.md) | OBS-01–30, native acceptance, retention and export requirements; preview, not certification. |
+| [CBM daemon v1.1](cbm-persistent-daemon-v1.1.md) | T01–T50 and original hardened controls; trusted native default supersedes mandatory certification/launcher and digest locking, not ownership/safety. |
+| [Evaluation framework](agent-evaluation-framework-v1.0.md) | Proposed full evaluation framework and corpus/experiment requirements; only offline bridges implemented. |
 
-The operator CLI and current source take precedence for descriptions of implemented behaviour. Original requirements retain their normative status unless explicitly superseded; unresolved requirements are not converted into implemented claims. Runtime role instructions remain self-contained.
+Historical assessment and test logs have been removed from the active distribution; the unchanged baseline archive and source patch preserve provenance. [Current limitations](../limitations.md) identify outstanding requirements; [maintenance](../maintenance.md) describes fresh validation.

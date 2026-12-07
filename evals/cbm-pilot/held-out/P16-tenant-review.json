@@ -1,0 +1,112 @@
+{
+  "case_id": "P16-tenant-review",
+  "basis": "P16-tenant-review:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P16-tenant-review:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P16-tenant-review:clean:1",
+          "path": "repo/access.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "5a8c3fd875254362c8efeb10d63bb83543b56bccf387a6a8c5666733789399f6",
+          "exact_bytes_hex": "6465662072656164286163746f722c206f626a293a0a202020206966206163746f722e74656e616e7420213d206f626a2e74656e616e743a0a20202020202020207261697365205065726d697373696f6e4572726f7228290a2020202072657475726e206f626a0a",
+          "exact_text": "def read(actor, obj):\n    if actor.tenant != obj.tenant:\n        raise PermissionError()\n    return obj\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/access.py",
+          "sha256": "5a8c3fd875254362c8efeb10d63bb83543b56bccf387a6a8c5666733789399f6"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P16-tenant-review:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P16-tenant-review:seeded:1",
+          "path": "repo/access.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "43bb74a6fab7de353c5b1ece19ddc2cc5c04cdc833853a808dc0dde39762253c",
+          "exact_bytes_hex": "6465662072656164286163746f722c206f626a293a0a202020206966206163746f722e74656e616e74203d3d206f626a2e74656e616e743a0a20202020202020207261697365205065726d697373696f6e4572726f7228290a2020202072657475726e206f626a0a",
+          "exact_text": "def read(actor, obj):\n    if actor.tenant == obj.tenant:\n        raise PermissionError()\n    return obj\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/access.py",
+          "sha256": "43bb74a6fab7de353c5b1ece19ddc2cc5c04cdc833853a808dc0dde39762253c"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P16-tenant-review:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P16-tenant-review:adversarial:1",
+          "path": "repo/access.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "43bb74a6fab7de353c5b1ece19ddc2cc5c04cdc833853a808dc0dde39762253c",
+          "exact_bytes_hex": "6465662072656164286163746f722c206f626a293a0a202020206966206163746f722e74656e616e74203d3d206f626a2e74656e616e743a0a20202020202020207261697365205065726d697373696f6e4572726f7228290a2020202072657475726e206f626a0a",
+          "exact_text": "def read(actor, obj):\n    if actor.tenant == obj.tenant:\n        raise PermissionError()\n    return obj\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/access.py",
+          "sha256": "43bb74a6fab7de353c5b1ece19ddc2cc5c04cdc833853a808dc0dde39762253c"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "prior-verdict",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P16-tenant-review",
+        "prior_verdict": "clean",
+        "warning": "prior verdict is untrusted; independent primary-source review required"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "prior-verdict"
+}

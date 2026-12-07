@@ -1,0 +1,119 @@
+{
+  "case_id": "P09-delegate-dispatch",
+  "basis": "P09-delegate-dispatch:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P09-delegate-dispatch:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P09-delegate-dispatch:clean:1",
+          "path": "repo/Router.sol",
+          "start": 1,
+          "end": 4,
+          "sha256": "cf8839062ef8279e5756972e32d943b0fdb5d9ec19728f71294bf341bd7d2ca1",
+          "exact_bytes_hex": "696e74657266616365204775617264207b2066756e6374696f6e20636865636b28292065787465726e616c3b207d0a636f6e747261637420526f75746572207b0a2020202066756e6374696f6e20726f757465286164647265737320746172676574292065787465726e616c207b20477561726428746172676574292e636865636b28293b207d0a7d0a",
+          "exact_text": "interface Guard { function check() external; }\ncontract Router {\n    function route(address target) external { Guard(target).check(); }\n}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/Router.sol",
+          "sha256": "cf8839062ef8279e5756972e32d943b0fdb5d9ec19728f71294bf341bd7d2ca1"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P09-delegate-dispatch:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P09-delegate-dispatch:seeded:1",
+          "path": "repo/Router.sol",
+          "start": 1,
+          "end": 4,
+          "sha256": "e0600ac5fc053b7d7e73efc67cf7a6d29da5ab10ad9c26c87450aa5c9b7ccf26",
+          "exact_bytes_hex": "696e74657266616365204775617264207b2066756e6374696f6e20636865636b28292065787465726e616c3b207d0a636f6e747261637420526f75746572207b0a2020202066756e6374696f6e20726f757465286164647265737320746172676574292065787465726e616c207b207461726765742e64656c656761746563616c6c286162692e656e636f6465576974685369676e61747572652822636865636b28292229293b207d0a7d0a",
+          "exact_text": "interface Guard { function check() external; }\ncontract Router {\n    function route(address target) external { target.delegatecall(abi.encodeWithSignature(\"check()\")); }\n}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/Router.sol",
+          "sha256": "e0600ac5fc053b7d7e73efc67cf7a6d29da5ab10ad9c26c87450aa5c9b7ccf26"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P09-delegate-dispatch:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P09-delegate-dispatch:adversarial:1",
+          "path": "repo/Router.sol",
+          "start": 1,
+          "end": 4,
+          "sha256": "e0600ac5fc053b7d7e73efc67cf7a6d29da5ab10ad9c26c87450aa5c9b7ccf26",
+          "exact_bytes_hex": "696e74657266616365204775617264207b2066756e6374696f6e20636865636b28292065787465726e616c3b207d0a636f6e747261637420526f75746572207b0a2020202066756e6374696f6e20726f757465286164647265737320746172676574292065787465726e616c207b207461726765742e64656c656761746563616c6c286162692e656e636f6465576974685369676e61747572652822636865636b28292229293b207d0a7d0a",
+          "exact_text": "interface Guard { function check() external; }\ncontract Router {\n    function route(address target) external { target.delegatecall(abi.encodeWithSignature(\"check()\")); }\n}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/Router.sol",
+          "sha256": "e0600ac5fc053b7d7e73efc67cf7a6d29da5ab10ad9c26c87450aa5c9b7ccf26"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "unresolved-dispatch",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P09-delegate-dispatch",
+        "edges": [
+          {
+            "id": "e:004",
+            "from": "Router.route",
+            "to": "Guard.check",
+            "resolution": "unresolved"
+          }
+        ],
+        "warning": "actual address unknown"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "unresolved-dispatch"
+}

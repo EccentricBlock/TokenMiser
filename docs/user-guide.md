@@ -105,7 +105,7 @@ A good handoff is self-contained, proportionate and scoped: objective, measurabl
 
 ## Clean replacement and recovery
 
-A new installer version is a different ownership identity, even if rendered hashes match. v1.5.5 refuses v1.5.4 (including Final) and earlier manifests. The owning release must also match the exact rendered hashes: the v1.5.4 RC1 and Final installers are not interchangeable. No direct manifest edits, force, adoption or migration.
+A new installer version is a different ownership identity, even if rendered hashes match. v1.5.6 refuses v1.5.5 and earlier manifests. Use the actual v1.5.5 owning installer for replacement. The owning release must also match the exact rendered hashes: the v1.5.6 RC1 and Final installers are not interchangeable. No direct manifest edits, force, adoption or migration.
 
 **Preflight:** stop active sessions and the recorder exporter. Keep immutable copies of the original source and new archive outside the target. Use the actual owning paths, original interpreter/environment and authorised physical harness. Back up relevant files, aliases, settings, recorder configuration and private state; keep the backup outside the harness. Record pre-existing edits and check ownership before touching source. `list` is an inventory, not integrity verification. Record the verified manifest's `roles`, `config`, `schema` and `layout` before uninstall; `list` does not include all configuration fields. Preserve unrelated files and separate Git repositories.
 

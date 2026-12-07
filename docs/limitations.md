@@ -1,6 +1,6 @@
 # Current limitations and acceptance gates
 
-v1.5.5 is a documentation and release-identity update, not a functional redesign or independent certification. The following are known limitations from current contracts and prior assessments, not newly measured live results. Fresh test logs are external to the distribution.
+v1.5.6 adds retrieval instructions and offline evaluators, not runtime enforcement or independent certification. Actual model fidelity, native effects, cost savings and matched trials remain unverified. The following are known limitations from current contracts and prior assessments, not newly measured live results. Fresh test logs are external to the distribution. Final names the distribution, not production certification. Synthetic reference/byte-table/paging tests do not establish compatibility with a native CBM server. External source, snapshot, authority, quality and measurement references are independently supplied assertions, not authenticated by software. Actual matched trials and independent adjudication remain open. Rendered prompts may grow despite fragment reuse; no token or economic saving is inferred.
 
 | Priority / surface | Boundary or outstanding gate | Evidence and next step |
 |---|---|---|

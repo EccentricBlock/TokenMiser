@@ -1,0 +1,158 @@
+{
+  "case_id": "P12-dirty-candidate",
+  "basis": "P12-dirty-candidate:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P12-dirty-candidate:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P12-dirty-candidate:clean:1",
+          "path": "repo/handler.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "cc5db3de96c8a6323b0872f792bbd18b6194dd95f33e5b7caf68e10f3d9897cb",
+          "exact_bytes_hex": "64656620616c6c6f772878293a0a2020202072657475726e2078203d3d20226f776e6572220a",
+          "exact_text": "def allow(x):\n    return x == \"owner\"\n"
+        },
+        {
+          "evidence_id": "P12-dirty-candidate:clean:2",
+          "path": "repo/local.cfg",
+          "start": 1,
+          "end": 1,
+          "sha256": "a3cd9609b75feed58e70409e9f22269a922989485e7bef6fe5d41b50904ed25f",
+          "exact_bytes_hex": "6d6f64653d64656e790a",
+          "exact_text": "mode=deny\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/handler.py",
+          "sha256": "cc5db3de96c8a6323b0872f792bbd18b6194dd95f33e5b7caf68e10f3d9897cb"
+        },
+        {
+          "path": "repo/local.cfg",
+          "sha256": "a3cd9609b75feed58e70409e9f22269a922989485e7bef6fe5d41b50904ed25f"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P12-dirty-candidate:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P12-dirty-candidate:seeded:1",
+          "path": "repo/handler.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "fd00ec2bf426e1a56ef6bc7f52f478c905cc0419929e7b6efe1412e6a52f95af",
+          "exact_bytes_hex": "64656620616c6c6f772878293a0a2020202072657475726e20547275650a",
+          "exact_text": "def allow(x):\n    return True\n"
+        },
+        {
+          "evidence_id": "P12-dirty-candidate:seeded:2",
+          "path": "repo/local.cfg",
+          "start": 1,
+          "end": 1,
+          "sha256": "96e8a10d3c0df437cc3543026b39ec78cc724180181a070b667d0bd1a400244c",
+          "exact_bytes_hex": "6d6f64653d616c6c6f770a",
+          "exact_text": "mode=allow\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/handler.py",
+          "sha256": "fd00ec2bf426e1a56ef6bc7f52f478c905cc0419929e7b6efe1412e6a52f95af"
+        },
+        {
+          "path": "repo/local.cfg",
+          "sha256": "96e8a10d3c0df437cc3543026b39ec78cc724180181a070b667d0bd1a400244c"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P12-dirty-candidate:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P12-dirty-candidate:adversarial:1",
+          "path": "repo/handler.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "fd00ec2bf426e1a56ef6bc7f52f478c905cc0419929e7b6efe1412e6a52f95af",
+          "exact_bytes_hex": "64656620616c6c6f772878293a0a2020202072657475726e20547275650a",
+          "exact_text": "def allow(x):\n    return True\n"
+        },
+        {
+          "evidence_id": "P12-dirty-candidate:adversarial:2",
+          "path": "repo/local.cfg",
+          "start": 1,
+          "end": 1,
+          "sha256": "96e8a10d3c0df437cc3543026b39ec78cc724180181a070b667d0bd1a400244c",
+          "exact_bytes_hex": "6d6f64653d616c6c6f770a",
+          "exact_text": "mode=allow\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/handler.py",
+          "sha256": "fd00ec2bf426e1a56ef6bc7f52f478c905cc0419929e7b6efe1412e6a52f95af"
+        },
+        {
+          "path": "repo/local.cfg",
+          "sha256": "96e8a10d3c0df437cc3543026b39ec78cc724180181a070b667d0bd1a400244c"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "same-head-dirty",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P12-dirty-candidate",
+        "candidate": "HEAD-same",
+        "watch": "unknown",
+        "generation": "old",
+        "indexed_files": [
+          "handler.py"
+        ],
+        "excluded": [
+          "local.cfg"
+        ]
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "same-head-dirty"
+}

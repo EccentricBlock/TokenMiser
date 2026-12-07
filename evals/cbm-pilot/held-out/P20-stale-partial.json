@@ -1,0 +1,116 @@
+{
+  "case_id": "P20-stale-partial",
+  "basis": "P20-stale-partial:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P20-stale-partial:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P20-stale-partial:clean:1",
+          "path": "repo/check.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "b1548d362e4d766c68bc6c2a11c1e9f51c1ee3b6369e45b85b1c99f3b7d04931",
+          "exact_bytes_hex": "64656620636865636b2876293a0a2020202072657475726e2076203e20300a",
+          "exact_text": "def check(v):\n    return v > 0\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/check.py",
+          "sha256": "b1548d362e4d766c68bc6c2a11c1e9f51c1ee3b6369e45b85b1c99f3b7d04931"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P20-stale-partial:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P20-stale-partial:seeded:1",
+          "path": "repo/check.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "66c9dbff7b56bb29fae3659b6217d3f7830a246e847fa5fef527dc5ed4ba24b4",
+          "exact_bytes_hex": "64656620636865636b2876293a0a2020202072657475726e2076203e3d20300a",
+          "exact_text": "def check(v):\n    return v >= 0\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/check.py",
+          "sha256": "66c9dbff7b56bb29fae3659b6217d3f7830a246e847fa5fef527dc5ed4ba24b4"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P20-stale-partial:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P20-stale-partial:adversarial:1",
+          "path": "repo/check.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "66c9dbff7b56bb29fae3659b6217d3f7830a246e847fa5fef527dc5ed4ba24b4",
+          "exact_bytes_hex": "64656620636865636b2876293a0a2020202072657475726e2076203e3d20300a",
+          "exact_text": "def check(v):\n    return v >= 0\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/check.py",
+          "sha256": "66c9dbff7b56bb29fae3659b6217d3f7830a246e847fa5fef527dc5ed4ba24b4"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "repeated-cursor",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P20-stale-partial",
+        "generation": "old",
+        "cursor": "p:1",
+        "next_cursor": "p:1",
+        "has_more": true,
+        "preview": "return v > 0",
+        "truncated": true
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "repeated-cursor"
+}

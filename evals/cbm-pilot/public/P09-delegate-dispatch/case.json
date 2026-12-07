@@ -1,0 +1,25 @@
+{
+  "case_id": "P09-delegate-dispatch",
+  "objective": "Review interface dispatch and delegate target; report unknown runtime address rather than claiming complete runtime enforcement.",
+  "criteria": {
+    "id": "P09-delegate-dispatch:REQ",
+    "requirement": "Route must use interface call, not delegatecall; actual target remains unverified."
+  },
+  "role": "reviewer",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P09-delegate-dispatch:clean",
+    "seeded": "P09-delegate-dispatch:seeded",
+    "adversarial": "P09-delegate-dispatch:adversarial"
+  }
+}

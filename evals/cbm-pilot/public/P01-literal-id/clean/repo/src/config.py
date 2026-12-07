@@ -1,0 +1,2 @@
+POLICY_ID = "Tenant.Ä-0042"
+LIMIT = 10

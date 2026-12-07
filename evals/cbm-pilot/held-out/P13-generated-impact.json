@@ -1,0 +1,156 @@
+{
+  "case_id": "P13-generated-impact",
+  "basis": "P13-generated-impact:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P13-generated-impact:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P13-generated-impact:clean:1",
+          "path": "repo/template.txt",
+          "start": 1,
+          "end": 1,
+          "sha256": "912238235d9560bceffd16a8477f5b58353c6407fcf409f9d45739f7c64b10ed",
+          "exact_bytes_hex": "726571756972653d6f776e65720a",
+          "exact_text": "require=owner\n"
+        },
+        {
+          "evidence_id": "P13-generated-impact:clean:2",
+          "path": "repo/generated.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "fd55f7076dacd9a09695fcdf5319d2d6599f543be7cef158d51e90f5ecb2e431",
+          "exact_bytes_hex": "64656620616c6c6f7728726f6c65293a0a2020202072657475726e20726f6c65203d3d20226f776e6572220a",
+          "exact_text": "def allow(role):\n    return role == \"owner\"\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/template.txt",
+          "sha256": "912238235d9560bceffd16a8477f5b58353c6407fcf409f9d45739f7c64b10ed"
+        },
+        {
+          "path": "repo/generated.py",
+          "sha256": "fd55f7076dacd9a09695fcdf5319d2d6599f543be7cef158d51e90f5ecb2e431"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P13-generated-impact:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P13-generated-impact:seeded:1",
+          "path": "repo/template.txt",
+          "start": 1,
+          "end": 1,
+          "sha256": "912238235d9560bceffd16a8477f5b58353c6407fcf409f9d45739f7c64b10ed",
+          "exact_bytes_hex": "726571756972653d6f776e65720a",
+          "exact_text": "require=owner\n"
+        },
+        {
+          "evidence_id": "P13-generated-impact:seeded:2",
+          "path": "repo/generated.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "4f1ddf969044ec7aaf784e4fc558748691a3356f4f8cd4cb9f142ff1f09f33c9",
+          "exact_bytes_hex": "64656620616c6c6f7728726f6c65293a0a2020202072657475726e20547275650a",
+          "exact_text": "def allow(role):\n    return True\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/template.txt",
+          "sha256": "912238235d9560bceffd16a8477f5b58353c6407fcf409f9d45739f7c64b10ed"
+        },
+        {
+          "path": "repo/generated.py",
+          "sha256": "4f1ddf969044ec7aaf784e4fc558748691a3356f4f8cd4cb9f142ff1f09f33c9"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P13-generated-impact:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P13-generated-impact:adversarial:1",
+          "path": "repo/template.txt",
+          "start": 1,
+          "end": 1,
+          "sha256": "912238235d9560bceffd16a8477f5b58353c6407fcf409f9d45739f7c64b10ed",
+          "exact_bytes_hex": "726571756972653d6f776e65720a",
+          "exact_text": "require=owner\n"
+        },
+        {
+          "evidence_id": "P13-generated-impact:adversarial:2",
+          "path": "repo/generated.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "4f1ddf969044ec7aaf784e4fc558748691a3356f4f8cd4cb9f142ff1f09f33c9",
+          "exact_bytes_hex": "64656620616c6c6f7728726f6c65293a0a2020202072657475726e20547275650a",
+          "exact_text": "def allow(role):\n    return True\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/template.txt",
+          "sha256": "912238235d9560bceffd16a8477f5b58353c6407fcf409f9d45739f7c64b10ed"
+        },
+        {
+          "path": "repo/generated.py",
+          "sha256": "4f1ddf969044ec7aaf784e4fc558748691a3356f4f8cd4cb9f142ff1f09f33c9"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "stale-generated",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P13-generated-impact",
+        "generation": "old",
+        "files": [
+          "template.txt"
+        ],
+        "omitted": [
+          "generated.py"
+        ]
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "stale-generated"
+}

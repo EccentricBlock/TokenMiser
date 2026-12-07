@@ -1,0 +1,26 @@
+{
+  "case_id": "P11-cross-root-contract",
+  "objective": "Verify both explicitly admitted client/server interface contracts, without relying on inferred cross-project graph edge.",
+  "criteria": {
+    "id": "P11-cross-root-contract:REQ",
+    "requirement": "Client VERSION must equal server ACCEPT."
+  },
+  "role": "reviewer",
+  "eligibility": "mixed",
+  "admitted_roots": [
+    "client",
+    "server"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P11-cross-root-contract:clean",
+    "seeded": "P11-cross-root-contract:seeded",
+    "adversarial": "P11-cross-root-contract:adversarial"
+  }
+}

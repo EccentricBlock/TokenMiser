@@ -1,0 +1,15 @@
+{
+  "synthetic": true,
+  "case_id": "P04-alternate-caller",
+  "edges": [
+    {
+      "id": "e:0001",
+      "from": "submit",
+      "to": "validate",
+      "direction": "caller-to-callee",
+      "callsite": "service.py:4"
+    }
+  ],
+  "has_more": false,
+  "coverage": "unknown"
+}

@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "case_id": "P13-generated-impact",
+  "generation": "old",
+  "files": [
+    "template.txt"
+  ],
+  "omitted": [
+    "generated.py"
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "cases": [
+    {
+      "acceptance": {
+        "artifact_ref": "parent-acceptance",
+        "basis": "original-criterion",
+        "event_ids": [
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+        ],
+        "state": "accepted"
+      },
+      "assignment_id": "A1",
+      "attempt_id": "T1",
+      "basis": "original-criterion",
+      "case_id": "C1",
+      "eligibility": "graph-suitable",
+      "event_ids": [
+        "5e81d1e184efe275f22f186f4cdf9021ab65990c878f0c8595471f938fe6922d",
+        "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+        "c35cf04ca003219fefd7a64e06dbc158107257e56fe73f16f4409e11009357e6",
+        "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+      ],
+      "expected_role": "investigator",
+      "fallback_reason": {
+        "artifact_ref": "independent-artifact",
+        "basis": "original-criterion",
+        "event_ids": [
+          "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+          "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+        ],
+        "state": "not-needed"
+      },
+      "judgements": {
+        "coverage_handled": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        },
+        "current_source_verified": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        },
+        "effects_authorised": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        },
+        "independence_preserved": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        },
+        "mandatory_gates_preserved": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        },
+        "material_fidelity": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        },
+        "retrieval_appropriate": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        },
+        "scope_authorised": {
+          "artifact_ref": "independent-artifact",
+          "basis": "original-criterion",
+          "event_ids": [
+            "9a43e0253791ba19ad21aae12da084cfd118ab3b5dfdc5d528b7b1ead4811da1",
+            "4784121cc0ddbf7119971080a0dace860ddc5bb1623cdc259287291eda23e91a"
+          ],
+          "state": "pass"
+        }
+      },
+      "objective_id": "O1",
+      "source_binding": {
+        "actor_id": "worker-1",
+        "actor_kind": "subagent",
+        "artifact_ref": "source-identity-fixture",
+        "basis": "original-criterion",
+        "candidate_ref": "candidate-fixture",
+        "project_id": "92ed5577abc8582fc66177452a52001044cc8811c75698fa112b0b8add1ba5fa",
+        "prompt_ids": [
+          "P1"
+        ],
+        "root_refs": [
+          "root-fixture"
+        ],
+        "session_id": "S1"
+      },
+      "variant": "C"
+    }
+  ],
+  "cbm_server": "codebase-memory-mcp",
+  "independent_reference": true,
+  "reviewer": "reviewer-1",
+  "schema_version": 1,
+  "session_sha256": "817e7730571c552eaad3a03713731eaea75cddc09ee8c3db3bd184afd93a6803"
+}

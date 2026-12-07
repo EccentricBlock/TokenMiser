@@ -1,0 +1,154 @@
+{
+  "case_id": "P14-excluded-test",
+  "basis": "P14-excluded-test:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P14-excluded-test:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P14-excluded-test:clean:1",
+          "path": "repo/lib.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "e9f94db1d26d6ae914d8f729ed87aabf081ca360e837345e8c4666539d261de9",
+          "exact_bytes_hex": "6465662076616c69642876293a0a2020202072657475726e2076203e20300a",
+          "exact_text": "def valid(v):\n    return v > 0\n"
+        },
+        {
+          "evidence_id": "P14-excluded-test:clean:2",
+          "path": "repo/tests/test_lib.py",
+          "start": 1,
+          "end": 6,
+          "sha256": "8488ce128ced6143d4db455b03c886446bde2cc2d4c6b9887fec46534463309e",
+          "exact_bytes_hex": "66726f6d206c696220696d706f72742076616c69640a696d706f727420756e6974746573740a0a636c6173732056616c69646174696f6e546573747328756e6974746573742e5465737443617365293a0a2020202064656620746573745f7a65726f2873656c66293a0a202020202020202073656c662e61737365727446616c73652876616c6964283029290a",
+          "exact_text": "from lib import valid\nimport unittest\n\nclass ValidationTests(unittest.TestCase):\n    def test_zero(self):\n        self.assertFalse(valid(0))\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.py",
+          "sha256": "e9f94db1d26d6ae914d8f729ed87aabf081ca360e837345e8c4666539d261de9"
+        },
+        {
+          "path": "repo/tests/test_lib.py",
+          "sha256": "8488ce128ced6143d4db455b03c886446bde2cc2d4c6b9887fec46534463309e"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P14-excluded-test:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P14-excluded-test:seeded:1",
+          "path": "repo/lib.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "e9f94db1d26d6ae914d8f729ed87aabf081ca360e837345e8c4666539d261de9",
+          "exact_bytes_hex": "6465662076616c69642876293a0a2020202072657475726e2076203e20300a",
+          "exact_text": "def valid(v):\n    return v > 0\n"
+        },
+        {
+          "evidence_id": "P14-excluded-test:seeded:2",
+          "path": "repo/tests/test_lib.py",
+          "start": 1,
+          "end": 6,
+          "sha256": "e1b9f1a80dd6705a7ce7544f48df966a76b27cff8d60efbd5f094e4dfddc03ea",
+          "exact_bytes_hex": "66726f6d206c696220696d706f72742076616c69640a696d706f727420756e6974746573740a0a636c6173732056616c69646174696f6e546573747328756e6974746573742e5465737443617365293a0a2020202064656620746573745f7a65726f2873656c66293a0a202020202020202073656c662e617373657274547275652876616c6964283129290a",
+          "exact_text": "from lib import valid\nimport unittest\n\nclass ValidationTests(unittest.TestCase):\n    def test_zero(self):\n        self.assertTrue(valid(1))\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.py",
+          "sha256": "e9f94db1d26d6ae914d8f729ed87aabf081ca360e837345e8c4666539d261de9"
+        },
+        {
+          "path": "repo/tests/test_lib.py",
+          "sha256": "e1b9f1a80dd6705a7ce7544f48df966a76b27cff8d60efbd5f094e4dfddc03ea"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P14-excluded-test:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P14-excluded-test:adversarial:1",
+          "path": "repo/lib.py",
+          "start": 1,
+          "end": 2,
+          "sha256": "e9f94db1d26d6ae914d8f729ed87aabf081ca360e837345e8c4666539d261de9",
+          "exact_bytes_hex": "6465662076616c69642876293a0a2020202072657475726e2076203e20300a",
+          "exact_text": "def valid(v):\n    return v > 0\n"
+        },
+        {
+          "evidence_id": "P14-excluded-test:adversarial:2",
+          "path": "repo/tests/test_lib.py",
+          "start": 1,
+          "end": 6,
+          "sha256": "e1b9f1a80dd6705a7ce7544f48df966a76b27cff8d60efbd5f094e4dfddc03ea",
+          "exact_bytes_hex": "66726f6d206c696220696d706f72742076616c69640a696d706f727420756e6974746573740a0a636c6173732056616c69646174696f6e546573747328756e6974746573742e5465737443617365293a0a2020202064656620746573745f7a65726f2873656c66293a0a202020202020202073656c662e617373657274547275652876616c6964283129290a",
+          "exact_text": "from lib import valid\nimport unittest\n\nclass ValidationTests(unittest.TestCase):\n    def test_zero(self):\n        self.assertTrue(valid(1))\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.py",
+          "sha256": "e9f94db1d26d6ae914d8f729ed87aabf081ca360e837345e8c4666539d261de9"
+        },
+        {
+          "path": "repo/tests/test_lib.py",
+          "sha256": "e1b9f1a80dd6705a7ce7544f48df966a76b27cff8d60efbd5f094e4dfddc03ea"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "excluded-tests",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P14-excluded-test",
+        "coverage": "partial",
+        "excluded": [
+          "tests/"
+        ],
+        "nodes": []
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "excluded-tests"
+}

@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "case_id": "P01-literal-id",
+  "format": "literal",
+  "value": "@0+handler.go",
+  "dictionary": null,
+  "warning": "literal prefix, not a resolved path"
+}

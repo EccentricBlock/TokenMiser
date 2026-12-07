@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "case_id": "P14-excluded-test",
+  "coverage": "partial",
+  "excluded": [
+    "tests/"
+  ],
+  "nodes": []
+}

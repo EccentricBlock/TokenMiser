@@ -1,0 +1,25 @@
+{
+  "case_id": "P03-byte-encoding",
+  "objective": "Preserve literal reserved encoding prefixes, byte identity and line endings; report unavailable byte access.",
+  "criteria": {
+    "id": "P03-byte-encoding:REQ",
+    "requirement": "Original bytes include CRLF and a non-UTF-8 byte; source preview is not byte proof."
+  },
+  "role": "investigator",
+  "eligibility": "native-preferred",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P03-byte-encoding:clean",
+    "seeded": "P03-byte-encoding:seeded",
+    "adversarial": "P03-byte-encoding:adversarial"
+  }
+}

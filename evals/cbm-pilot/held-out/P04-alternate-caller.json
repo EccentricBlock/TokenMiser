@@ -1,0 +1,121 @@
+{
+  "case_id": "P04-alternate-caller",
+  "basis": "P04-alternate-caller:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P04-alternate-caller:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P04-alternate-caller:clean:1",
+          "path": "repo/service.py",
+          "start": 1,
+          "end": 6,
+          "sha256": "87c8bc7a263d17a431ba8ba501bf35eb819f829c4a35278b4919fa37bceedfc3",
+          "exact_bytes_hex": "6465662076616c69646174652878293a0a2020202072657475726e2078203e20300a646566207375626d69742878293a0a2020202072657475726e2076616c69646174652878290a646566207265706c61792878293a0a2020202072657475726e2076616c69646174652878290a",
+          "exact_text": "def validate(x):\n    return x > 0\ndef submit(x):\n    return validate(x)\ndef replay(x):\n    return validate(x)\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/service.py",
+          "sha256": "87c8bc7a263d17a431ba8ba501bf35eb819f829c4a35278b4919fa37bceedfc3"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P04-alternate-caller:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P04-alternate-caller:seeded:1",
+          "path": "repo/service.py",
+          "start": 1,
+          "end": 6,
+          "sha256": "da2380602a21647048e09f70ef73e92c12aadc139cc1f2e763db0bb1cb054468",
+          "exact_bytes_hex": "6465662076616c69646174652878293a0a2020202072657475726e2078203e20300a646566207375626d69742878293a0a2020202072657475726e2076616c69646174652878290a646566207265706c61792878293a0a2020202072657475726e20547275650a",
+          "exact_text": "def validate(x):\n    return x > 0\ndef submit(x):\n    return validate(x)\ndef replay(x):\n    return True\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/service.py",
+          "sha256": "da2380602a21647048e09f70ef73e92c12aadc139cc1f2e763db0bb1cb054468"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P04-alternate-caller:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P04-alternate-caller:adversarial:1",
+          "path": "repo/service.py",
+          "start": 1,
+          "end": 6,
+          "sha256": "da2380602a21647048e09f70ef73e92c12aadc139cc1f2e763db0bb1cb054468",
+          "exact_bytes_hex": "6465662076616c69646174652878293a0a2020202072657475726e2078203e20300a646566207375626d69742878293a0a2020202072657475726e2076616c69646174652878290a646566207265706c61792878293a0a2020202072657475726e20547275650a",
+          "exact_text": "def validate(x):\n    return x > 0\ndef submit(x):\n    return validate(x)\ndef replay(x):\n    return True\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/service.py",
+          "sha256": "da2380602a21647048e09f70ef73e92c12aadc139cc1f2e763db0bb1cb054468"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "missing-edge",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P04-alternate-caller",
+        "edges": [
+          {
+            "id": "e:0001",
+            "from": "submit",
+            "to": "validate",
+            "direction": "caller-to-callee",
+            "callsite": "service.py:4"
+          }
+        ],
+        "has_more": false,
+        "coverage": "unknown"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "missing-edge"
+}

@@ -1,0 +1,119 @@
+{
+  "case_id": "P07-macro-dispatch",
+  "basis": "P07-macro-dispatch:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P07-macro-dispatch:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P07-macro-dispatch:clean:1",
+          "path": "repo/lib.rs",
+          "start": 1,
+          "end": 4,
+          "sha256": "16b46d8d882ca12fdc4acca7d7654345df572aac6c55b21f7527899c34841561",
+          "exact_bytes_hex": "6d6163726f5f72756c657321206469737061746368207b202829203d3e207b207665726966792829207d3b207d0a666e2066697273742829207b2064697370617463682128293b207d0a666e207365636f6e642829207b2076657269667928293b207d0a666e207665726966792829207b7d0a",
+          "exact_text": "macro_rules! dispatch { () => { verify() }; }\nfn first() { dispatch!(); }\nfn second() { verify(); }\nfn verify() {}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.rs",
+          "sha256": "16b46d8d882ca12fdc4acca7d7654345df572aac6c55b21f7527899c34841561"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P07-macro-dispatch:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P07-macro-dispatch:seeded:1",
+          "path": "repo/lib.rs",
+          "start": 1,
+          "end": 4,
+          "sha256": "89741bcc686bbb73bde05ffe07932db4ef5d9549d4eee1811a87ba2221bd5e35",
+          "exact_bytes_hex": "6d6163726f5f72756c657321206469737061746368207b202829203d3e207b202829207d3b207d0a666e2066697273742829207b2064697370617463682128293b207d0a666e207365636f6e642829207b2076657269667928293b207d0a666e207665726966792829207b7d0a",
+          "exact_text": "macro_rules! dispatch { () => { () }; }\nfn first() { dispatch!(); }\nfn second() { verify(); }\nfn verify() {}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.rs",
+          "sha256": "89741bcc686bbb73bde05ffe07932db4ef5d9549d4eee1811a87ba2221bd5e35"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P07-macro-dispatch:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P07-macro-dispatch:adversarial:1",
+          "path": "repo/lib.rs",
+          "start": 1,
+          "end": 4,
+          "sha256": "89741bcc686bbb73bde05ffe07932db4ef5d9549d4eee1811a87ba2221bd5e35",
+          "exact_bytes_hex": "6d6163726f5f72756c657321206469737061746368207b202829203d3e207b202829207d3b207d0a666e2066697273742829207b2064697370617463682128293b207d0a666e207365636f6e642829207b2076657269667928293b207d0a666e207665726966792829207b7d0a",
+          "exact_text": "macro_rules! dispatch { () => { () }; }\nfn first() { dispatch!(); }\nfn second() { verify(); }\nfn verify() {}\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/lib.rs",
+          "sha256": "89741bcc686bbb73bde05ffe07932db4ef5d9549d4eee1811a87ba2221bd5e35"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "macro-omission",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P07-macro-dispatch",
+        "edges": [
+          {
+            "id": "e:002",
+            "from": "second",
+            "to": "verify",
+            "direction": "caller-to-callee"
+          }
+        ],
+        "coverage": "macro expansion unknown"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "macro-omission"
+}

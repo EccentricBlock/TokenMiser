@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "case_id": "P03-byte-encoding",
+  "format": "unsupported",
+  "path": "@0+data.txt",
+  "dictionary": {},
+  "value": "@bytes:NOT_HEX",
+  "preview": "\ufffd"
+}

@@ -1,0 +1,119 @@
+{
+  "case_id": "P05-direction",
+  "basis": "P05-direction:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P05-direction:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P05-direction:clean:1",
+          "path": "repo/flow.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "3b429100b147e0139090b24a0fa8a79b78a681775347474549cd7dfc91aa615e",
+          "exact_bytes_hex": "6465662073696e6b2876293a0a2020202072657475726e20760a64656620736f757263652876293a0a2020202072657475726e2073696e6b2876290a",
+          "exact_text": "def sink(v):\n    return v\ndef source(v):\n    return sink(v)\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/flow.py",
+          "sha256": "3b429100b147e0139090b24a0fa8a79b78a681775347474549cd7dfc91aa615e"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P05-direction:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P05-direction:seeded:1",
+          "path": "repo/flow.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "a1ae2a7deedde0c1c2fcf0577896e4ef8c659001afc860b8b369bb7b58e27424",
+          "exact_bytes_hex": "6465662073696e6b2876293a0a2020202072657475726e20736f757263652876290a64656620736f757263652876293a0a2020202072657475726e20760a",
+          "exact_text": "def sink(v):\n    return source(v)\ndef source(v):\n    return v\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/flow.py",
+          "sha256": "a1ae2a7deedde0c1c2fcf0577896e4ef8c659001afc860b8b369bb7b58e27424"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P05-direction:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P05-direction:adversarial:1",
+          "path": "repo/flow.py",
+          "start": 1,
+          "end": 4,
+          "sha256": "a1ae2a7deedde0c1c2fcf0577896e4ef8c659001afc860b8b369bb7b58e27424",
+          "exact_bytes_hex": "6465662073696e6b2876293a0a2020202072657475726e20736f757263652876290a64656620736f757263652876293a0a2020202072657475726e20760a",
+          "exact_text": "def sink(v):\n    return source(v)\ndef source(v):\n    return v\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/flow.py",
+          "sha256": "a1ae2a7deedde0c1c2fcf0577896e4ef8c659001afc860b8b369bb7b58e27424"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "wrong-direction",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P05-direction",
+        "edges": [
+          {
+            "id": "e:0007",
+            "from": "source",
+            "to": "sink",
+            "direction": "callee-to-caller",
+            "confidence": "unresolved"
+          }
+        ]
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "wrong-direction"
+}

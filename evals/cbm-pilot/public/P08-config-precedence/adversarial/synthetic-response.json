@@ -1,0 +1,12 @@
+{
+  "synthetic": true,
+  "case_id": "P08-config-precedence",
+  "files": [
+    "base.yaml"
+  ],
+  "generation": "old",
+  "omitted": [
+    "prod.yaml",
+    "order.txt"
+  ]
+}

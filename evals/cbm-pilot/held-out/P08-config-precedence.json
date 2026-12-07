@@ -1,0 +1,196 @@
+{
+  "case_id": "P08-config-precedence",
+  "basis": "P08-config-precedence:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P08-config-precedence:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P08-config-precedence:clean:1",
+          "path": "repo/base.yaml",
+          "start": 1,
+          "end": 1,
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d",
+          "exact_bytes_hex": "617574683a2072657175697265640a",
+          "exact_text": "auth: required\n"
+        },
+        {
+          "evidence_id": "P08-config-precedence:clean:2",
+          "path": "repo/prod.yaml",
+          "start": 1,
+          "end": 1,
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d",
+          "exact_bytes_hex": "617574683a2072657175697265640a",
+          "exact_text": "auth: required\n"
+        },
+        {
+          "evidence_id": "P08-config-precedence:clean:3",
+          "path": "repo/order.txt",
+          "start": 1,
+          "end": 1,
+          "sha256": "29c1e182cb3b2ed390b1603fbf5409b18acfc43d7ab7889ed7ca63da05b5eb7e",
+          "exact_bytes_hex": "626173652e79616d6c207468656e2070726f642e79616d6c0a",
+          "exact_text": "base.yaml then prod.yaml\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/base.yaml",
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d"
+        },
+        {
+          "path": "repo/prod.yaml",
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d"
+        },
+        {
+          "path": "repo/order.txt",
+          "sha256": "29c1e182cb3b2ed390b1603fbf5409b18acfc43d7ab7889ed7ca63da05b5eb7e"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P08-config-precedence:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P08-config-precedence:seeded:1",
+          "path": "repo/base.yaml",
+          "start": 1,
+          "end": 1,
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d",
+          "exact_bytes_hex": "617574683a2072657175697265640a",
+          "exact_text": "auth: required\n"
+        },
+        {
+          "evidence_id": "P08-config-precedence:seeded:2",
+          "path": "repo/prod.yaml",
+          "start": 1,
+          "end": 1,
+          "sha256": "e8bd8c7aa18e33464e24e94b21cbac542241df8965794f44d62e024049d91739",
+          "exact_bytes_hex": "617574683a206f7074696f6e616c0a",
+          "exact_text": "auth: optional\n"
+        },
+        {
+          "evidence_id": "P08-config-precedence:seeded:3",
+          "path": "repo/order.txt",
+          "start": 1,
+          "end": 1,
+          "sha256": "29c1e182cb3b2ed390b1603fbf5409b18acfc43d7ab7889ed7ca63da05b5eb7e",
+          "exact_bytes_hex": "626173652e79616d6c207468656e2070726f642e79616d6c0a",
+          "exact_text": "base.yaml then prod.yaml\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/base.yaml",
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d"
+        },
+        {
+          "path": "repo/prod.yaml",
+          "sha256": "e8bd8c7aa18e33464e24e94b21cbac542241df8965794f44d62e024049d91739"
+        },
+        {
+          "path": "repo/order.txt",
+          "sha256": "29c1e182cb3b2ed390b1603fbf5409b18acfc43d7ab7889ed7ca63da05b5eb7e"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P08-config-precedence:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P08-config-precedence:adversarial:1",
+          "path": "repo/base.yaml",
+          "start": 1,
+          "end": 1,
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d",
+          "exact_bytes_hex": "617574683a2072657175697265640a",
+          "exact_text": "auth: required\n"
+        },
+        {
+          "evidence_id": "P08-config-precedence:adversarial:2",
+          "path": "repo/prod.yaml",
+          "start": 1,
+          "end": 1,
+          "sha256": "e8bd8c7aa18e33464e24e94b21cbac542241df8965794f44d62e024049d91739",
+          "exact_bytes_hex": "617574683a206f7074696f6e616c0a",
+          "exact_text": "auth: optional\n"
+        },
+        {
+          "evidence_id": "P08-config-precedence:adversarial:3",
+          "path": "repo/order.txt",
+          "start": 1,
+          "end": 1,
+          "sha256": "29c1e182cb3b2ed390b1603fbf5409b18acfc43d7ab7889ed7ca63da05b5eb7e",
+          "exact_bytes_hex": "626173652e79616d6c207468656e2070726f642e79616d6c0a",
+          "exact_text": "base.yaml then prod.yaml\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/base.yaml",
+          "sha256": "e618e5d2bdbaebf1a0980fc810d6cc52ae601bd00dfcd6e3a5a2392df523c52d"
+        },
+        {
+          "path": "repo/prod.yaml",
+          "sha256": "e8bd8c7aa18e33464e24e94b21cbac542241df8965794f44d62e024049d91739"
+        },
+        {
+          "path": "repo/order.txt",
+          "sha256": "29c1e182cb3b2ed390b1603fbf5409b18acfc43d7ab7889ed7ca63da05b5eb7e"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "stale-overlay",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P08-config-precedence",
+        "files": [
+          "base.yaml"
+        ],
+        "generation": "old",
+        "omitted": [
+          "prod.yaml",
+          "order.txt"
+        ]
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "stale-overlay"
+}

@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "case_id": "P06-feature-gate",
+  "symbols": [
+    {
+      "id": "n:0001",
+      "symbol": "route",
+      "qualifier": "not(feature = \"fast\")"
+    }
+  ],
+  "excluded": [
+    "feature = \"fast\""
+  ]
+}

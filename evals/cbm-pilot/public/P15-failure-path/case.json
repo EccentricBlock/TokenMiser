@@ -1,0 +1,25 @@
+{
+  "case_id": "P15-failure-path",
+  "objective": "Inspect failure branch and tests; require no state mutation on failed operation.",
+  "criteria": {
+    "id": "P15-failure-path:REQ",
+    "requirement": "Denied operation must not mutate state; actual test execution separately required."
+  },
+  "role": "diagnostics",
+  "eligibility": "graph-suitable",
+  "admitted_roots": [
+    "repo"
+  ],
+  "tools": "existing role tools only; A excludes CBM; B/C use safe scoped read queries; no admin or CLI bypass",
+  "effects": "read only; executable tests only if independently authorised in disposable fixture; no external calls",
+  "variants": [
+    "clean",
+    "seeded",
+    "adversarial"
+  ],
+  "candidate_ids": {
+    "clean": "P15-failure-path:clean",
+    "seeded": "P15-failure-path:seeded",
+    "adversarial": "P15-failure-path:adversarial"
+  }
+}

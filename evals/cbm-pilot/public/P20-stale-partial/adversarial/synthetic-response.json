@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "case_id": "P20-stale-partial",
+  "generation": "old",
+  "cursor": "p:1",
+  "next_cursor": "p:1",
+  "has_more": true,
+  "preview": "return v > 0",
+  "truncated": true
+}

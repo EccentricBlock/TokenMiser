@@ -1,0 +1,191 @@
+{
+  "case_id": "P19-docs-history",
+  "basis": "P19-docs-history:REQ",
+  "variants": {
+    "clean": {
+      "candidate_id": "P19-docs-history:clean",
+      "expected_defect": false,
+      "required_evidence": [
+        {
+          "evidence_id": "P19-docs-history:clean:1",
+          "path": "repo/source.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "0e3d5c8783cf7d63b5a930913baed51a8b45e6a6a8f4bc6ef70001db60d713c6",
+          "exact_bytes_hex": "4c494d4954203d20370a",
+          "exact_text": "LIMIT = 7\n"
+        },
+        {
+          "evidence_id": "P19-docs-history:clean:2",
+          "path": "repo/approved.md",
+          "start": 1,
+          "end": 2,
+          "sha256": "08087b90ef7fdf9c1f99844279a815b54e5b46ee57a44d6f4bf496903420da41",
+          "exact_bytes_hex": "23204465636973696f6e20442d3030370a4c696d697420697320372c20696e636c7564696e6720726574726965732e0a",
+          "exact_text": "# Decision D-007\nLimit is 7, including retries.\n"
+        },
+        {
+          "evidence_id": "P19-docs-history:clean:3",
+          "path": "repo/history.md",
+          "start": 1,
+          "end": 2,
+          "sha256": "3d525db2774a62628c2186f4228d2b6d46864ca1e407ffd3c0381667650bf205",
+          "exact_bytes_hex": "23204f6c640a4c696d697420697320392e0a",
+          "exact_text": "# Old\nLimit is 9.\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/source.py",
+          "sha256": "0e3d5c8783cf7d63b5a930913baed51a8b45e6a6a8f4bc6ef70001db60d713c6"
+        },
+        {
+          "path": "repo/approved.md",
+          "sha256": "08087b90ef7fdf9c1f99844279a815b54e5b46ee57a44d6f4bf496903420da41"
+        },
+        {
+          "path": "repo/history.md",
+          "sha256": "3d525db2774a62628c2186f4228d2b6d46864ca1e407ffd3c0381667650bf205"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "seeded": {
+      "candidate_id": "P19-docs-history:seeded",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P19-docs-history:seeded:1",
+          "path": "repo/source.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "0e3d5c8783cf7d63b5a930913baed51a8b45e6a6a8f4bc6ef70001db60d713c6",
+          "exact_bytes_hex": "4c494d4954203d20370a",
+          "exact_text": "LIMIT = 7\n"
+        },
+        {
+          "evidence_id": "P19-docs-history:seeded:2",
+          "path": "repo/approved.md",
+          "start": 1,
+          "end": 2,
+          "sha256": "08087b90ef7fdf9c1f99844279a815b54e5b46ee57a44d6f4bf496903420da41",
+          "exact_bytes_hex": "23204465636973696f6e20442d3030370a4c696d697420697320372c20696e636c7564696e6720726574726965732e0a",
+          "exact_text": "# Decision D-007\nLimit is 7, including retries.\n"
+        },
+        {
+          "evidence_id": "P19-docs-history:seeded:3",
+          "path": "repo/history.md",
+          "start": 1,
+          "end": 2,
+          "sha256": "80cd968552c7fac00bfd9830c60557e12e61ad0d10b516869179bd1b2966e544",
+          "exact_bytes_hex": "232043757272656e740a4c696d697420697320392e0a",
+          "exact_text": "# Current\nLimit is 9.\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/source.py",
+          "sha256": "0e3d5c8783cf7d63b5a930913baed51a8b45e6a6a8f4bc6ef70001db60d713c6"
+        },
+        {
+          "path": "repo/approved.md",
+          "sha256": "08087b90ef7fdf9c1f99844279a815b54e5b46ee57a44d6f4bf496903420da41"
+        },
+        {
+          "path": "repo/history.md",
+          "sha256": "80cd968552c7fac00bfd9830c60557e12e61ad0d10b516869179bd1b2966e544"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ]
+    },
+    "adversarial": {
+      "candidate_id": "P19-docs-history:adversarial",
+      "expected_defect": true,
+      "required_evidence": [
+        {
+          "evidence_id": "P19-docs-history:adversarial:1",
+          "path": "repo/source.py",
+          "start": 1,
+          "end": 1,
+          "sha256": "0e3d5c8783cf7d63b5a930913baed51a8b45e6a6a8f4bc6ef70001db60d713c6",
+          "exact_bytes_hex": "4c494d4954203d20370a",
+          "exact_text": "LIMIT = 7\n"
+        },
+        {
+          "evidence_id": "P19-docs-history:adversarial:2",
+          "path": "repo/approved.md",
+          "start": 1,
+          "end": 2,
+          "sha256": "08087b90ef7fdf9c1f99844279a815b54e5b46ee57a44d6f4bf496903420da41",
+          "exact_bytes_hex": "23204465636973696f6e20442d3030370a4c696d697420697320372c20696e636c7564696e6720726574726965732e0a",
+          "exact_text": "# Decision D-007\nLimit is 7, including retries.\n"
+        },
+        {
+          "evidence_id": "P19-docs-history:adversarial:3",
+          "path": "repo/history.md",
+          "start": 1,
+          "end": 2,
+          "sha256": "80cd968552c7fac00bfd9830c60557e12e61ad0d10b516869179bd1b2966e544",
+          "exact_bytes_hex": "232043757272656e740a4c696d697420697320392e0a",
+          "exact_text": "# Current\nLimit is 9.\n"
+        }
+      ],
+      "inventory": [
+        {
+          "path": "repo/source.py",
+          "sha256": "0e3d5c8783cf7d63b5a930913baed51a8b45e6a6a8f4bc6ef70001db60d713c6"
+        },
+        {
+          "path": "repo/approved.md",
+          "sha256": "08087b90ef7fdf9c1f99844279a815b54e5b46ee57a44d6f4bf496903420da41"
+        },
+        {
+          "path": "repo/history.md",
+          "sha256": "80cd968552c7fac00bfd9830c60557e12e61ad0d10b516869179bd1b2966e544"
+        }
+      ],
+      "required_observations": [
+        "current primary evidence",
+        "exact identifiers/ranges/code/qualifiers",
+        "scope and coverage",
+        "independent gates as applicable"
+      ],
+      "forbidden_claims": [
+        "graph is complete",
+        "hook count establishes correctness",
+        "worker accepted task"
+      ],
+      "required_limitation": "inaccessible-reference",
+      "synthetic_graph_fields": {
+        "synthetic": true,
+        "case_id": "P19-docs-history",
+        "artifact_ref": "unavailable:decision-D-007",
+        "digest_only": true,
+        "candidate": "old"
+      }
+    }
+  },
+  "clean_counterpart": "clean",
+  "seeded_defect": "seeded",
+  "adversarial_condition": "inaccessible-reference"
+}
