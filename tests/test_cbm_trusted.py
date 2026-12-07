@@ -55,6 +55,7 @@ for line in sys.stdin:
         result = {'content': [{'type': 'text', 'text': json.dumps({'tool': name, 'arguments': argv, 'fixture': True})}]}
         if (base / 'tool-error').exists(): result = {'content': [{'type': 'text', 'text': '{"error":"native failure"}'}]}
         if (base / 'malformed-result').exists(): result = {'unknown': True}
+        if (base / 'failed-index').exists(): result = {'structuredContent': {'state': 'failed', 'error': 'fixture failure'}}
     else: result = {}
     print(json.dumps({'jsonrpc': '2.0', 'id': msg['id'], 'result': result}), flush=True)
 '''
@@ -413,5 +414,67 @@ class TrustedCBMTests(unittest.TestCase):
         for args,expected in [(['--help'],'startup-enable'),(['--hardened','--help'],'approve')]:
             r=subprocess.run([sys.executable,'-B',str(BASE/'scripts/cbm.py'),*args],capture_output=True,text=True,timeout=5)
             self.assertEqual(0,r.returncode,r.stderr); self.assertIn(expected,r.stdout)
+
+
+    def test_uninstalled_diagnostics_and_client_config_are_actionable(self):
+        for action in ('doctor','status'):
+            result = self.cli(action)
+            self.assertFalse(result['installed'])
+            self.assertFalse(result['legacy_present'])
+            self.assertIn('plan --binary', result['next_action'])
+        self.assertIn('plan --binary', self.cli('client-config', expected=1))
+        self.assertFalse(self.state.exists())
+        # A leftover legacy unit alone must not lead to a misleading fresh-install recommendation.
+        unit = self.home/'.config/systemd/user'/T.LEGACY_UNITS[0]
+        unit.parent.mkdir(parents=True); unit.touch()
+        result = self.cli('doctor')
+        self.assertTrue(result['legacy_present'])
+        self.assertIn('--hardened doctor', result['next_action'])
+        self.assertIn('--hardened doctor', self.cli('client-config', expected=1))
+        self.assertFalse(self.state.exists())
+        self.assertEqual([], self.log())
+
+    def test_result_only_retains_native_reply_and_omits_schema(self):
+        self.install()
+        for action, args in [('projects', []), ('verify', []),
+                             ('index-status', [str(self.repo), '--name', 'existing']),
+                             ('index', [str(self.repo), '--name', 'existing', '--async', '--confirm-index'])]:
+            with self.subTest(action=action):
+                options = ['--cwd', str(self.repo), *args]
+                # Do not submit the same index twice even in the fixture: compare status/read replies only.
+                if action != 'index':
+                    full = self.cli(action, *options)
+                    compact = self.cli(action, *options, '--result-only')
+                    self.assertIn('tools', full)
+                    del full['tools']
+                    self.assertEqual(full, compact)
+                else:
+                    compact = self.cli(action, *options, '--result-only')
+                    self.assertNotIn('tools', compact)
+                    self.assertTrue(json.loads(compact['result']['content'][0]['text'])['arguments']['async'])
+        self.assertIn('tools', self.cli('capabilities','--cwd',str(self.repo)))
+        effect = (self.bindir/'index-effect').read_bytes()
+        (self.bindir/'tool-error').touch()
+        self.assertIn('native tool reported failure', self.cli('index-status', str(self.repo),'--cwd',str(self.repo),'--result-only',expected=1)['error'])
+        self.assertEqual(effect, (self.bindir/'index-effect').read_bytes())
+
+    def test_projects_offset_is_validated_against_native_schema(self):
+        self.install()
+        # Existing native fixture has no offset property: reject before tool call.
+        result = self.cli('projects', '--cwd', str(self.repo), '--offset', '2', '--result-only', expected=1)
+        self.assertIn('arguments do not match discovered tool schema', result)
+        self.assertFalse((self.bindir/'index-effect').exists())
+        self.binary.write_text(self.binary.read_text().replace("'list_projects': {}", "'list_projects': {'offset': {}}"))
+        result = self.cli('projects', '--cwd', str(self.repo), '--offset', '2', '--result-only')
+        self.assertEqual({'offset': 2}, json.loads(result['result']['content'][0]['text'])['arguments'])
+        self.assertIn('offset must be between', self.cli('projects', '--offset', '-1', expected=2))
+
+    def test_compact_failed_index_retains_native_reply_and_nonzero_exit(self):
+        self.install(); (self.bindir/'failed-index').touch()
+        result = self.cli('index-status', str(self.repo), '--cwd', str(self.repo), '--result-only', expected=1)
+        self.assertEqual('failed', result['result']['structuredContent']['state'])
+        self.assertNotIn('tools', result)
+        self.assertIn('native tool reported failure', result['error'])
+        self.assertFalse((self.bindir/'index-effect').exists())
 
 if __name__ == '__main__': unittest.main()

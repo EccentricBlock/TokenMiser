@@ -73,7 +73,7 @@ Unit tests use temporary fixture harnesses; no Claude client required. The evide
 ## Release checklist
 
 - All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
-- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.5.2` (final distribution); Recorder separately `1.5.0`, schema 1). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
+- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.5.3` (RC1 distribution); Recorder separately `1.5.0`, schema 1). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
 - Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical `docs/test-results.txt` is not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
@@ -125,3 +125,7 @@ Use [release assessment](release-v1.5.1.md) and the current trusted sections of 
 ## v1.5.2 knowledge setup
 
 Use [release assessment](release-v1.5.2.md), [operations](knowledge-operations.md) and [review and curation](knowledge-review-and-curation.md). The product installer version changes; recorder and CBM component versions and all knowledge schemas remain unchanged. Test explicit source permissions, managed root/ancestor refusals, stable IDs, enabled/disabled harness status, scope revocation, publication retry, terminal versus active journal, and curation separate from acceptance. The user's existing store is not a disposable fixture. Do not delete or regenerate its metadata during release testing.
+
+## v1.5.3 operator setup
+
+Use the [operator setup runbook](operator-setup.md). Test installer target refusal and explicit target success, alias warnings and manifest inventory, missing CBM guidance, compact output and collision-checked status observation. Preserve trusted CBM component 1.5.1, hardened component 1.4.0 and knowledge schemas. Live harness/index state requires actual host evidence.

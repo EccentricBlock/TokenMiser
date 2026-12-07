@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.5.2 is a knowledge usability release retaining trusted-host CBM and the v1.5.0 Engineer/Reviewer architecture of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.5.3 Final is an operator setup release retaining v1.5.2 knowledge behaviour, trusted-host CBM and the v1.5.0 Engineer/Reviewer architecture of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -92,3 +92,7 @@ Read the [normative specification](docs/specifications/tokenmiser-v1.5.0-enginee
 ## v1.5.2 knowledge setup maintenance
 
 Read [release assessment](docs/release-v1.5.2.md), [operations](docs/knowledge-operations.md) and [review and curation](docs/knowledge-review-and-curation.md). Review `scripts/knowledge_state.py`, `knowledge_registry.py`, `knowledge.py`, `knowledge_bundle.py`, `knowledge_health.py` and immediate capture/assurance callers. The process umask and writable current-user-owned source directory permissions are advisory; managed-store modes, ancestry, ownership, physical paths and scope checks remain enforced. No automatic chmod, XDG migration, scope revocation or external MCP/submodule removal. Keep stage and recovery journal IDs distinct; publish returns the stage ID as `transaction_id`. Keep acceptance and curation separate; test both via the native-backed disposable CLI fixtures. Test umasks 0000, 0002, 0007, 0022 and 0077, and document actual dependency/runtime results rather than pinning versions.
+
+## v1.5.3 operator setup
+
+Read the [operator setup and per-repository indexing runbook](docs/operator-setup.md). Review `scripts/install.py`, `scripts/cbm_trusted.py`, `examples/cbm_index_evidence.py` and the affected tests. Guard implicit targets inside the source/provider directories, retain original ownership and alias contracts, and distinguish native status from identity, membership, freshness and coverage. No graph writes by the observer, native-configured effects still possible; no new live host acceptance is inferred.

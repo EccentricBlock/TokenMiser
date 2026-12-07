@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.2'
+VERSION = '1.5.3'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -602,7 +602,7 @@ def main(argv=None):
     parser.add_argument('--agents', nargs='+', choices=('all', *ROLES), help='Desired capability groups, including dependencies; omitted retains current selection or defaults to all')
     parser.add_argument('--task-tools', nargs='+', help='Exact reviewed task MCP names for Task Clerk only')
     parser.add_argument('--no-task-tools', action='store_true', help='Remove Task Clerk task MCP tools')
-    parser.add_argument('--target', type=Path, default=Path.cwd())
+    parser.add_argument('--target', type=Path, help='Existing harness root; defaults to cwd outside skill/provider directories')
     parser.add_argument('--mcp-server')
     turns = parser.add_mutually_exclusive_group()
     turns.add_argument('--max-turns', type=int)
@@ -627,9 +627,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         # An explicitly symlinked target is rejected; canonical parent aliases are resolved.
-        if args.target.is_symlink():
+        target = args.target if args.target is not None else Path.cwd()
+        if target.is_symlink():
             raise ValueError('Symlink target refused')
-        root = args.target.resolve(strict=True)
+        root = target.resolve(strict=True)
+        inside_source = root == BASE or BASE in root.parents
+        if args.target is None and (inside_source or {'.agents', '.claude'} & set(root.parts)):
+            raise ValueError(f'Current directory is inside a skill/provider directory: {root}; specify --target /absolute/harness-root')
+        if inside_source and args.action in ('install', 'add', 'remove'):
+            raise ValueError(f'Target is inside the TokenMiser source: {root}; specify --target /absolute/harness-root')
+        # Explicit targets do not make a provider subtree a harness. Keep
+        # explicit inspection/uninstall available for recovery of old mistakes.
+        if args.action in ('install', 'add', 'remove') and ({'.agents', '.claude'} & (set(root.parts) | set(target.absolute().parts))):
+            raise ValueError(f'Target is inside a skill/provider directory: {root}; specify --target /absolute/harness-root')
         if not root.is_dir() or root in (Path.home().resolve(), Path(root.anchor)):
             raise ValueError('Target must be an existing harness directory, not home or filesystem root')
         with workspace_lock(root):
@@ -639,7 +649,22 @@ def main(argv=None):
             if args.action == 'list':
                 if any((args.agents is not None, args.agents_md is not None, args.dry_run, args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None, args.task_tools is not None, args.no_task_tools, args.knowledge is not None)):
                     raise ValueError('List accepts only target')
-                print(json.dumps({'installed': owned_roles(owned) or [], 'available': list(ROLES), 'dependencies': DEPENDENCIES, 'definitions': selected_agent_names(owned['roles']) if owned else [], 'task_tools': config.get('task_tools', []), 'mcp_access': 'inherited' if config.get('inherit_mcp') else 'explicit', 'status': 'owned manifest only; run check for file integrity'}, indent=2))
+                inventory = []
+                if owned:
+                    for path, expected_hash in sorted(owned['files'].items()):
+                        physical_path = next((physical + path[len(logical):]
+                                              for logical, physical in current_layout.items()
+                                              if path.startswith(logical + '/')), path)
+                        inventory.append({'logical': path, 'physical': physical_path,
+                                          'expected_sha256': expected_hash})
+                print(json.dumps({'installed': owned_roles(owned) or [], 'available': list(ROLES),
+                                  'dependencies': DEPENDENCIES,
+                                  'definitions': selected_agent_names(owned['roles']) if owned else [],
+                                  'task_tools': config.get('task_tools', []),
+                                  'mcp_access': 'inherited' if config.get('inherit_mcp') else 'explicit',
+                                  'target': str(root), 'manifest': STATE, 'owned_files': inventory,
+                                  'owns_agents_md_block': bool(owned and 'agents_md' in owned),
+                                  'status': 'owned manifest only; run check for file integrity'}, indent=2))
                 return 0
             if args.action in ('add', 'remove'):
                 if not args.agents:
@@ -707,12 +732,15 @@ def main(argv=None):
                 from knowledge_native import available
                 import warnings
                 from knowledge_state import KnowledgePermissionWarning, warn_umask
-                with warnings.catch_warnings():
-                    warnings.simplefilter('always',KnowledgePermissionWarning)
-                    warn_umask()
-                    policy = OperatorStore(roots()).status(str(root))
+                try:
+                    with warnings.catch_warnings():
+                        warnings.simplefilter('always', KnowledgePermissionWarning)
+                        warn_umask()
+                        policy = OperatorStore(roots()).status(str(root))
+                except (OSError, ValueError) as exc:
+                    raise ValueError(f'Knowledge prerequisite check failed for target {root}: {exc}; inspect knowledge.py status --harness with this exact target') from exc
                 if not policy.get('metadata_enabled') or not policy.get('registry_ready') or policy.get('pending_registry') or not available():
-                    raise ValueError('Knowledge requires enabled registered harness, consistent registry/catalogue and local validator dependencies; use --no-knowledge to remove owned references')
+                    raise ValueError(f'Knowledge prerequisites not met for target {root}: enabled registered harness, consistent registry/catalogue and local validator dependencies required; inspect knowledge.py status --harness with this exact target, or use --no-knowledge to remove owned references')
                 if 'documentarian' not in roles:
                     print('Knowledge: Documentarian not selected; substantive curation remains pending.')
             validate(config)
@@ -740,6 +768,8 @@ def main(argv=None):
             for logical, physical in current_layout.items():
                 if logical != physical:
                     print(f'ALIAS: {logical} -> {physical} (shared with other consumers)')
+                    if args.action != 'check' and any(p.startswith(logical + '/') and old != new for p, old, new in changes):
+                        print(f'WARNING: planned changes affect shared physical directory {root / physical}; other harnesses and nested Git repositories/submodules may see these changes. Review their Git status and the ownership manifest; uninstall or --no-knowledge removes only applicable owned files.', file=sys.stderr)
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
                 return int(any(a != b for _, a, b in changes))

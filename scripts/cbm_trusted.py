@@ -570,9 +570,21 @@ def enable_startup(state, home, m, start=False):
             'pre_login': 'depends on existing user lingering; unchanged'}
 
 
+def legacy_present(home):
+    return (os.path.lexists(home / '.config/tokenmiser/cbm/manifest.json')
+            or any(os.path.lexists(home / '.config/systemd/user' / n) for n in LEGACY_UNITS))
+
+
+def installation_guidance(home):
+    if legacy_present(home):
+        return ('Inspect legacy state with --hardened doctor; transition only verified inactive unapproved staging, '
+                'or use its original owning removal workflow before trusted install.')
+    return ('Run plan --binary /absolute/path/to/codebase-memory-mcp, then install with the same selected binary; '
+            '--start and --systemd are optional.')
+
+
 def check_legacy(home):
-    legacy = home / '.config/tokenmiser/cbm/manifest.json'
-    if os.path.lexists(legacy) or any(os.path.lexists(home / '.config/systemd/user' / n) for n in LEGACY_UNITS):
+    if legacy_present(home):
         raise ValueError('legacy CBM integration present; run transition for inactive unapproved staging or original owning removal')
 
 
@@ -700,6 +712,13 @@ def remove(state, home, m, confirm_unit_stop=False):
     return result
 
 
+class NativeReplyError(ValueError):
+    """Preserve an actual native failure reply for compact diagnostic callers."""
+    def __init__(self, message, result):
+        super().__init__(message)
+        self.result = result
+
+
 def active_query(m, home, cwd, tool=None, arguments=None, call_timeout=120):
     if m['mode'] == 'trusted':
         check_legacy(home)
@@ -720,8 +739,9 @@ def active_query(m, home, cwd, tool=None, arguments=None, call_timeout=120):
                     or any(k not in props for k in arguments)):
                 raise ValueError('arguments do not match discovered tool schema; inspect capabilities')
             reply = session.request('tools/call', {'name': tool, 'arguments': arguments}, timeout=call_timeout)
+            result['result'] = reply
             if reply.get('isError', False) is not False:
-                raise ValueError('native tool reported error: ' + tool)
+                raise NativeReplyError('native tool reported error: ' + tool, result)
             content = reply.get('content')
             structured = reply.get('structuredContent')
             if not isinstance(content, list) and not isinstance(structured, dict):
@@ -734,7 +754,7 @@ def active_query(m, home, cwd, tool=None, arguments=None, call_timeout=120):
                 except (ValueError, TypeError):
                     pass  # plain text is valid MCP; do not infer semantic success
             if isinstance(payload, dict) and (payload.get('error') or payload.get('success') is False or payload.get('state') in ('failed', 'error', 'cancelled') or payload.get('status') in ('failed', 'error', 'cancelled')):
-                raise ValueError('native tool reported failure: ' + tool + ': ' + str(payload)[:2048])
+                raise NativeReplyError('native tool reported failure: ' + tool + ': ' + str(payload)[:2048], result)
             result['result'] = reply  # retain native response shape, no inferred freshness
         return result
 
@@ -744,6 +764,13 @@ def timeout_seconds(value):
     if not 1 <= seconds <= 86400:
         raise argparse.ArgumentTypeError('timeout must be between 1 and 86400 seconds')
     return seconds
+
+
+def nonnegative_offset(value):
+    offset = int(value)
+    if offset < 0 or offset > 2147483647:
+        raise argparse.ArgumentTypeError('offset must be between 0 and 2147483647')
+    return offset
 
 
 def parser():
@@ -773,6 +800,10 @@ def parser():
         q = s.add_parser(name); q.add_argument('root', nargs='+'); q.add_argument('--dry-run', action='store_true')
     for name in ('capabilities', 'projects', 'verify', 'index', 'index-status'):
         q = s.add_parser(name); q.add_argument('--cwd', default=os.getcwd())
+        if name in ('projects', 'verify', 'index', 'index-status'):
+            q.add_argument('--result-only', action='store_true', help='omit discovered tool schemas; retain protocol, native MCP result and notes')
+        if name == 'projects':
+            q.add_argument('--offset', type=nonnegative_offset, help='explicit native page offset; requires discovered schema support')
         if name in ('index', 'index-status'):
             q.add_argument('root'); q.add_argument('--name')
         if name == 'index':
@@ -804,7 +835,7 @@ def main(argv=None):
             if action == 'plan':
                 if args.import_legacy_inventory:
                     import_inventory(state, m)
-                result = {'plan': m, 'native_checks': 'not run', 'legacy_present': (home / '.config/tokenmiser/cbm/manifest.json').exists()}
+                result = {'plan': m, 'native_checks': 'not run', 'legacy_present': legacy_present(home)}
             else:
                 with locked(state):
                     if read(state / 'journal.json') is not None:
@@ -840,7 +871,7 @@ def main(argv=None):
             if pending:
                 result = {'installed': None, 'pending_transaction': True, 'readiness': 'unknown; recover file transaction before native operations'}
             elif m is None:
-                result = {'installed': False, 'legacy_present': (home / '.config/tokenmiser/cbm/manifest.json').exists()}
+                result = {'installed': False, 'legacy_present': legacy_present(home), 'next_action': installation_guidance(home)}
             else:
                 result = {'installed': True, 'mode': m['mode'], 'binary': m['binary'], 'roots': m['roots'], 'collections': m.get('collections', {}),
                           'version': observed_command(m, home, ['--version']), 'daemon_status': daemon_status(m, home),
@@ -852,6 +883,9 @@ def main(argv=None):
                         result['startup_unit'] = {verb: dict(zip(('exit','output'),systemctl(home, verb, UNIT))) for verb in ('is-active','is-enabled')}
                     except (ValueError, OSError, TimeoutError, subprocess.SubprocessError) as exc:
                         result['startup_unit'] = {'error': str(exc)}
+        elif action == 'client-config' and not os.path.lexists(manifest_path(state)) and not os.path.lexists(state / 'journal.json'):
+            # Do not create a state directory merely to explain a missing installation.
+            raise ValueError('No trusted/external integration configured. ' + installation_guidance(home))
         else:
             with locked(state):
                 if action == 'recover':
@@ -864,7 +898,7 @@ def main(argv=None):
                     else:
                         m = load(state)
                         if m is None:
-                            raise ValueError('run install first')
+                            raise ValueError('No trusted/external integration configured. ' + installation_guidance(home))
                         if action == 'client-config': result = templates(m)
                         elif action == 'configure': result = configure(state, home, m, args.harness, args.config)
                         elif action == 'startup-enable': result = enable_startup(state, home, m)
@@ -907,7 +941,8 @@ def main(argv=None):
                             result = active_query(m, home, args.cwd)
                             result['version'] = observed_command(m, home, ['--version'])
                             result['daemon_help'] = observed_command(m, home, ['daemon','--help'])
-                        elif action == 'projects': result = active_query(m, home, args.cwd, 'list_projects', {})
+                        elif action == 'projects':
+                            result = active_query(m, home, args.cwd, 'list_projects', {} if args.offset is None else {'offset': args.offset})
                         elif action == 'verify':
                             result = active_query(m, home, args.cwd, args.query_tool if args.project else 'list_projects', {'project': args.project} if args.project else {})
                             result['mcp_query'] = 'response received; semantic correctness and graph freshness not certified'
@@ -919,8 +954,18 @@ def main(argv=None):
                             elif args.async_index: params['async'] = True
                             result = active_query(m, home, args.cwd, 'index_repository', params, call_timeout=getattr(args, 'timeout', 120))
                             result['note'] = 'native response; verify index completion and freshness separately; do not retry uncertain results automatically'
+        if getattr(args, 'result_only', False):
+            result.pop('tools', None)
         print(encode(result).decode(), end='')
         return 0
+    except NativeReplyError as exc:
+        if getattr(args, 'result_only', False):
+            result = dict(exc.result)
+            result.pop('tools', None)
+            result['error'] = str(exc)
+            print(encode(result).decode(), end='')
+        print('CBM trusted operation incomplete: ' + str(exc), file=sys.stderr)
+        return 1
     except (ValueError, OSError, KeyError, TypeError, AttributeError, RuntimeError, TimeoutError, EOFError, RecursionError, subprocess.SubprocessError) as exc:
         print('CBM trusted operation incomplete: ' + str(exc), file=sys.stderr)
         return 1

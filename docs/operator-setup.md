@@ -1,0 +1,143 @@
+# Operator setup and per-repository indexing
+
+[Agent management](../references/agent-management.md) · [CBM installation](cbm-installation.md) · [Knowledge operations](knowledge-operations.md)
+
+This is a fresh-operator checklist, not permission to modify an existing harness. The agent installer, account-level CBM, managed knowledge, native graph inventory and live client loading are separate. Do not reinstall or reindex an already working subsystem to make the checklist appear complete. The Omen examples assume an ordinary non-root Linux user, the skill at `.agents/skills/tokenmiser`, and `repos/` as a container of independent checkouts. Adjust only explicitly authorised paths. No implicit permissions, commit, push, scope revocation, root unregister, graph deletion, service stop or harness configuration changes. These examples are decision branches: execute one command at a time, inspect the exit and output, and do not paste mutating examples as one script.
+
+## Establish the actual baseline
+
+Run from the authorised host, not an unrelated execution container. Set `SCRATCH` to the existing session scratchpad (not a guessed `/tmp` path). Keep command output and private internal metadata there. The following commands are read-only in intent. Use `git --no-optional-locks` to avoid optional index refresh writes; compare the before and after snapshots. The nested repository status may expose pre-existing work; do not stage or clean it.
+
+```bash
+HARNESS="$HOME/Work/projects/harness"
+TM="$HARNESS/.agents/skills/tokenmiser"
+INSTALLER="$TM/scripts/install.py"
+CBM="$TM/scripts/cbm.py"
+KNOWLEDGE="$TM/scripts/knowledge.py"
+# Set SCRATCH to your actual existing session scratchpad before recording evidence.
+run() { printf 'Command:'; printf ' %q' "$@"; printf '\n'; "$@"; rc=$?; printf 'Exit: %s\n' "$rc"; return "$rc"; }
+run git --no-optional-locks -C "$HARNESS" status --short --branch --untracked-files=all
+run git --no-optional-locks -C "$HARNESS/.agents/skills" rev-parse --show-toplevel
+run git --no-optional-locks -C "$HARNESS/.agents/skills" status --short --branch --untracked-files=all
+run git --no-optional-locks -C "$TM" rev-parse --show-toplevel
+run git --no-optional-locks -C "$TM" status --short --branch --untracked-files=all
+run python3 -B "$INSTALLER" --version
+```
+
+Retain the actual output and exit codes. Read the existing harness handover, if present, `docs/tokenmiser-knowledge-enablement.md`, before changing knowledge behaviour. Review earlier driver `run.log` and `cbm_index_results.json` from the actual session scratchpad. The driver results are claims until compared with current native status; a truncated log, absent result or failed poll is unknown, not success. Confirm the driver is finished (identify the actual process from its recorded PID or process listing, not a guessed PID) before running another driver. Do not kill it or restart CBM to force completion. If still running, report that state and do not overlap indexing.
+
+### Diagnose empty skill reads
+
+```bash
+run readlink -f -- "$TM/SKILL.md"
+run stat -- "$TM/SKILL.md"
+run wc -c -- "$TM/SKILL.md"
+run sha256sum -- "$TM/SKILL.md"
+run sed -n '1,25p' -- "$TM/SKILL.md"
+```
+
+Check actual physical path, byte count, version and exit status. If shell output is nonempty but a tool returns nothing for the same bytes, investigate the tool/output channel; if the file is empty or missing, investigate the checkout and alias. Do not reconstruct it from assumptions. `disable-model-invocation: true` prevents automatic model invocation; it does not make the file empty or prohibit the documented deterministic CLI. Do not use tool availability as proof that the skill loaded.
+
+## Agent installation and aliases
+
+Always pass the absolute harness root with `--target` for install/check/list/uninstall, especially when running from the skill directory. A default cwd within the source package or `.agents`/`.claude` is refused; explicit install/add/remove into source or provider directories are also refused. No upward target guessing. An explicit `check`/`list`/`uninstall` can inspect a mistakenly installed source directory with its owning installer. Elsewhere cwd remains the default, so inspect dry-run `Target:` and do not run from an arbitrary subdirectory.
+
+```bash
+run python3 -B "$INSTALLER" list --target "$HARNESS"
+run python3 -B "$INSTALLER" check --target "$HARNESS"
+# For a fresh install, or same-version desired-set reconfiguration, preview first:
+run python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --dry-run
+# Only after reviewing preview and authorising the exact write scope:
+run python3 -B "$INSTALLER" install --target "$HARNESS" --agents all
+run python3 -B "$INSTALLER" check --target "$HARNESS"
+```
+
+All six groups yield nine definitions. Supported `.claude/agents` and `.claude/skills` aliases may write into `.agents/agents` and `.agents/skills`, including separate Git repositories/submodules. The installer prints warnings for planned changes to shared physical directories, on dry-run and apply. Review their Git status first; warnings are not a second confirmation protocol, and do not imply that the target is inside one specific Git repository. Do not stage generated files automatically. `list` returns logical and physical relative paths plus expected SHA-256 from the verified ownership manifest `.claude/tokenmiser-install.json`; it is not an observed file hash or Git status. A shared `AGENTS.md` block, if selected, is separately identified. Use `check` for owned file integrity; compare before/after Git status to distinguish new output from pre-existing dirty files. `check` does not validate live agent loading.
+
+To remove the restricted knowledge skill only while retaining the current agent selection, preview `install --target "$HARNESS" --no-knowledge --dry-run`, then apply only if authorised. This removes the seven owned knowledge skill/reference files, not the global store. The original owning installer’s `uninstall --target "$HARNESS" --dry-run` previews removal of owned agent files, rules, runtime skills/helpers and its manifest; it preserves unrelated files and supported aliases. Directories may remain. Modified managed files or ownership conflicts require review, not deletion by hand. For clean release replacement use the original version's installer before replacing its source, and disable/reconfigure recorder hooks with their owning version if applicable. The 1.5.3 product installer does not migrate 1.5.2 agent manifests. CBM trusted component version and knowledge storage schemas are unchanged; do not detach CBM or recreate knowledge merely for this release.
+
+## Trusted CBM and client readiness
+
+```bash
+run python3 -B "$CBM" doctor
+run python3 -B "$CBM" status
+# Only if no trusted/external integration exists and the operator approves setup:
+run python3 -B "$CBM" plan --binary "$HOME/.local/bin/codebase-memory-mcp"
+# Inspect legacy state first if reported; do not automatically transition it.
+run python3 -B "$CBM" install --binary "$HOME/.local/bin/codebase-memory-mcp" --start --systemd
+run python3 -B "$CBM" client-config
+run python3 -B "$CBM" verify --cwd "$HARNESS" --result-only
+```
+
+`client-config` emits configuration examples, not a write. When missing, `doctor`/`client-config` explain the next step. Native `verify` is an active MCP session and may cause native-configured watches/auto-indexing. It does not establish that the actual harness connection works. A PATH executable and relative `CBM_CACHE_DIR`/`CBM_RUNTIME_DIR` can resolve differently depending on launch cwd/environment; compare the existing `.mcp.json` entry with `client-config`'s absolute executable and stored environment. Do not overwrite conflicting registrations, `.mcp.json`, client settings or submodule pointers without explicit operator approval. Confirm actual cache/runtime identity rather than assuming relative and absolute paths refer to the same data. Do not stop/restart a shared daemon solely for diagnosis.
+
+## Knowledge setup after registry readiness
+
+```bash
+run python3 -B "$KNOWLEDGE" status --json
+run python3 -B "$KNOWLEDGE" status --harness "$HARNESS" --json
+run python3 -B "$KNOWLEDGE" bundle list
+run python3 -B "$KNOWLEDGE" scope list
+run python3 -B "$KNOWLEDGE" pending
+# If the exact harness is registered/enabled and prerequisites are satisfied:
+run python3 -B "$INSTALLER" install --target "$HARNESS" --knowledge --dry-run
+# Apply only when the preview and scope are approved:
+run python3 -B "$INSTALLER" install --target "$HARNESS" --knowledge
+run python3 -B "$INSTALLER" check --target "$HARNESS"
+```
+
+On a fresh store, first follow the [registry setup](knowledge-operations.md) including configure, bundle registration/mapping, harness enablement, approved scope and provisioning. Do not regenerate an existing store. Since v1.5.2, default status is aggregate with per-harness rows; `--harness` identifies the actual target. `scope_id` equals the assignment ID returned by scope create. `scope list` can inspect stale scopes without re-admitting source. A permissive process umask such as `0002` and writable current-user-owned source roots are warnings (`INSECURE_UMASK`, `WRITABLE_SOURCE_PATH`), not hard stops; private managed storage remains strict. No automatic chmod or scope closure. If the broad `omen-harness-root-kb-2026-12-06` scope is still open, list and review it; close only after explicit operator authorisation. The previous v1.5.2 fixes, independent acceptance versus curation and review-bound workflow remain unchanged. Read the actual handover's P1–P13; do not infer a missing item from historical notes.
+
+## Discover, name and verify nested projects
+
+Discovery for this workflow is `cbm.py discover "$HARNESS/repos"`, not a depth-limited `find`. The trusted scanner traverses nested directories recursively without an artificial depth cap, detects `.git` directory/file markers (including worktrees), excludes `.git`, `node_modules`, `.venv`, `target`, `.terraform`, `__pycache__` and nested directory symlinks, and reports traversal errors. It may discover nested checkout boundaries too. A result is the authoritative *candidate list for this CLI workflow*, not an exhaustive enumeration of all repos or proof of valid Git/native support. Reject a partial scan (`errors` nonempty), compare with the operator's expected count, and inspect overlapping roots. A depth-limited search may report fewer roots because of its depth cutoff and marker types, not because 53 or 70 is automatically correct.
+
+For the existing Omen jobs preserve the exact historical names: path relative to the physical `repos/` container, `/` replaced by `-`, with original spelling. For example `backend/common/omen-auth` → `backend-common-omen-auth`. This convention is not injective (`a-b/c` and `a/b-c` collide); reject exact and case-folded collisions before issuing native calls, and check native existing names/root identities separately. Never rename, overwrite, delete or silently select a different existing graph. For a new naming scheme the operator must explicitly resolve conflicts before submitting work. The helper below uses this convention only; do not use its output to infer names for a previous driver that used a different mapping.
+
+`collection-add` and `register` update optional advisory inventory only. A fresh operator may register a collection, discover, review exact roots and preview registration, then index selected roots. Indexing without registration is supported; it does not corrupt native inventory. Do not run hardened `reconcile` after trusted indexing. Trusted `status` shows local advisory roots/collections; `projects` returns the native project list, potentially paginated. These inventories have different meanings. Registration/unregistration is not an ACL and does not delete graphs.
+
+### Verify the previous batch without resubmission
+
+Once the prior driver is known to have stopped and its actual mapping has been reviewed, use the optional [status-evidence example](../examples/cbm_index_evidence.py) from the new release. It does not submit index jobs or register roots, and creates only new scratchpad output files. Active status/list sessions may have native-configured effects; use the same selected binary, cache and runtime as the prior driver.
+
+```bash
+# SCRATCH must be the existing session scratchpad, outside the harness.
+run python3 -B "$TM/examples/cbm_index_evidence.py" plan \
+  --harness "$HARNESS" --container "$HARNESS/repos" \
+  --output "$SCRATCH/cbm-observe-plan.json"
+# Review the plan against the old log/results, including pilot and all 69 other roots.
+# Abort on mapping differences, collisions, incomplete discovery or overlapping checkouts.
+run python3 -B "$TM/examples/cbm_index_evidence.py" observe \
+  --plan "$SCRATCH/cbm-observe-plan.json" \
+  --output "$SCRATCH/cbm-observations.jsonl"
+```
+
+Use new filenames for each observation. For 70 roots use a persistent terminal or supported background mechanism. For example, launch the exact observer command with `> "$SCRATCH/cbm-observer.log" 2>&1 &` (choose a fresh filename and use a private shell umask for the log), retain `OBSERVER_PID=$!`, then `wait "$OBSERVER_PID"` in that shell. Do not launch a second observer to compensate for a timeout. JSONL records are private and flushed independently of terminal output. The final plan schema 2 binds the discovered mapping to directory/device/inode and Git-marker identity, including the bounded content hash for a worktree marker file. The observer compares these before and after each status query; it does not prove source revision or detect every in-place change. RC1 schema 1 plans can still be read but lack the frozen checkout identity; regenerate and review a new plan when possible. The plan digest identifies the observed plan contents, not independent proof of authorisation. A plan whose mapping differs from recorded discovery is refused.
+
+The observer records exact argv, exits, stdout/stderr, timeouts, explicit terminal failures (including retained compact error replies) and unambiguous state. It will not infer success from duplicate JSON keys or conflicting structured and JSON text responses. If the outer subprocess times out, further native calls stop because frontend termination has not been established; unqueried roots remain explicit. A partial log without a final summary is incomplete.
+
+The native project list is checked conservatively: an explicit `projects` array of objects with `name` fields supports positive name observations; a matching row with an absolute `root_path` (or `repo_path` for other supported response variants) supports a reported root comparison. Conflicting aliases are not accepted. Other shapes remain unverified, not errors in the native implementation. Names absent from returned pages are not inferred to be globally absent, and duplicate names are ambiguous. When the native result advertises `has_more: true` and an advancing integer `next_offset`, the observer follows it through `projects --offset N --result-only` (the CLI checks native schema support), up to 64 pages. Nonadvancing or invalid cursors, unsupported offsets, page errors and the page limit leave pagination incomplete. Each page uses a separate native session; the results are not a consistent snapshot. Missing pagination metadata on the initial page is reported as not advertised. Exit 0 requires all statuses to report `succeeded`, all names to be observed on the returned pages, a reported end of advertised pagination (or no pagination advertised), and no reported root conflict; root binding may still be unknown. Exit 1 indicates incomplete or failed observations, exit 2 a setup/plan/evidence failure, and exit 130 interruption. None certifies identity, graph freshness or coverage. Compare the native schema and actual project bindings independently. No automatic retry even for failed roots.
+
+For each root, compare the prior driver log, native terminal status, actual project name and physical source identity; inspect native pagination using supported tool schemas or native tools (do not guess unsupported CLI paging flags). If a project is absent from a partial list, report membership unverified, not missing. If a native tool returns no root binding, report identity unverified. Compare current Git state/source and actual graph coverage with the native version's supported coverage query and representative primary-source reads; success is not completeness/freshness. Report failed, stale, active, unobserved and missing projects separately. Do not delete or automatically retry any of them.
+
+### Future approved asynchronous batches
+
+The trusted CLI already emits JSON. `--result-only` on `index`, `index-status`, `projects` and `verify` omits the schema catalogue while retaining `protocol`, full native `result` and applicable notes. Parse `.result.structuredContent` when present; otherwise inspect `.result.content` (often JSON in a single text item). Nonzero exit remains failure/unknown, never success. When a native failure reply was received, `--result-only` now also retains that reply and an `error` field on stdout, allowing an explicit failed/cancelled status to be recorded; bootstrap/transport/schema failures may still have only stderr. Always check the exit code before interpreting stdout. `capabilities` shows schemas separately.
+
+For **newly authorised work only**, the recipe is a reviewed, bounded background driver in the scratchpad, not 70 foreground shell calls. A synchronous `index` has a default native tool-call timeout of 1,800 seconds, which is independent of a harness shell's 120-second timeout; an async request requires persistent CBM and separate terminal polling. Use one in-flight submission at a time unless the native version's concurrency and resource behaviour have been validated and the operator approves a higher limit. Freeze the reviewed collision-free plan; verify names do not refer to unrelated existing graphs. For each authorised root, append and flush an intent record containing root, name, exact argv and time **before** the submission. Submit once:
+
+```bash
+# ROOT and NAME come from one explicitly approved plan row.
+run python3 -B "$CBM" index "$ROOT" --cwd "$ROOT" \
+  --name="$NAME" --async --confirm-index --result-only
+run python3 -B "$CBM" index-status "$ROOT" --cwd "$ROOT" \
+  --name="$NAME" --result-only
+```
+
+Poll status at a bounded interval (e.g. 5–10 seconds) until a documented terminal state or approved deadline; retain each response/exit, then record terminal state. Use a deadline longer than the single status call and record actual elapsed time. If submission times out, disconnects or returns ambiguous output, preserve the intent and poll only; if still uncertain, stop that root and report unknown. Never resubmit on timeout or automatically retry failed/stale roots. No shell interpolation of project names; use subprocess argument arrays, and log argv, exit, stdout/stderr and timestamps to per-run private JSONL. Store plan, driver source, launch PID, logs and terminal results in the existing scratchpad. Start the reviewed driver in the background using the harness's supported background execution or, from the host shell, `nohup python3 -B "$SCRATCH/approved-driver.py" ... > "$SCRATCH/driver.log" 2>&1 &` with actual reviewed arguments (the driver is operator-written; not supplied or launched here). Confirm the real PID/terminal results; do not launch a second driver if the first is still active. The supplied observer is a one-pass status collector, **not** this submission driver. No automatic future-clone indexing policy is introduced.
+
+## Restart and live acceptance
+
+After authorised changes, recheck all three Git working trees and manifest. Restart the harness session rather than stopping the shared native daemon. Confirm the nine installed names (`list` definitions versus actual live agent selector), the restricted knowledge skill when enabled, and the `codebase-memory-mcp` MCP connection in that session. A tool list from `cbm.py verify` or a static file check is insufficient. Perform a representative permitted query in the live harness, verify its project identity and current source, and report actual result/limitations. If `.mcp.json` has a conflicting or broken registration, show the proposed diff and request approval before editing it. Do not alter the separate wiki MCP entry or submodule configuration automatically.
+
+Completion report: exact source/baseline, commands and exit codes, per-root prior/current state and list membership (unknown is allowed), freshness/coverage limitations, new versus pre-existing Git changes, manifest ownership, enabled/disabled knowledge state, agent/MCP live checks, outstanding decisions and next command. No commit or push unless explicitly asked.

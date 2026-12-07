@@ -1,5 +1,5 @@
 # Repositories and collections
-Use `python3 -B "$CBM"` and explicitly authorised paths. Trusted mode resolves selected aliases, supports readable containers and worktree discovery, and requires no repository admission. Native indexing capability varies by build. Registration/collections are advisory; no automatic indexing or graph deletion. See [project management](../docs/cbm-project-management.md).
+Use `python3 -B "$CBM"` and explicitly authorised paths. Trusted mode resolves selected aliases, supports readable containers and worktree discovery, and requires no repository admission. Native indexing capability varies by build. Registration/collections are advisory; no automatic indexing or graph deletion. See [project management](../docs/cbm-project-management.md) and the [batch verification runbook](../docs/operator-setup.md).
 
 | Chat request | Trusted CLI arguments |
 |---|---|
@@ -14,4 +14,4 @@ Use `python3 -B "$CBM"` and explicitly authorised paths. Trusted mode resolves s
 | Revoke root | `unregister ROOT` |
 | Remove collection | `collection-remove omen` |
 
-Do not infer approval to index every future checkout from collection registration. For bulk indexing, present exact scope and request authority; no automatic retries of uncertain jobs. Opening native sessions may cause native-configured indexing/watches. The optional hardened mode retains approval/routing/reconcile commands under `--hardened`; consult its documented workflow only when selected.
+Use `--result-only` on trusted index/status/projects/verify calls to omit schemas and retain the native reply. Preserve exact prior names and reject collisions; no automatic retries. Do not infer approval to index every future checkout from collection registration. For bulk indexing, present exact scope and request authority; no automatic retries of uncertain jobs. Opening native sessions may cause native-configured indexing/watches. The optional hardened mode retains approval/routing/reconcile commands under `--hardened`; consult its documented workflow only when selected.

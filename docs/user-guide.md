@@ -6,15 +6,16 @@ TokenMiser adds named specialist agents to your existing harness. It does not re
 
 ## First installation
 
-Extract `tokenmiser-v1.3.1.zip` into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (default current directory), not the installer's location. No `pip install`, network or sudo.
+Extract the intended versioned TokenMiser ZIP into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (cwd default outside source/provider directories; prefer explicit `--target`), not the installer's location. No `pip install`, network or sudo.
 
 ```bash
 cd ~/Work/projects/harness
-INSTALLER=.agents/skills/tokenmiser/scripts/install.py
+HARNESS="$(pwd -P)"
+INSTALLER="$HARNESS/.agents/skills/tokenmiser/scripts/install.py"
 python3 -B "$INSTALLER" --version
-python3 -B "$INSTALLER" install --agents all --update-agents-md --dry-run
-python3 -B "$INSTALLER" install --agents all --update-agents-md
-python3 -B "$INSTALLER" check
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --update-agents-md --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --update-agents-md
+python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
 `--update-agents-md` is opt-in: it appends a marked block to a physical root `AGENTS.md` (creates it if absent). Claude Code does not automatically load every provider's `AGENTS.md`; check `/memory` and real nested agent behaviour. If your harness does not load it, prefer `--claude-rule` (default on a fresh installation). Do not duplicate the managed instructions in both locations; no automatic import or `CLAUDE.md` edits. Restart the session. `/agents` and `/tasks` show configured/active agents; `/mcp` checks server registration. The `/tokenmiser install ...` skill is explicit user invocation and should preview then apply only on authorisation. A folder outside skill discovery must be invoked by script, not slash command.
@@ -38,11 +39,11 @@ Use `/tokenmiser` in a loaded Claude Code session; see [management guide](manage
 
 ## CLI reference
 
-All operations accept `--target PATH` (an existing authorised directory; default current directory). Filesystem root, home itself and a symlink target are refused. The supported linked layout requires physical `.claude` and `.agents` parents, with exact relative or absolute aliases for agents and skills. No arbitrary/chained/broken links or links to managed files. A physical root `AGENTS.md` is required if present for conflict inspection; linked/shared instruction documents must be resolved separately by the operator. The installer does not discover global or plugin definitions; inspect actual loaded names with `/agents`.
+All operations accept `--target PATH` (an existing authorised harness directory; default cwd only outside source/provider directories). An implicit cwd inside the source package or `.agents`/`.claude` is refused; new installs into the source package are also refused even with explicit target. Always pass the harness root when invoking from a skill. Changes through shared aliases warn about physical directories and possible separate Git repositories/submodules. See [operator setup](operator-setup.md). Filesystem root, home itself and a symlink target are refused. The supported linked layout requires physical `.claude` and `.agents` parents, with exact relative or absolute aliases for agents and skills. No arbitrary/chained/broken links or links to managed files. A physical root `AGENTS.md` is required if present for conflict inspection; linked/shared instruction documents must be resolved separately by the operator. The installer does not discover global or plugin definitions; inspect actual loaded names with `/agents`.
 
 | Operation or option | Meaning |
 | --- | --- |
-| `list` | Report manifest-owned selection, dependencies and available groups; not live verification |
+| `list` | Report manifest-owned selection, dependencies, logical/physical owned-file paths and expected hashes; not observed file integrity or live verification |
 | `add --agents NAME ...` | Add groups and dependencies without removing others |
 | `remove --agents NAME ...` | Remove groups; reject required dependency or last group removal |
 | `--inherit-mcp` | Restore default host tool inheritance (all agents) |
@@ -107,8 +108,8 @@ A good handoff is self-contained, proportionate and scoped: objective, measurabl
 From the same harness with the same release source:
 
 ```bash
-python3 -B "$INSTALLER" uninstall --dry-run
-python3 -B "$INSTALLER" uninstall
+python3 -B "$INSTALLER" uninstall --target "$HARNESS" --dry-run
+python3 -B "$INSTALLER" uninstall --target "$HARNESS"
 ```
 
 This does not remove the installer skill itself, existing permissions or indexes. Restart Claude Code and inspect active definitions. For modified managed state, layout drift, interrupted writes or foreign ownership, follow [troubleshooting](troubleshooting.md); do not delete the manifest or use recursive removal. Empty managed parent directories may remain. No in-place upgrade support.

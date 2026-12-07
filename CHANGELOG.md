@@ -1,5 +1,14 @@
 # TokenMiser changelog since v1.2.0
 
+## 1.5.3 — operator setup and repository verification (supersedes RC1)
+
+- Refuse implicit and explicit installation targets inside source/provider directories; retain explicit inspection and owning uninstall for recovery. Identify exact target in knowledge prerequisite errors.
+- Warn for planned changes through shared aliases; expose expected owned-file inventory and physical paths without claiming live loading.
+- Add actionable missing CBM diagnostics and schema-omitting `--result-only` for active trusted query results, preserving native replies and error semantics.
+- Document explicit setup, registration versus indexing, collision checks, asynchronous polling and non-resubmission; add an optional status-only evidence example. No knowledge behaviour, graph, agent template, daemon lifecycle or manifest schema changes.
+- Preserve native failed replies in compact JSON with a nonzero exit; detect ambiguous evidence, changed checkout identities, missing/ambiguous project names and reported root conflicts; support bounded schema-checked native project-list pagination and root-path variants. Stop observation on a frontend timeout without resubmitting.
+- Keep live Omen verification separate from archive-based regression evidence. See [operator setup](docs/operator-setup.md).
+
 ## 1.5.2 — knowledge setup and operational clarity
 
 - Report permissive process umask and writable current-user-owned source directories as warnings, without chmod or changes to private managed-store policy, source identity, scope, evidence or native validation.

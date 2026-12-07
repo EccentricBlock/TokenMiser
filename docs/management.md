@@ -29,14 +29,14 @@ flowchart TD
 | `/tokenmiser add these repositories` | `cbm.py register ROOT ... --dry-run`, then approved apply |
 | `/tokenmiser list repos` | `cbm.py status` (local inventory), `projects --cwd ROOT` (native response) |
 | `/tokenmiser index a repository` | `cbm.py index ROOT --cwd ROOT --confirm-index` |
-| `/tokenmiser refresh collection omen` | Clarify discovery versus reindex; `discover --collection omen` or `reconcile --collection omen --refresh` |
+| `/tokenmiser refresh collection omen` | Clarify discovery versus reindex; `discover --collection omen` or `--hardened reconcile --collection omen --refresh` (hardened only; trusted explicit indexing is separate) |
 | `/tokenmiser CBM status` | `cbm.py status` |
 
-Use explicit paths; trusted mode resolves aliases. Preview where available, obtain explicit approval for native or persistent effects, verify actual exit and state. The skill reads only relevant reference: [agent management](../references/agent-management.md), [CBM installation](../references/cbm-installation.md), [repository management](../references/repository-management.md), [CBM management](../references/cbm-management.md). Trusted mode requires no compatibility certification. The skill cannot fabricate compatibility evidence for hardened mode, bypass ownership conflicts or grant permissions automatically. Chat execution depends on the host LLM's actual tools and approvals; not a separate interactive program. Native integration and chat behaviour need live validation.
+Use explicit `--target /absolute/harness-root` on installer commands and review alias warnings. See [operator setup](operator-setup.md). Trusted mode resolves aliases. Preview where available, obtain explicit approval for native or persistent effects, verify actual exit and state. The skill reads only relevant reference: [agent management](../references/agent-management.md), [CBM installation](../references/cbm-installation.md), [repository management](../references/repository-management.md), [CBM management](../references/cbm-management.md). Trusted mode requires no compatibility certification. The skill cannot fabricate compatibility evidence for hardened mode, bypass ownership conflicts or grant permissions automatically. Chat execution depends on the host LLM's actual tools and approvals; not a separate interactive program. Native integration and chat behaviour need live validation.
 
 ## Clean-release replacement
 
-If v1.1.1 is already installed, retain its original skill and use its own installer for owned agent uninstall and (if staged) coordinated CBM removal before replacing it. Preserve existing CBM binary and graph cache, record approved roots/settings and reapprove them explicitly. No in-place upgrade or import of old manifests. See [operations](cbm-operations.md) for pending transactions and daemon shutdown.
+For a different product release, retain its original skill and use its own installer for owned agent uninstall before replacing it. No in-place agent-manifest migration. CBM and knowledge are independent; this release does not change the trusted CBM component version or knowledge schema, so do not detach an existing integration or recreate its store merely to replace the agent installer. For a deliberately authorised legacy CBM transition or removal see [operations](cbm-operations.md). Preserve native binary, cache, graphs and unrelated settings.
 
 ## Optional sub-agent recorder
 

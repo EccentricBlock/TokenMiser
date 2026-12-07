@@ -1,8 +1,8 @@
-# TokenMiser v1.5.2 — knowledge setup and operational clarity
+# TokenMiser v1.5.3 Final — operator setup and repository verification
 
 **Optimise cost per independently accepted assignment, not raw token count.**
 
-**Release status:** [v1.5.2 release assessment](docs/release-v1.5.2.md) supersedes the [v1.5.1 release assessment](docs/release-v1.5.1.md) for controlled evaluation only; retains the v1.4.1 Task Clerk release, inheriting v1.4.0 with experimental cooperative-mode OKF integration. Public CLI supports durable work capture, review-bound acceptance, staged publication, privacy correction, recovery and operator maintenance. The operator waived upstream/dependency version locking. This build is not certified against every P0/P1 acceptance contract; live runtime, empirical effectiveness and independent review remain open. Use only disposable or explicitly approved non-sensitive evaluation stores. See [Task Clerk final review](docs/task-clerk-final-review.md), [knowledge final audit](docs/knowledge-final-review.md), [validation](docs/knowledge-validation.md), [operations](docs/knowledge-operations.md) and [traceability](docs/knowledge-traceability.md).
+**Release status:** [v1.5.3 Final](docs/release-v1.5.3.md) is a controlled-evaluation candidate based on the [v1.5.2 release assessment](docs/release-v1.5.2.md). See the [operator setup and indexing runbook](docs/operator-setup.md). The release retains the v1.4.1 Task Clerk release, inheriting v1.4.0 with experimental cooperative-mode OKF integration. Public CLI supports durable work capture, review-bound acceptance, staged publication, privacy correction, recovery and operator maintenance. The operator waived upstream/dependency version locking. This build is not certified against every P0/P1 acceptance contract; live runtime, empirical effectiveness and independent review remain open. Use only disposable or explicitly approved non-sensitive evaluation stores. See [Task Clerk final review](docs/task-clerk-final-review.md), [knowledge final audit](docs/knowledge-final-review.md), [validation](docs/knowledge-validation.md), [operations](docs/knowledge-operations.md) and [traceability](docs/knowledge-traceability.md).
 
 Knowledge setup now reports a permissive process umask and group/other-writable operator-owned source roots as warnings rather than refusing the source admission. Private managed data and its ancestors retain their integrity checks. See [setup and diagnostics](docs/knowledge-operations.md) and [review and curation](docs/knowledge-review-and-curation.md).
 
@@ -105,10 +105,11 @@ All nine specialists can invoke relevant skills on demand and discover and call 
 Requires Linux and Python 3.9+ (local POSIX filesystem with advisory `flock`) and a trusted existing harness directory, a current Claude Code client with the requested models/effort available, and an existing MCP registration if using graph tools. LSP is optional and language-specific. Extract this directory into `.agents/skills/tokenmiser` (or another authorised location). The script is standard-library-only. From the harness root:
 
 ```bash
-INSTALLER=.agents/skills/tokenmiser/scripts/install.py
-python3 -B "$INSTALLER" install --agents all --update-agents-md --unlimited-turns --dry-run
-python3 -B "$INSTALLER" install --agents all --update-agents-md --unlimited-turns
-python3 -B "$INSTALLER" check
+HARNESS="$(pwd -P)"
+INSTALLER="$HARNESS/.agents/skills/tokenmiser/scripts/install.py"
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --update-agents-md --unlimited-turns --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --update-agents-md --unlimited-turns
+python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
 Use `--update-agents-md` only if that is your intended shared policy destination; the default on fresh install is `.claude/rules/tokenmiser-delegation.md`. A subsequent rerun preserves the recorded location. `--claude-rule` moves an owned block back. Verify that Claude and nested workers actually load `AGENTS.md`; use your existing import/configuration if needed. Restart Claude Code after install, inspect `/agents`, `/tasks` and `/mcp`, and follow the [runtime acceptance procedure](docs/runtime-validation.md). Direct script invocation is equivalent to the explicit installer skill `/tokenmiser install` with supported arguments. TokenMiser is a clean release: no import, migration, adoption or in-place version upgrade. If a different release is installed, use its own unchanged installer to uninstall it first; retain backups and inspect the preview. See the [user guide](docs/user-guide.md).
@@ -142,12 +143,12 @@ Solid arrows mean installation prerequisites, not runtime invocation. Advanced t
 | `all` | All | 9 |
 
 ```bash
-python3 -B "$INSTALLER" install --agents reviewer --dry-run
-python3 -B "$INSTALLER" install --agents reviewer
-python3 -B "$INSTALLER" install --agents all
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents reviewer --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents reviewer
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all
 ```
 
-Fresh installations default to all. Omit `--agents` on a same-release rerun to retain the current selection. An explicit selection replaces the entire desired set: preview removals before applying. Only unchanged owned deselected files may be removed. Restore all with `--agents all`. Use `add --agents NAME` for additive installation or `remove --agents NAME` for dependency-aware removal; see [management guide](docs/management.md). The installer supports `.claude/agents -> ../.agents/agents` and `.claude/skills -> ../.agents/skills`; their targets must already be physical directories in the harness. Other directory aliases are rejected. Shared visibility is not cross-provider compatibility.
+Fresh installations default to all. Omit `--agents` on a same-release rerun to retain the current selection. An explicit selection replaces the entire desired set: preview removals before applying. Only unchanged owned deselected files may be removed. Restore all with `--agents all`. Use `add --agents NAME` for additive installation or `remove --agents NAME` for dependency-aware removal; see [management guide](docs/management.md). The installer supports `.claude/agents -> ../.agents/agents` and `.claude/skills -> ../.agents/skills`; their targets must already be physical directories in the harness. Other directory aliases are rejected. Shared visibility is not cross-provider compatibility. Planned changes through these aliases produce explicit warnings; inspect physical Git repository/submodule status and the manifest-owned inventory from `list --target PATH`. The [operator setup runbook](docs/operator-setup.md) covers complete setup and per-repository indexing.
 
 ## Manage from an LLM chat
 
@@ -182,7 +183,7 @@ Fresh installs inherit the host's available tool pool, excluding direct native t
 
 ```bash
 # Fresh default, or restore inheritance in the same release:
-python3 -B "$INSTALLER" install --inherit-mcp
+python3 -B "$INSTALLER" install --target "$HARNESS" --inherit-mcp
 ```
 
 Optional explicit modes (`--mcp-tools`, `--all-mcp-tools`, `--native-only`, `--task-tools`) remain available for operators who deliberately prefer a narrowed tool selection. They switch off MCP inheritance, not skill invocation. `permissions` never proposes global Task Clerk write approvals.
