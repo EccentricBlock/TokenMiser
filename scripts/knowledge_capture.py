@@ -21,8 +21,8 @@ def _approved_binding(scope,request,bindings,baseline,path):
         if set(binding)!={'repository_id','checkout_id','checkout_root','path','files'}: fail('$.binding')
         if binding['repository_id']!=baseline['repository_id'] or binding['checkout_id']!=baseline['checkout_id']: continue
         if binding['path']!=root['path']: fail('$.binding','SCOPE_DENIED')
-        p=physical(binding['path'],exists=True)
-        checkout=physical(binding['checkout_root'],exists=True)
+        p=physical(binding['path'],exists=True,source=True)
+        checkout=physical(binding['checkout_root'],exists=True,source=True)
         if not (p==checkout or checkout in p.parents): fail('$.root','SCOPE_DENIED')
         if not any(p==Path(r) or Path(r) in p.parents for r in scope['source_roots']): fail('$.root','SCOPE_DENIED')
         if path not in binding['files']: continue

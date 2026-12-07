@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 from knowledge_bundle import BundleCore
 from knowledge_registry import mkdir_private, local_mount
-from knowledge_publish import PrivateTree
+from knowledge_publish import PrivateTree, Journal
 from knowledge_state import scope_plan
 from knowledge_schema import canonical, decode, fail, check, ID, UUID, validate
 from knowledge_query import candidates
@@ -224,10 +224,13 @@ class KnowledgeService:
                 marker=tree.read('owner.json')
                 if marker is None: continue
                 if decode(marker)!={'schema':1,'bundle_id':bundle['id'],'slug':bundle['slug'],'content_root':str(Path(config['content_root'])/bundle['slug'])}: fail('$.bundle','FOREIGN_MODIFICATION')
-                intent=tree.read('intent.json'); privacy=tree.read('privacy-pending.json')
-                rec=decode(intent) if intent is not None else None
-                if privacy is not None or (rec and rec['state']=='intent'):
-                    rows.append({'bundle_id':bundle['id'],'privacy_pending':privacy is not None,'transaction_id':rec['id'] if rec and rec['state']=='intent' else None})
+                # Read a coherent bundle journal under its existing lock.
+                with tree.lock(config['limits']['lock_wait_ms'],shared=True):
+                    journal=Journal(Path(config['content_root'])/bundle['slug'],state)
+                    _,rec=journal._intent(); privacy=tree.read('privacy-pending.json')
+                    if rec is not None: journal._validate_intent(rec)
+                    if privacy is not None or (rec and rec['state']=='intent'):
+                        rows.append({'bundle_id':bundle['id'],'privacy_pending':privacy is not None,'transaction_id':rec['id'] if rec and rec['state']=='intent' else None})
             return {'bundles':rows,'pending_registry':False}
 
     def pending(self,scope_id,bundle_id):
@@ -411,6 +414,8 @@ class KnowledgeService:
             fail('$.operation')
 
     def operator_recover(self,bundle_id,transaction,strategy,dry_run=False):
+        check(ID,transaction,'$.transaction')
+        if strategy not in ('forward','rollback'): fail('$.strategy')
         with self.store.locked():
             core,_=self._operator_core_locked(bundle_id)
             if dry_run:

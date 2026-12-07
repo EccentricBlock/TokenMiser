@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import sys
 import stat
+import warnings
+from knowledge_state import KnowledgePermissionWarning, warn_umask
 from importlib.util import find_spec
 from knowledge_schema import decode, validate, ContractError, fail
 from knowledge_evidence import request, handback, render
@@ -106,7 +108,7 @@ def managed(args,store):
         if type(req['metadata']) is not dict or any(type(v) is not dict for v in req['metadata'].values()): fail('$.metadata')
         data=service.stage(args.scope,args.bundle,req['stage'],req['metadata'],dry_run=args.dry_run); changed=not args.dry_run
     elif cmd=='validate':
-        required('scope','bundle','transaction'); data=service.validate_stage(args.scope,args.bundle,args.transaction,dry_run=args.dry_run); changed=not args.dry_run
+        required('scope','bundle','transaction'); data=service.validate_stage(args.scope,args.bundle,args.transaction,dry_run=args.dry_run); changed=data['changed']
     elif cmd=='publish':
         required('scope','bundle','transaction','expected_generation','receipt'); approval()
         data=service.publish(args.scope,args.bundle,args.transaction,args.expected_generation,args.receipt,content_reviewed=True,dry_run=args.dry_run); changed=data.get('changed',True)
@@ -127,10 +129,10 @@ def managed(args,store):
     else:
         return envelope('blocked',UNSUPPORTED,{'implemented':False}),4
     result=envelope(data=data); result['changed']=changed
-    if cmd in ('event','publish','ingest','propose','curation','cleanup','verify-claim') and not changed and not args.dry_run: result.update(status='no-op',code='OK')
+    if cmd in ('event','publish','ingest','propose','curation','cleanup','verify-claim','validate','recover') and not changed and not args.dry_run: result.update(status='no-op',code='OK')
     result['scope_id']=args.scope or (data.get('scope_id') if isinstance(data,dict) else None)
     if isinstance(data,dict) and 'generations' in data: result['generations']=data['generations']
-    elif isinstance(data,dict) and 'generation' in data and args.bundle: result['generations']={args.bundle:data['generation']}
+    elif isinstance(data,dict) and 'generation' in data and args.bundle: result['generations']={args.bundle:data.get('current_generation',data['generation'])}
     if isinstance(data,dict) and data.get('pending_recovery'):
         result.update(status='pending-recovery',code='PENDING_INTENT',pending=True); return result,3
     if isinstance(data,dict) and (data.get('truncated') or (cmd=='ingest' and data.get('limitations'))):
@@ -150,86 +152,106 @@ def main(argv=None):
         p.add_argument('action',nargs='?'); p.add_argument('--input'); p.add_argument('--review'); p.add_argument('--review-artifact'); p.add_argument('--scope'); p.add_argument('--bundle'); p.add_argument('--harness'); p.add_argument('--transaction'); p.add_argument('--id'); p.add_argument('--concept'); p.add_argument('--strategy'); p.add_argument('--output'); p.add_argument('--receipt'); p.add_argument('--confirm'); p.add_argument('--expected-generation',type=int); p.add_argument('--dry-run',action='store_true'); p.add_argument('--approve-content',action='store_true'); p.add_argument('--classification-ceiling',choices=('public','internal'),default='internal')
     for p in sub.choices.values(): p.add_argument('--json',action='store_true')
     args=parser.parse_args(argv)
-    try:
-        store=OperatorStore(roots())
-        if args.command=='status':
-            paths=roots(); available=False
-            try: available=find_spec('ruamel.yaml') is not None
-            except ModuleNotFoundError: pass
-            try: data=store.status(args.harness)
-            except ContractError as exc:
-                if exc.code!='UNSUPPORTED_VERSION': raise
-                data={'enabled':False,'effective_available':False,'config_present':True,'unsupported_version':True}
-            data['effective_managed_cli']=bool(data.get('metadata_enabled') and not data.get('pending_registry') and native_available())
-            data['effective_available']=data['effective_managed_cli']
-            data.update(write_gate='NATIVE_VALIDATION_PER_SNAPSHOT' if native_available() else GATE,paths={k:str(v) for k,v in paths.items()},yaml_installed=available,native_validator_available=native_available(),managed_cli_available=native_available(),limitations=['Explicit parent workflows; identity attestations are cooperative and privacy correction is logical only.'])
-            result=envelope(data=data); rc=0
-        elif args.command=='request':
-            request(decode(read_input(args.input))); result=envelope(data={'format_valid':True}); rc=0
-        elif args.command=='handback':
-            req=decode(read_input(args.request)); obj=decode(read_input(args.input),fenced=True); data=handback(obj,req)
-            if args.render: data['markdown']=render(obj)
-            result=envelope('partial' if data['limitations'] else 'ok','PARENT_REVIEW_REQUIRED' if data['limitations'] else 'OK',data); rc=4 if data['limitations'] else 0
-        elif args.command=='schema':
-            from knowledge_schema import D
-            if args.name not in D: fail('$.name')
-            validate(args.name,decode(read_input(args.input))); result=envelope(data={'format_valid':True}); rc=0
-        elif args.command=='configure':
-            if not args.input: fail('$.input')
-            data=store.configure(decode(read_input(args.input)),args.dry_run)
-            result=envelope(data=data); result['changed']=data['changed'] and data['applied']; rc=0
-        elif args.command in ('enable','disable'):
-            if not args.harness: fail('$.harness')
-            data=store.toggle(args.harness,args.command=='enable',args.dry_run)
-            result=envelope(data=data); result['changed']=data['changed'] and data['applied']; rc=0
-        elif args.command=='bundle':
-            if args.action in ('list','discover'):
-                result=envelope(data=store.list(args.action=='discover')); rc=0
-            elif args.action in ('register','map','unregister'):
-                data=store.registry_change(args.action,decode(read_input(args.input)) if args.input else None,args.bundle,args.confirm,args.dry_run)
-                result=envelope(data=data); result['changed']=bool(data.get('applied')); rc=0
-            elif args.action=='provision':
-                result,rc=managed(args,store)
-            else: fail('$.action')
-        elif args.command=='scope':
-            if args.action=='create' and args.input:
-                data=store.scope_create(decode(read_input(args.input)),args.dry_run)
-            elif args.action=='close' and args.scope:
-                data=store.scope_close(args.scope,args.dry_run)
-            elif args.action=='manifest':
-                result,rc=managed(args,store); data=None
-            else: fail('$.action')
-            if data is not None:
-                result=envelope(data=data); result['changed']=not args.dry_run; rc=0
-        elif args.command=='pending' and not args.scope:
-            data=KnowledgeService(store,validate_snapshot).operator_pending()
-            result=envelope(data=data); result['pending']=data['pending_registry'] or bool(data['bundles']); rc=0
-        elif args.command=='recover' and not args.bundle:
-            # Operator registry journal recovery.
-            data=store.recover_registry(args.transaction,args.strategy,args.dry_run)
-            result=envelope(data=data); result['changed']=not args.dry_run; rc=0
-        elif args.command=='query' and args.input:
-            obj=validate('Query',decode(read_input(args.input)))
-            scoped=store.scope_read(obj['scope_id'])
-            if not set(obj.get('bundle_ids',scoped['scope']['bundle_ids']))<=set(scoped['scope']['bundle_ids']): fail('$.bundle_ids','SCOPE_DENIED')
-            if obj.get('source_only') or scoped['scope']['source_only']:
-                from knowledge_query import candidates
-                result=envelope(data=candidates(obj,scoped['scope'],[],{})); rc=0
+    with warnings.catch_warnings(record=True) as notices:
+        warnings.simplefilter('always', KnowledgePermissionWarning)
+        if args.command not in ('request','handback','schema'): warn_umask()
+        try:
+            store=OperatorStore(roots())
+            if args.command=='status':
+                paths=roots(); available=False
+                try: available=find_spec('ruamel.yaml') is not None
+                except ModuleNotFoundError: pass
+                try: data=store.status(args.harness)
+                except ContractError as exc:
+                    if exc.code!='UNSUPPORTED_VERSION': raise
+                    data={'enabled':False,'effective_available':False,'config_present':True,'unsupported_version':True}
+                native_ready=native_available()
+                def effective(row): return bool(row.get('metadata_enabled') and row.get('registry_ready') and not data.get('pending_registry') and not row.get('pending_provision_bundles') and native_ready)
+                for row in data.get('harnesses',[]): row['effective_available']=effective(row)
+                data['effective_managed_cli']=any(row['effective_available'] for row in data['harnesses']) if 'harnesses' in data else effective(data)
+                data['effective_available']=data['effective_managed_cli']
+                data['readiness_basis']='Enabled metadata, consistent registry/catalogue, no mapped provision marker and locally discoverable validator dependencies; scope, bundle contents and live client readiness are not established by status.'
+                locations={k:str(v) for k,v in paths.items()}
+                locations['content']=data.get('content_root',locations['content'])
+                data.update(write_gate='NATIVE_VALIDATION_PER_SNAPSHOT' if native_ready else GATE,paths=locations,yaml_installed=available,native_validator_available=native_ready,managed_cli_available=native_ready,limitations=['Explicit parent workflows; identity attestations are cooperative and privacy correction is logical only.'])
+                result=envelope(data=data); result['pending']=bool(data.get('pending_registry') or data.get('pending_provision_bundles')); rc=0
+            elif args.command=='request':
+                request(decode(read_input(args.input))); result=envelope(data={'format_valid':True}); rc=0
+            elif args.command=='handback':
+                req=decode(read_input(args.request)); obj=decode(read_input(args.input),fenced=True); data=handback(obj,req)
+                if args.render: data['markdown']=render(obj)
+                result=envelope('partial' if data['limitations'] else 'ok','PARENT_REVIEW_REQUIRED' if data['limitations'] else 'OK',data); rc=4 if data['limitations'] else 0
+            elif args.command=='schema':
+                from knowledge_schema import D
+                if args.name not in D: fail('$.name')
+                validate(args.name,decode(read_input(args.input))); result=envelope(data={'format_valid':True}); rc=0
+            elif args.command=='configure':
+                if not args.input: fail('$.input')
+                data=store.configure(decode(read_input(args.input)),args.dry_run)
+                result=envelope(data=data); result['changed']=data['changed'] and data['applied']; rc=0
+            elif args.command in ('enable','disable'):
+                if not args.harness: fail('$.harness')
+                data=store.toggle(args.harness,args.command=='enable',args.dry_run)
+                result=envelope(data=data); result['changed']=data['changed'] and data['applied']; rc=0
+            elif args.command=='bundle':
+                if args.action in ('list','discover'):
+                    result=envelope(data=store.list(args.action=='discover')); rc=0
+                elif args.action in ('register','map','unregister'):
+                    data=store.registry_change(args.action,decode(read_input(args.input)) if args.input else None,args.bundle,args.confirm,args.dry_run)
+                    result=envelope(data=data); result['changed']=bool(data.get('applied')); rc=0
+                elif args.action=='provision':
+                    result,rc=managed(args,store)
+                else: fail('$.action')
+            elif args.command=='scope':
+                if args.action=='create' and args.input:
+                    data=store.scope_create(decode(read_input(args.input)),args.dry_run)
+                elif args.action=='close' and args.scope:
+                    data=store.scope_close(args.scope,args.dry_run)
+                elif args.action=='list':
+                    data=store.scope_list()
+                elif args.action=='manifest':
+                    result,rc=managed(args,store); data=None
+                else: fail('$.action')
+                if data is not None:
+                    result=envelope(data=data); result['changed']=data.get('changed',False); result['scope_id']=data.get('scope_id'); rc=0
+            elif args.command=='pending' and not args.scope:
+                data=KnowledgeService(store,validate_snapshot).operator_pending()
+                result=envelope(data=data); result['pending']=data['pending_registry'] or bool(data['bundles']); rc=0
+            elif args.command=='recover' and not args.bundle:
+                # Operator registry journal recovery.
+                data=store.recover_registry(args.transaction,args.strategy,args.dry_run)
+                result=envelope(data=data); result['changed']=data.get('changed',False); rc=0
+                if not args.dry_run and not result['changed']: result['status']='no-op'
+            elif args.command=='query' and args.input:
+                obj=validate('Query',decode(read_input(args.input)))
+                scoped=store.scope_read(obj['scope_id'])
+                if not set(obj.get('bundle_ids',scoped['scope']['bundle_ids']))<=set(scoped['scope']['bundle_ids']): fail('$.bundle_ids','SCOPE_DENIED')
+                if obj.get('source_only') or scoped['scope']['source_only']:
+                    from knowledge_query import candidates
+                    result=envelope(data=candidates(obj,scoped['scope'],[],{})); rc=0
+                else:
+                    result,rc=managed(args,store)
             else:
                 result,rc=managed(args,store)
+        except ContractError as e:
+            if e.code in ('DIGEST_CONFLICT','GENERATION_CONFLICT','LOCK_TIMEOUT','FOREIGN_MODIFICATION','AMBIGUOUS_MAPPING','STALE_CURSOR'):
+                status,rc='conflict',3
+            elif e.code=='PENDING_INTENT': status,rc='pending-recovery',3
+            elif e.code=='DISABLED': status,rc='disabled',2
+            elif e.code=='NOT_FOUND': status,rc='not-found',2
+            elif e.code in ('SCOPE_DENIED','CLASSIFICATION_DENIED'): status,rc='denied',2
+            elif e.code in ('DEPENDENCY_MISSING','UNSUPPORTED_VERSION','UNSUPPORTED_FILESYSTEM','MIGRATION_REQUIRED','VALIDATION_FAILED','EVIDENCE_UNAVAILABLE','BASELINE_MISMATCH','PROTECTED_CONTENT','LIMIT_EXCEEDED'): status,rc='blocked',4
+            else: status,rc='invalid',2
+            result=envelope(status,e.code,field=e.field); result['pending']=status=='pending-recovery'
+        except (OSError,ValueError): result=envelope('error','IO_FAILURE'); rc=5
+    seen=set()
+    for notice in notices:
+        if isinstance(notice.message,KnowledgePermissionWarning):
+            code,message=notice.message.code,str(notice.message)
+            if (code,message) not in seen:
+                seen.add((code,message)); result['warnings'].append({'code':code,'message':message})
         else:
-            result,rc=managed(args,store)
-    except ContractError as e:
-        if e.code in ('DIGEST_CONFLICT','GENERATION_CONFLICT','LOCK_TIMEOUT','FOREIGN_MODIFICATION','AMBIGUOUS_MAPPING','STALE_CURSOR'):
-            status,rc='conflict',3
-        elif e.code=='PENDING_INTENT': status,rc='pending-recovery',3
-        elif e.code=='DISABLED': status,rc='disabled',2
-        elif e.code=='NOT_FOUND': status,rc='not-found',2
-        elif e.code in ('SCOPE_DENIED','CLASSIFICATION_DENIED'): status,rc='denied',2
-        elif e.code in ('DEPENDENCY_MISSING','UNSUPPORTED_VERSION','UNSUPPORTED_FILESYSTEM','MIGRATION_REQUIRED','VALIDATION_FAILED','EVIDENCE_UNAVAILABLE','BASELINE_MISMATCH','PROTECTED_CONTENT','LIMIT_EXCEEDED'): status,rc='blocked',4
-        else: status,rc='invalid',2
-        result=envelope(status,e.code,field=e.field); result['pending']=status=='pending-recovery'
-    except (OSError,ValueError): result=envelope('error','IO_FAILURE'); rc=5
+            warnings.showwarning(notice.message,notice.category,notice.filename,notice.lineno)
     print(json.dumps(result,ensure_ascii=True,sort_keys=True)); return rc
 
 if __name__=='__main__': sys.exit(main())

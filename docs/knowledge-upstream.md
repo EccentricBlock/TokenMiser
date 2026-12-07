@@ -4,14 +4,14 @@ The operator supplied `open-knowledge-format-main.zip` on 5 December 2026 and ex
 
 ## Runtime dependencies and validation
 
-Python 3.9+ and local PyYAML and ruamel.yaml are required for managed content operations. Install them explicitly in a separate environment, for example:
+Python 3.9+ and local PyYAML and ruamel.yaml are required for managed content operations. Use any locally installed combination that passes the actual native and managed tests. An isolated environment is recommended for evaluation, not required; if using a venv, invoke the knowledge CLI and tests with that interpreter. For example:
 
 ```bash
 python3 -m venv ~/.local/share/tokenmiser/knowledge-venv
 ~/.local/share/tokenmiser/knowledge-venv/bin/python -m pip install PyYAML ruamel.yaml
 ```
 
-These are intentionally not version/hash-locked. The commands do not fetch dependencies, contact upstream or install the upstream reference-agent package at runtime. Default installation and Investigator v2 validation remain stdlib-only. In this build Python 3.13.5, PyYAML 6.0.3 and ruamel.yaml 0.18.17 were used; other combinations require testing. Missing dependencies fail closed for managed operations.
+These are intentionally not version/hash-locked. The commands do not fetch dependencies, contact upstream or install the upstream reference-agent package at runtime. Default installation and Investigator v2 validation remain stdlib-only. The prior build and v1.5.2-RC1 development environment use Python 3.13.5, PyYAML 6.0.3 and ruamel.yaml 0.18.17. The operator handoff reports native tests passing under Python 3.14.4 and ruamel.yaml 0.18.10 (PyYAML version unreported); that is operator-reported evidence, not independently reproduced here. No specific dependency version or venv is required. Re-run the native and knowledge regression suites on the selected interpreter; arbitrary combinations are not guaranteed compatible. Missing dependencies fail closed for managed operations.
 
 The unmodified upstream checker uses PyYAML's YAML 1.1 resolver (except timestamps). `scripts/knowledge_native.py` first checks managed YAML 1.2 metadata using ruamel.yaml, then presents the upstream checker with a temporary private semantic shadow of the parsed frontmatter in unambiguous JSON-compatible YAML. Body and reserved-file contents remain unchanged. The stored bytes are not rewritten. The managed parser rejects aliases, anchors, custom tags, merge keys, non-string keys, duplicate keys, excessive depth/size and unsupported metadata values (including floats). Native errors and warnings are distinct, but managed publication rejects either, and rejects unsupported OKF versions rather than converting them. This stricter policy is not a generic OKF validity judgement. Upstream diagnostics are reduced to codes/counts; no bundle-supplied code or URI is executed or fetched. Native validation is per snapshot, not a one-time permission grant or semantic verification.
 

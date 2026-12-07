@@ -3,6 +3,7 @@ from copy import deepcopy
 import os
 from pathlib import Path
 import stat
+import warnings
 from fnmatch import fnmatchcase
 from knowledge_schema import validate, fail, digest
 
@@ -11,7 +12,31 @@ DEFAULT_LIMITS=dict(concept_bytes=262144,request_bytes=4194304,snapshot_bytes=33
 def defaults(content):
     return dict(schema=1,enabled=False,content_root=str(content),access_mode='cooperative',limits=deepcopy(DEFAULT_LIMITS),policy=dict(allowed_classifications=['public','internal'],persist_exact_excerpts=False,optional_trace_refs=False,curation='material-checkpoints',terminal_stage_days=7,terminal_intent_days=30),harnesses=[])
 
-def physical(path, *, exists=False):
+class KnowledgePermissionWarning(UserWarning):
+    """Advisory permission finding, never a grant of scope or host isolation."""
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code=code
+
+
+def warn_umask():
+    # Linux exposes the current process mask without changing this process's
+    # umask (os.umask is process-global and unsafe for a read-only probe).
+    try:
+        line=next(x for x in Path('/proc/self/status').read_text().splitlines() if x.startswith('Umask:'))
+        mask=int(line.split()[1],8)
+    except (OSError, StopIteration, ValueError, IndexError):
+        return
+    if mask&0o022!=0o022:
+        warnings.warn(KnowledgePermissionWarning('INSECURE_UMASK',f'Process umask {mask:04o} permits group or other write on ordinary paths. Managed files/directories still require private modes.'))
+
+
+def physical(path, *, exists=False, source=False):
+    """Validate physical roots; shared source permissions are advisory only.
+
+    Managed state and export paths retain their existing strict policy. Source
+    paths must still be physical and owned by the current user or root.
+    """
     p=Path(path)
     if not p.is_absolute() or p==Path('/') or '..' in p.parts: fail('$.root','SCOPE_DENIED')
     for item in [*reversed(p.parents),p]:
@@ -20,7 +45,9 @@ def physical(path, *, exists=False):
             if exists: fail('$.root','NOT_FOUND')
             continue
         if not stat.S_ISDIR(st.st_mode) or st.st_uid not in (0,os.getuid()): fail('$.root','SCOPE_DENIED')
-        if st.st_mode&0o022 and not(item!=p and st.st_uid==0 and st.st_mode&stat.S_ISVTX): fail('$.root','SCOPE_DENIED')
+        if st.st_mode&0o022 and not(item!=p and st.st_uid==0 and st.st_mode&stat.S_ISVTX):
+            if not source or st.st_uid!=os.getuid(): fail('$.root','SCOPE_DENIED')
+            warnings.warn(KnowledgePermissionWarning('WRITABLE_SOURCE_PATH',f'Source path {item} has mode {stat.S_IMODE(st.st_mode):04o}; group/other writers may change evidence.'))
     return p
 
 def overlap(a,b):
@@ -53,7 +80,7 @@ def config_policy(config, locations):
     if not set(allowed)<= {'public','internal'}: fail('$.policy.allowed_classifications','CLASSIFICATION_DENIED')
     hs=config['harnesses']; unique([h['id'] for h in hs],'$.harnesses'); paths=[]
     for h in hs:
-        root=physical(h['root'],exists=True)
+        root=physical(h['root'],exists=True,source=True)
         if any(overlap(root,x) for x in roots+paths): fail('$.harnesses','AMBIGUOUS_MAPPING')
         paths.append(root)
         if any(v>config['limits'][k] for k,v in h.get('limits',{}).items()): fail('$.harnesses.limits','SCOPE_DENIED')
@@ -83,7 +110,7 @@ def registry_policy(registry,config,locations):
     for r in repos:
         if r['project_id'] not in known_projects: fail('$.repositories.project_id','AMBIGUOUS_MAPPING')
         for c in r['checkouts']:
-            p=physical(c['root'],exists=True)
+            p=physical(c['root'],exists=True,source=True)
             if any(overlap(p,x) for x in paths+[Path(config['content_root']),locations['state'],locations['config'].parent]): fail('$.repositories.checkouts','AMBIGUOUS_MAPPING')
             paths.append(p); checkout_ids.append(c['id'])
     unique(checkout_ids,'$.repositories.checkouts')
@@ -109,6 +136,6 @@ def scope_plan(scope,config,registry,locations):
     checkouts={c['id']:c['root'] for ident in scope['repository_ids'] for c in r[ident]['checkouts'] if r[ident]['project_id'] in projects}
     if not set(scope['checkout_ids'])<=set(checkouts): fail('$.checkout_ids','SCOPE_DENIED')
     for root in scope['source_roots']:
-        p=physical(root,exists=True)
+        p=physical(root,exists=True,source=True)
         if not any(p==Path(checkouts[c]) or Path(checkouts[c]) in p.parents for c in scope['checkout_ids']): fail('$.source_roots','SCOPE_DENIED')
-    return {'scope':deepcopy(scope),'catalogue':[] if scope['source_only'] else permitted,'generation':registry['generation'],'applied':False}
+    return {'scope_id':scope['assignment_id'],'scope':deepcopy(scope),'catalogue':[] if scope['source_only'] else permitted,'generation':registry['generation'],'applied':False}

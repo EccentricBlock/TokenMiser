@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.5.1 is a trusted-host CBM final-labelled release with the v1.5.0 Engineer/Reviewer architecture retaining experimental knowledge features of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.5.2 is a knowledge usability release retaining trusted-host CBM and the v1.5.0 Engineer/Reviewer architecture of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -88,3 +88,7 @@ Read [authoritative revision 1.4.1](docs/specifications/tokenmiser-v1.4.1-implem
 
 ## v1.5.0 Engineer and Reviewer
 Read the [normative specification](docs/specifications/tokenmiser-v1.5.0-engineer-reviewer-spec.md), [Engineer](docs/engineering.md), [advanced Engineer](docs/engineer-advanced.md), [Reviewer](docs/reviewer.md) and [evaluation](docs/evaluation.md). Preserve exact nine definitions, six groups, candidate-bound independent gates and Recorder schema 1; no Planner or automatic state migration. Read [current release boundary](docs/release-v1.5.0.md) and consult companion release evidence for actual regression, traceability and outstanding gates.
+
+## v1.5.2 knowledge setup maintenance
+
+Read [release assessment](docs/release-v1.5.2.md), [operations](docs/knowledge-operations.md) and [review and curation](docs/knowledge-review-and-curation.md). Review `scripts/knowledge_state.py`, `knowledge_registry.py`, `knowledge.py`, `knowledge_bundle.py`, `knowledge_health.py` and immediate capture/assurance callers. The process umask and writable current-user-owned source directory permissions are advisory; managed-store modes, ancestry, ownership, physical paths and scope checks remain enforced. No automatic chmod, XDG migration, scope revocation or external MCP/submodule removal. Keep stage and recovery journal IDs distinct; publish returns the stage ID as `transaction_id`. Keep acceptance and curation separate; test both via the native-backed disposable CLI fixtures. Test umasks 0000, 0002, 0007, 0022 and 0077, and document actual dependency/runtime results rather than pinning versions.

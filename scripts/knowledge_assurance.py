@@ -116,7 +116,7 @@ def check_current(core, registry, records):
         source=record['source']; base=source['baseline']
         pair=checkout_map.get(base['checkout_id']) if base else None
         if not pair or pair[0]!=base['repository_id']: fail('$.review.baseline','BASELINE_MISMATCH')
-        checkout=physical(pair[1],exists=True); root=physical(checkout/record['checkout_relative_root'],exists=True)
+        checkout=physical(pair[1],exists=True,source=True); root=physical(checkout/record['checkout_relative_root'],exists=True,source=True)
         if root!=checkout and checkout not in root.parents: fail('$.review.baseline','SCOPE_DENIED')
         req={'schema':2,'investigation_id':uuid4().hex,'objective':'Independent review source recheck','scope':{'roots':[{'root_id':'source','path':str(root)}],'exclusions':[],'scope_id':core.scope['assignment_id'],'baselines':[base]},'task':None,'coverage':'targeted','corpus':[],'capabilities':['verify'],'disclosure':'evidence','required_signals':[],'required_evidence':[],'prior_evidence':[],'source_only':False,'soft_limits':None}
         binding={'source':{'repository_id':pair[0],'checkout_id':base['checkout_id'],'checkout_root':str(checkout),'path':str(root),'files':{source['path']:source['file_sha256']}}}

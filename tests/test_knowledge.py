@@ -118,7 +118,7 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(ContractError): configure_plan(old,dict(req,expected_digest=None),loc)
     def test_scoped_catalogue(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp); loc=dict(content=p/'data',config=p/'config'/'config.json',state=p/'state'); h=p/'harness'; h.mkdir(); bid,pid,hid,rid,cid,other=[uid() for _ in range(6)]; repo=h/'repo'; repo.mkdir()
+            p=Path(tmp); loc=dict(content=p/'data',config=p/'config'/'config.json',state=p/'state'); h=p/'harness'; h.mkdir(mode=0o700); bid,pid,hid,rid,cid,other=[uid() for _ in range(6)]; repo=h/'repo'; repo.mkdir(mode=0o700)
             c=defaults(loc['content']); c['enabled']=True;c['harnesses']=[dict(id=hid,root=str(h),enabled=True,bundle_ids=[bid],repository_ids=[rid])]
             registry=dict(schema=1,generation=0,bundles=[dict(id=bid,slug='allowed',title='Allowed',description='',project_ids=[pid],classification='internal',enabled=True),dict(id=other,slug='private',title='Private',description='',project_ids=[uid()],classification='internal',enabled=True)],repositories=[dict(id=rid,project_id=pid,checkouts=[dict(id=cid,root=str(repo))])])
             s=dict(schema=1,assignment_id='s',harness_id=hid,bundle_ids=[bid],repository_ids=[rid],checkout_ids=[cid],source_roots=[str(repo)],exclusions=[],classification_ceiling='internal',source_only=False)

@@ -55,7 +55,10 @@ def inspect(core, observed=None):
     for path, meta in records.items():
         state=dependency_applicability(meta, observed or {})
         if state in ('unknown','revalidation-required','conflicted'):
-            findings.append({'code':'APPLICABILITY_'+state.upper().replace('-','_'),'path':path})
+            finding={'code':'APPLICABILITY_'+state.upper().replace('-','_'),'path':path}
+            if state=='unknown': finding.update(severity='warning',resolution='No current applicability established; retain unknown until parent checks dependencies and relevance.')
+            elif state=='revalidation-required': finding.update(resolution='Recheck current authorised dependencies and meaning before reuse; doctor does not perform semantic verification.')
+            findings.append(finding)
         for ref in meta[PREFIX+'related']:
             if ref['bundle_id']==core.bundle['id'] and ref['concept_id'] not in ids:
                 findings.append({'code':'UNRESOLVED_REFERENCE','path':path})
@@ -66,7 +69,7 @@ def inspect(core, observed=None):
             if task.get('execution') in ('active','blocked','interrupted'):
                 findings.append({'code':'INCOMPLETE_TASK','path':path})
             if task.get('knowledge')!='current':
-                findings.append({'code':'KNOWLEDGE_PENDING','path':path})
+                findings.append({'code':'KNOWLEDGE_PENDING','path':path,'severity':'warning','knowledge':task.get('knowledge'),'acceptance':task.get('acceptance'),'resolution':'Review and publish current task prose, resolve outstanding proposals, then run explicit curation. Acceptance is separate.'})
     # Never classify arbitrary files as managed content. Names are operator-only.
     owned=set(files)
     stack=[None]; visited=0

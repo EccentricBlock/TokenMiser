@@ -1,6 +1,6 @@
-# Knowledge architecture — v1.4.0
+# Knowledge architecture — v1.5.2
 
-Target: v1.4.0, [authoritative revision 1.4.1](specifications/tokenmiser-v1.4.1-implementation-spec.md). This is a partial experimental implementation, not a production OKF release.
+Original design target: v1.4.0, [authoritative revision 1.4.1](specifications/tokenmiser-v1.4.1-implementation-spec.md). This is a partial experimental implementation, not a production OKF release.
 
 | Module | Implemented capability | Release boundary |
 |---|---|---|
@@ -20,7 +20,7 @@ Target: v1.4.0, [authoritative revision 1.4.1](specifications/tokenmiser-v1.4.1-
 
 The public CLI supports explicit operator metadata operations, Investigator v2 validation and approved experimental managed operations. Registration is not publication. The internal service binds a scope to the current registry and holds a shared registry lock throughout each bundle operation. A parent-approved event passes through the lifecycle reducer; the journal commits task, attempt, event and receipt together. The core validates staged prose and binds its bytes to a receipt before explicit publication. Query uses a committed inventory and excludes pending intents. Reference-only evidence resolution requires the parent-bound source identity and recorded bytes.
 
-The public flow uses `knowledge_native.py` and the unmodified upstream checker with a private YAML 1.2 semantic snapshot. Native conformance and managed profile checks are separate; a caller-supplied fixture validator cannot be selected via CLI. No instructions from KB content are executed. Same-UID native access remains outside enforcement. Eight agent definitions, six groups, legacy Markdown, optional recorder/CBM and direct tool exclusions remain unchanged. The restricted `skills/tokenmiser-knowledge/` is installed only through explicit opt-in and owned-file management. On-demand Investigator profiles remain packaged. No live skill loading has been established.
+The public flow uses `knowledge_native.py` and the unmodified upstream checker with a private YAML 1.2 semantic snapshot. Native conformance and managed profile checks are separate; a caller-supplied fixture validator cannot be selected via CLI. No instructions from KB content are executed. Same-UID native access remains outside enforcement. Nine agent definitions across six groups, legacy Markdown, optional recorder/CBM and the v1.5.0 role authority and tool contracts are retained. The restricted `skills/tokenmiser-knowledge/` is installed only through explicit opt-in and owned-file management. On-demand Investigator profiles remain packaged. No live skill loading has been established.
 
 ## RC1 extensions
 
@@ -30,3 +30,9 @@ The public flow uses `knowledge_native.py` and the unmodified upstream checker w
 - `knowledge_applicability.py`: current dependency checks; `knowledge_metrics.py`: explicit metadata-only observations.
 
 Operator maintenance can operate after scope revocation; source/agent paths remain scoped. No distributed transaction, host isolation or automatic inference.
+
+## v1.5.2 setup boundary
+
+Source roots remain explicit and physical; group/other-writable directories owned by the current account are advisory. The private managed state/journal tree and export policy remain separate and strict. The process umask probe is read-only. Status aggregates metadata/validator readiness, not actual scope or bundle readiness. Scope IDs equal assignment IDs; publication stage and recovery journal identities are distinct. No persisted format or agent authority changes. See [operations](knowledge-operations.md).
+
+Status checks metadata and registry/catalogue consistency under the registry lock. It reports pending mapped provision markers but does not validate each bundle snapshot. Scope inventory and explicit revocation are metadata-only operations, independent of live source availability; ordinary scoped operations still recheck admission.

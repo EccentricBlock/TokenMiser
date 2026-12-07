@@ -13,7 +13,7 @@ import stat
 from uuid import uuid4
 from knowledge_publish import PrivateTree, b64, unb64
 from knowledge_schema import canonical, decode, digest, fail, validate, check, UUID, ID
-from knowledge_state import configure_plan, config_policy, registry_policy, scope_plan, physical, overlap
+from knowledge_state import configure_plan, config_policy, registry_policy, scope_plan, physical, overlap, DEFAULT_LIMITS
 
 EMPTY = {'schema':1,'generation':0,'bundles':[],'repositories':[]}
 
@@ -82,7 +82,14 @@ class OperatorStore:
         return raw,registry_policy(obj,config,self.paths)
     def _intent(self):
         raw=self._read(self.state,'registry-intent.json')
-        return raw,decode(raw) if raw else None
+        if raw is None: return None,None
+        obj=decode(raw)
+        # Terminal journals may predate a config update, but their shape and
+        # lifecycle state must still be recognisable; never ignore corrupt bytes.
+        keys={'schema','id','state','config_digest','before_registry','after_registry','before_catalogue','after_catalogue'}
+        if type(obj) is not dict or set(obj)!=keys or type(obj['schema']) is not int or obj['schema']!=1 or obj['state'] not in ('intent','committed','rolled-back'): fail('$.intent','FOREIGN_MODIFICATION')
+        check(ID,obj['id'],'$.intent.id')
+        return raw,obj
     def _clear(self):
         if self._read(self.state,'bootstrap.json') is not None: fail('$.bootstrap','PENDING_INTENT')
         _,intent=self._intent()
@@ -152,13 +159,46 @@ class OperatorStore:
             self.cfg.replace('config.json',raw,canonical(plan['config']))
             return dict(plan,applied=True)
     def status(self,harness=None):
+        # A pristine store must not be created just to report status. When
+        # present, read config, registry and catalogue under the registry lock.
+        try:
+            with self.locked(shared=True):
+                return self._status(harness)
+        except FileNotFoundError:
+            if self.paths['state'].exists(): raise
+            return self._status(harness)
+    def _status(self,harness):
         raw,config=self.config(); _,intent=self._intent()
-        result={'enabled':False,'effective_available':False,'config_present':raw is not None,'pending_registry':bool(intent and intent.get('state')=='intent') or self._read(self.state,'bootstrap.json') is not None}
+        bootstrap=self._read(self.state,'bootstrap.json') is not None
+        pending=bool(intent and intent['state']=='intent') or bootstrap
+        result={'enabled':False,'effective_available':False,'config_present':raw is not None,'pending_registry':pending,'pending_bootstrap':bootstrap,
+                'registry_state':'pending' if pending else 'absent','registry_ready':False,'pending_provision_bundles':[]}
+        result.update(status_context='harness' if harness is not None else 'aggregate',metadata_enabled=False)
+        entries=config['harnesses'] if config else []
         if config:
-            result['enabled']=config['enabled']; result['config_digest']=digest(config)
-            if harness:
-                entry=next((h for h in config['harnesses'] if h['root']==str(Path(harness))),None)
-                result['harness_enabled']=bool(entry and entry['enabled']); result['metadata_enabled']=bool(config['enabled'] and entry and entry['enabled'])
+            result['enabled']=config['enabled']; result['config_digest']=digest(config); result['content_root']=config['content_root']
+            if not pending:
+                registry_raw,reg=self._registry(config)
+                if registry_raw is None:
+                    result['registry_state']='missing-registry'
+                elif PrivateTree(config['content_root']).read('index.md')!=catalogue(reg):
+                    result['registry_state']='catalogue-mismatch'
+                elif any(not set(h['bundle_ids'])<={b['id'] for b in reg['bundles']} or not set(h['repository_ids'])<={r['id'] for r in reg['repositories']} for h in entries):
+                    result['registry_state']='mapping-mismatch'
+                else:
+                    result.update(registry_state='consistent',registry_ready=True,registry_generation=reg['generation'])
+                    result['pending_provision_bundles']=[b['id'] for b in reg['bundles'] if self.state.read('provision-'+b['id']+'.json') is not None]
+        def row(h):
+            provision_pending=sorted(set(h['bundle_ids'])&set(result['pending_provision_bundles'])) if h else []
+            return {'harness_enabled':bool(h and h['enabled']), 'metadata_enabled':bool(result['enabled'] and h and h['enabled']),
+                    'registry_ready':result['registry_ready'],'pending_provision_bundles':provision_pending}
+        if harness is not None:
+            entry=next((h for h in entries if h['root']==str(Path(harness))),None)
+            result['harness_registered']=entry is not None
+            result.update(row(entry))
+        else:
+            result['harnesses']=[dict(row(h),id=h['id'],root=h['root']) for h in entries]
+            result['metadata_enabled']=any(h['metadata_enabled'] for h in result['harnesses'])
         return result
     def toggle(self,harness,enabled,dry_run=False):
         _,config=self.config()
@@ -240,31 +280,33 @@ class OperatorStore:
         tree.replace('index.md',cat,ac if strategy=='forward' else bc); inject('catalogue')
         terminal=dict(intent,state='committed' if strategy=='forward' else 'rolled-back')
         self.state.replace('registry-intent.json',raw,canonical(terminal)); inject('terminal')
-        return {'transaction_id':intent['id'],'state':terminal['state'],'generation':(new if strategy=='forward' else old)['generation']}
+        return {'transaction_id':intent['id'],'state':terminal['state'],'generation':(new if strategy=='forward' else old)['generation'],'changed':True}
     def recover_registry(self,transaction,strategy,dry_run=False):
         if strategy not in ('forward','rollback'): fail('$.strategy')
         with self.locked():
             _,config=self.config(); raw,intent=self._intent()
             if not config or not intent or intent.get('id')!=transaction: fail('$.transaction','NOT_FOUND')
-            if intent['state']!='intent': return {'state':intent['state'],'transaction_id':transaction}
+            if intent['state']!='intent': return {'state':intent['state'],'transaction_id':transaction,'changed':False}
             self._validate_roots(config)
-            if dry_run: return {'transaction_id':transaction,'strategy':strategy,'applied':False}
+            if dry_run: return {'transaction_id':transaction,'strategy':strategy,'applied':False,'changed':False}
             return self._recover(config,PrivateTree(config['content_root']),raw,intent,strategy)
     def scope_create(self,scope,dry_run=False):
         with self.locked():
             config,_,reg,_=self._require(); plan=scope_plan(scope,config,reg,self.paths)
-            if dry_run: return plan
-            mkdir_private(self.paths['state']/'scopes'); tree=PrivateTree(self.paths['state']/'scopes'); name=scope['assignment_id']+'.json'
+            tree=PrivateTree(self.paths['state']/'scopes'); name=scope['assignment_id']+'.json'
             raw=tree.read(name); record={'schema':1,'scope':scope,'closed':False}
             if raw is not None:
                 if decode(raw)!=record: fail('$.assignment_id','DIGEST_CONFLICT')
-                return dict(plan,applied=True)
-            tree.replace(name,None,canonical(record)); return dict(plan,applied=True)
+                return dict(plan,applied=not dry_run,changed=False,would_create=False)
+            if dry_run: return dict(plan,changed=False,would_create=True)
+            mkdir_private(tree.root)
+            tree.replace(name,None,canonical(record)); return dict(plan,applied=True,changed=True,would_create=True)
     def _scope(self,ident,config,reg,allow_closed=False):
         check(ID,ident,'$.scope'); tree=PrivateTree(self.paths['state']/'scopes'); raw=self._read(tree,ident+'.json')
         if raw is None: fail('$.scope','NOT_FOUND')
         record=decode(raw)
-        if set(record)!={'schema','scope','closed'} or record['schema']!=1 or type(record['closed']) is not bool: fail('$.scope')
+        if type(record) is not dict or set(record)!={'schema','scope','closed'} or type(record['schema']) is not int or record['schema']!=1 or type(record['closed']) is not bool: fail('$.scope')
+        validate('Scope',record['scope'])
         if record['closed'] and not allow_closed: fail('$.scope','SCOPE_DENIED')
         if record['scope']['assignment_id']!=ident: fail('$.scope','SCOPE_DENIED')
         return tree,raw,record
@@ -272,8 +314,40 @@ class OperatorStore:
         with self.locked():
             config,_,reg,_=self._require(); _,_,record=self._scope(ident,config,reg)
             return scope_plan(record['scope'],config,reg,self.paths)
+    def scope_list(self):
+        """Inventory persisted scope records, even when source paths disappear.
+
+        Not an admission or scope validity check. State ownership and record
+        validation remain strict. Revocation must not require a usable source.
+        """
+        try:
+            with self.locked(shared=True):
+                raw=self._read(self.cfg,'config.json')
+                limit=validate('Config',decode(raw))['limits']['scan_files'] if raw is not None else DEFAULT_LIMITS['scan_files']
+                tree=PrivateTree(self.paths['state']/'scopes'); rows=[]
+                try:
+                    with tree.directory() as fd:
+                        names=sorted(os.listdir(fd))
+                        if len(names)>limit: fail('$.scope','LIMIT_EXCEEDED')
+                        for name in names:
+                            if not name.endswith('.json'): fail('$.scope','FOREIGN_MODIFICATION')
+                            ident=name[:-5]
+                            _,_,record=self._scope(ident,None,None,allow_closed=True)
+                            rows.append({'scope_id':ident,'closed':record['closed'],'scope':record['scope']})
+                except FileNotFoundError:
+                    if tree.root.exists(): raise
+                return {'scopes':rows,'admission_rechecked':False}
+        except FileNotFoundError:
+            if self.paths['state'].exists(): raise
+            return {'scopes':[],'admission_rechecked':False}
     def scope_close(self,ident,dry_run=False):
-        with self.locked():
-            config,_,reg,_=self._require(); tree,raw,record=self._scope(ident,config,reg,allow_closed=True)
-            if not dry_run: tree.replace(ident+'.json',raw,canonical(dict(record,closed=True)))
-            return {'scope_id':ident,'closed':not dry_run}
+        check(ID,ident,'$.scope')
+        try:
+            with self.locked():
+                tree,raw,record=self._scope(ident,None,None,allow_closed=True)
+                changed=not record['closed'] and not dry_run
+                if changed: tree.replace(ident+'.json',raw,canonical(dict(record,closed=True)))
+                return {'scope_id':ident,'closed':record['closed'] or changed,'would_close':not record['closed'],'changed':changed}
+        except FileNotFoundError:
+            if self.paths['state'].exists(): raise
+            fail('$.scope','NOT_FOUND')

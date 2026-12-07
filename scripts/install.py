@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.1'
+VERSION = '1.5.2'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -705,9 +705,14 @@ def main(argv=None):
                 from knowledge import roots
                 from knowledge_registry import OperatorStore
                 from knowledge_native import available
-                policy = OperatorStore(roots()).status(str(root))
-                if not policy.get('metadata_enabled') or policy.get('pending_registry') or not available():
-                    raise ValueError('Knowledge requires enabled registered harness, global policy and local validator dependencies; use --no-knowledge to remove owned references')
+                import warnings
+                from knowledge_state import KnowledgePermissionWarning, warn_umask
+                with warnings.catch_warnings():
+                    warnings.simplefilter('always',KnowledgePermissionWarning)
+                    warn_umask()
+                    policy = OperatorStore(roots()).status(str(root))
+                if not policy.get('metadata_enabled') or not policy.get('registry_ready') or policy.get('pending_registry') or not available():
+                    raise ValueError('Knowledge requires enabled registered harness, consistent registry/catalogue and local validator dependencies; use --no-knowledge to remove owned references')
                 if 'documentarian' not in roles:
                     print('Knowledge: Documentarian not selected; substantive curation remains pending.')
             validate(config)

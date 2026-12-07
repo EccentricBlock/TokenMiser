@@ -1,5 +1,18 @@
 # TokenMiser changelog since v1.2.0
 
+## 1.5.2 — knowledge setup and operational clarity
+
+- Report permissive process umask and writable current-user-owned source directories as warnings, without chmod or changes to private managed-store policy, source identity, scope, evidence or native validation.
+- Report aggregate and per-harness enabled metadata / validator readiness; distinguish exact harness lookup from aggregate readiness and live integration.
+- Return stable scope IDs and actual mutation status; add read-only operator scope inventory and explicit, idempotent revocation.
+- Return the stage transaction ID consistently from validation and publication; expose the separate journal transaction ID when observed, without migrating durable state.
+- Clarify applicability and knowledge-pending health findings, terminal journal retention, explicit review-bound acceptance, and separate curation. Document operator-only host clean-up and live-client verification.
+- Add disposable setup, permission, status, scope, publication and native curation regressions; retain existing acceptance and CBM boundaries. See [final release assessment](docs/release-v1.5.2.md).
+
+- Verify registry/catalogue consistency before reporting enabled metadata as effective, expose pending provisioning and the actual configured content root, and preserve read-only status.
+- Make scope inventory and explicit revocation independent of stale source availability; detect existing scope conflicts in dry-run.
+- Correct terminal recovery and validation retry change flags, distinguish historical receipt and current generation on replay, reject malformed journal state and invalid recovery strategies, and lock pending bundle reads.
+
 ## 1.5.1 — trusted-host CBM
 
 - Default on explicit CBM enablement: trusted native integration with no mandatory compatibility, binary fingerprint or repository admission gate. Existing executable, permissions, cache and graphs are retained.

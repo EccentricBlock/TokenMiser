@@ -468,9 +468,10 @@ class BundleCore:
         tree,manifest,gen,files,changes=self._staged(tid)
         self._validate_snapshot(self._with_indexes(files,changes))
         receipt={'schema':1,'manifest_sha256':digest(manifest),'generation':gen,'files':{p:raw_hash(r) for p,r in changes.items()},'semantic_support':'unassessed'}
-        if not dry_run:
-            raw=tree.read('validation.json'); tree.replace('validation.json',raw,canonical(receipt))
-        return {'receipt':digest(receipt),'generation':gen,'semantic_support':'unassessed'}
+        raw=tree.read('validation.json'); encoded=canonical(receipt)
+        changed=not dry_run and raw!=encoded
+        if changed: tree.replace('validation.json',raw,encoded)
+        return {'receipt':digest(receipt),'transaction_id':tid,'generation':gen,'semantic_support':'unassessed','changed':changed}
     def publish(self,tid,expected,receipt,*,content_reviewed=False,inject=lambda _:None,dry_run=False):
         self._write_allowed()
         if not content_reviewed: fail('$.approval','VALIDATION_FAILED')
@@ -480,7 +481,7 @@ class BundleCore:
         if existing is not None:
             m,_=self._parse(existing); record=m[PREFIX+'publication']
             if record['scope_id']!=self.scope['assignment_id'] or record['receipt']!=receipt or record['generation']!=expected+1: fail('$.receipt','DIGEST_CONFLICT')
-            return {'changed':False,'state':'committed','generation':record['generation'],'transaction_id':tid}
+            return {'changed':False,'state':'committed','generation':record['generation'],'current_generation':current,'transaction_id':tid,'journal_transaction_id':None}
         tree,manifest,gen,files,changes=self._staged(tid)
         if expected!=gen: fail('$.generation','GENERATION_CONFLICT')
         raw=tree.read('validation.json')
@@ -491,4 +492,5 @@ class BundleCore:
         path='publication/'+tid+'.md'
         if path in files: fail('$.transaction','DIGEST_CONFLICT')
         changes[path]=assemble(self._metadata('publication-'+tid,'PublicationReceipt','Publication observation',project=manifest.get('project_id'),**{PREFIX+'publication':record}),body_json('Publication observation',record))
-        return self._commit(gen,files,changes,inject,dry_run=dry_run)
+        result=self._commit(gen,files,changes,inject,dry_run=dry_run)
+        return dict(result,transaction_id=tid,journal_transaction_id=result.get('transaction_id'),current_generation=result['generation'])

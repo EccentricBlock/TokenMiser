@@ -21,3 +21,9 @@ Author review and adversarial fixture tests, not an independent Reviewer-agent e
 - Supplied OKF validator/licence vendored, operator waived hash/version locks. Native/managed validation separately enforced, no executable upstream instructions or automatic dependency installation. Restricted/unknown classification remains refused. No complete secret/PII classifier; parent review is mandatory.
 - Explicit `--approve-content` and review/confirmation digests are cooperative boundaries, not authentication. Operator recovery after scope revocation is implemented; normal scope reads remain denied. Previews are bounded plans, not complete predictions of all effects. Same-UID native and inherited tools can bypass policy; no host sandbox claim.
 - No live Claude Code, effective-model, tool-enforcement, independent Reviewer-agent or empirical cost/quality evidence. This is RC1, not a certified completed P0/P1 or production release.
+
+## v1.5.2 source permission advisory
+
+The explicit operator request changes only the handling of permissive umask and current-user-owned writable source paths. Other principals may change shared source bytes, and checks do not establish filesystem isolation. Retain current independently captured hashes and revalidate material evidence. Managed configuration/content/state and export paths retain private ownership/mode/ancestor checks, safe descriptor traversal and scope/classification checks. A warning is not permission to alter existing files, admit a new root, waive native validation or accept an unreviewed claim.
+
+Final v1.5.2: scope inventory and explicit revocation may proceed against valid private scope records even if source roots or registry mappings become invalid. This grants no read/write scope; all scoped operations still revalidate. No host isolation is established.

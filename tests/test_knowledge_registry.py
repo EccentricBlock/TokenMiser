@@ -69,6 +69,40 @@ class RegistryTests(unittest.TestCase):
         _,intent=self.store._intent(); (self.paths['content']/'index.md').write_text('foreign')
         with self.assertRaisesRegex(ContractError,'FOREIGN_MODIFICATION'): self.store.recover_registry(intent['id'],'forward')
         self.assertEqual(b'foreign',(self.paths['content']/'index.md').read_bytes()); self.assertEqual(0,json.loads((self.paths['state']/'registry.json').read_text())['generation'])
+    def test_status_checks_registry_catalogue_and_mapping_without_repair(self):
+        self.configured(); self.assertTrue(self.store.status()['registry_ready'])
+        cat=self.paths['content']/'index.md'; before=cat.read_bytes(); cat.write_bytes(b'foreign')
+        status=self.store.status(); self.assertEqual('catalogue-mismatch',status['registry_state']); self.assertFalse(status['registry_ready']); self.assertEqual(b'foreign',cat.read_bytes())
+        cat.write_bytes(before); reg=self.paths['state']/'registry.json'; raw=reg.read_bytes(); reg.unlink()
+        self.assertEqual('missing-registry',self.store.status()['registry_state']); self.assertFalse(reg.exists())
+        reg.write_bytes(raw); reg.chmod(0o600)
+        record=json.loads(raw); record['repositories']=[]; reg.write_bytes(canonical(record)); cat.write_bytes(catalogue(record))
+        self.assertEqual('mapping-mismatch',self.store.status()['registry_state'])
+        reg.write_bytes(raw); cat.write_bytes(before); self.assertTrue(self.store.status()['registry_ready'])
+
+    def test_scope_preview_detects_collision_and_revocation_survives_removed_source(self):
+        self.assertEqual([],self.store.scope_list()['scopes']); self.assertFalse(self.paths['state'].exists())
+        self.configured(); preview=self.store.scope_create(self.scope,True); self.assertTrue(preview['would_create']); self.assertFalse((self.paths['state']/'scopes').exists())
+        self.store.scope_create(self.scope); self.assertFalse(self.store.scope_create(self.scope,True)['would_create'])
+        with self.assertRaisesRegex(ContractError,'DIGEST_CONFLICT'): self.store.scope_create(dict(self.scope,exclusions=['secret']),True)
+        self.harness.rmdir()
+        with self.assertRaisesRegex(ContractError,'NOT_FOUND'): self.store.scope_read('scope-1')
+        listing=self.store.scope_list(); self.assertFalse(listing['admission_rechecked']); self.assertFalse(listing['scopes'][0]['closed'])
+        self.assertTrue(self.store.scope_close('scope-1',True)['would_close']); self.assertTrue(self.store.scope_close('scope-1')['changed'])
+        self.assertTrue(self.store.scope_list()['scopes'][0]['closed']); self.assertFalse(self.store.scope_close('scope-1')['changed'])
+        self.harness.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ContractError,'SCOPE_DENIED'): self.store.scope_read('scope-1')
+        with self.assertRaisesRegex(ContractError,'DIGEST_CONFLICT'): self.store.scope_create(self.scope,True)
+
+    def test_invalid_registry_intent_and_recovery_noop(self):
+        self.init(); self.change('register',self.bundle,0)
+        intent=self.paths['state']/'registry-intent.json'; raw=intent.read_bytes(); ident=json.loads(raw)['id']
+        self.assertFalse(self.store.recover_registry(ident,'forward')['changed']); self.assertEqual(raw,intent.read_bytes())
+        for bad in (b'',b'[]',canonical({'state':'unknown'}),canonical(dict(json.loads(raw),state='unknown'))):
+            intent.write_bytes(bad)
+            with self.assertRaises(ContractError): self.store.status()
+            self.assertEqual(bad,intent.read_bytes())
+
     def test_unsafe_existing_root_and_nonfinite_rejected(self):
         self.paths['content'].mkdir(mode=0o700); (self.paths['content']/'foreign').write_text('keep')
         with self.assertRaisesRegex(ContractError,'FOREIGN_MODIFICATION'): self.init()

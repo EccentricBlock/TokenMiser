@@ -183,6 +183,7 @@ class RCNativeTests(unittest.TestCase):
     event=native.NativeCliTests.event
 
     def test_review_claim_acceptance_and_privacy_native_cli(self):
+        self.harness.chmod(0o775)  # Source paths may be group-writable; current evidence remains mandatory.
         self.register(); self.run_cli('bundle','provision',*self.flags,'--approve-content')
         req,hb=fixture(); source=self.harness/'a.md'; source.write_bytes(b'a\nb\n'); req['scope']['scope_id']='assignment'; req['scope']['roots'][0]['path']=str(self.harness)
         base=req['scope']['baselines'][0]; base.update(repository_id=self.rid,checkout_id=self.cid); hb['scope']=copy.deepcopy(req['scope']); hb['baselines']=copy.deepcopy(req['scope']['baselines']); hb['evidence'][0]['source']['baseline']=copy.deepcopy(base)
@@ -198,6 +199,7 @@ class RCNativeTests(unittest.TestCase):
         reviewfile.write_bytes(canonical(dict(review,reviewer='fixture-worker'))); self.run_cli(*args,req=end,expected=4)
         reviewfile.write_bytes(canonical(review)); source.write_bytes(b'a\nc\n'); self.run_cli(*args,req=end,expected=4); source.write_bytes(b'a\nb\n')
         r=self.run_cli(*args,req=end); self.assertEqual(5,r['data']['generation']); self.assertEqual('no-op',self.run_cli(*args,req=end)['status'])
+        self.assertIn('WRITABLE_SOURCE_PATH',{w['code'] for w in r['warnings']}); self.assertEqual(0o775,self.harness.stat().st_mode&0o777)
         task=self.run_cli('show',*self.flags,'--concept','task-'+self.tid)['data']; self.assertIn('accepted',task['content'])
         # Create a claim index without self-verification and then record a bound review.
         draft={'local_id':'claim','operation':'create','target':None,'suggested_path':'architecture/auth.md','resource_id':None,'reason':'context','evidence_ids':[evidence],'dependencies':[],'classification':'internal','conflicts':[]}

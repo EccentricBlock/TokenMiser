@@ -24,3 +24,7 @@ Engineer selection bundles Engineer-Advanced (explicit parent approval only); bo
 
 ## v1.5.1
 Trusted CBM is the default on explicit enablement; native client integration bypasses the old mandatory launcher and certification path by design. Use the [CBM installation reference](references/cbm-installation.md); `--hardened` retains the prior workflow. No agent permission or knowledge changes.
+
+## v1.5.2
+
+For knowledge setup, surface `INSECURE_UMASK` and `WRITABLE_SOURCE_PATH` as advisory findings. Do not modify filesystem modes, infer scope or ignore actual unsafe managed-storage errors. Default `status` is aggregate; use `--harness PATH` for the requested harness. Use the returned `scope_id` (assignment ID); list scopes and close only explicitly authorised scopes. Publish returns the stage transaction ID separately from the journal recovery ID. Curation is not task acceptance. See [knowledge operations](docs/knowledge-operations.md) and [review and curation](docs/knowledge-review-and-curation.md).

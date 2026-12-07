@@ -12,7 +12,7 @@ import stat
 import time
 import threading
 from uuid import uuid4
-from knowledge_schema import safe_path, fail, canonical, decode, raw_hash, ContractError
+from knowledge_schema import safe_path, fail, canonical, decode, raw_hash, ContractError, check, ID
 
 MAX_BYTES=4*1024*1024
 MAX_FILES=100
@@ -116,7 +116,11 @@ class PrivateTree:
 
 
 def b64(raw): return None if raw is None else base64.b64encode(raw).decode('ascii')
-def unb64(raw): return None if raw is None else base64.b64decode(raw,validate=True)
+def unb64(raw):
+    if raw is None: return None
+    if type(raw) is not str: fail('$.intent','FOREIGN_MODIFICATION')
+    try: return base64.b64decode(raw,validate=True)
+    except ValueError: fail('$.intent','FOREIGN_MODIFICATION')
 def hash_or_none(raw): return None if raw is None else raw_hash(raw)
 
 
@@ -144,7 +148,8 @@ class Journal:
     def _intent(self):
         raw=self.state.read('intent.json'); return raw,decode(raw) if raw is not None else None
     def _validate_intent(self,obj):
-        if type(obj) is not dict or set(obj)!={'schema','id','state','before_generation','after_generation','files','directories'} or obj['schema']!=1 or obj['state'] not in ('intent','committed','rolled-back') or type(obj['files']) is not list or not 1<=len(obj['files'])<=MAX_FILES: fail('$.intent')
+        if type(obj) is not dict or set(obj)!={'schema','id','state','before_generation','after_generation','files','directories'} or type(obj['schema']) is not int or obj['schema']!=1 or obj['state'] not in ('intent','committed','rolled-back') or type(obj['files']) is not list or not 1<=len(obj['files'])<=MAX_FILES: fail('$.intent')
+        check(ID,obj['id'],'$.intent.id')
         old,new=unb64(obj['before_generation']),unb64(obj['after_generation']); seen=set(); entries=[]
         for row in obj['files']:
             if type(row) is not dict or set(row)!={'path','before','after','before_hash','after_hash'}: fail('$.intent.files')
