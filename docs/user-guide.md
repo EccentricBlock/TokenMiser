@@ -2,19 +2,19 @@
 
 [Home](../README.md) · [Maintenance](maintenance.md) · [Troubleshooting](troubleshooting.md)
 
-TokenMiser adds named specialist agents to your existing harness. It does not replace your primary agent, orchestrator, unit-of-work agents, Beads, model configuration, or runtime. It is intended for a Linux Claude Code host; Windows clients connected through Remote SSH can use the Linux host installer. Native Windows is not supported by the POSIX filesystem operations and lock. Python 3.9+ is required, no third-party Python runtime packages. A sufficiently recent Claude Code client/provider must expose the named models and configured tools. The installer neither calls Claude nor verifies its availability; use [live acceptance](runtime-validation.md).
+TokenMiser adds named specialist agents to your existing harness. It does not replace your primary agent, orchestrator, unit-of-work agents, Beads, model configuration, or runtime. It is intended for a Linux Claude Code host; Windows clients connected through Remote SSH can use the Linux host installer. Native Windows is not supported by the POSIX filesystem operations and lock. Python 3.9+ is required. The installer is standard-library-only; optional managed OKF content operations require local PyYAML and ruamel.yaml. A sufficiently recent Claude Code client/provider must expose the named models and configured tools. The installer neither calls Claude nor verifies its availability; use [live acceptance](runtime-validation.md).
 
 ## First installation
 
-Extract the intended versioned TokenMiser ZIP into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (cwd default outside source/provider directories; prefer explicit `--target`), not the installer's location. No `pip install`, network or sudo.
+Extract the intended versioned TokenMiser ZIP into a staging location and inspect the files. If installing the installer itself as a project skill, copy the extracted `tokenmiser/` directory to `.agents/skills/tokenmiser/` in a shared harness (or `.claude/skills/tokenmiser/` in a physical Claude-only harness). Do not overwrite a directory of the same name without reviewing its contents. The install script may instead live anywhere outside the harness; it uses the script's own template directory and the explicit target (cwd default outside source/provider directories; prefer explicit `--target`), not the installer's location. Ordinary agent installation requires no `pip install`, network or sudo. If opting into managed knowledge, use the interpreter with its required local dependencies.
 
 ```bash
 cd ~/Work/projects/harness
 HARNESS="$(pwd -P)"
 INSTALLER="$HARNESS/.agents/skills/tokenmiser/scripts/install.py"
 python3 -B "$INSTALLER" --version
-python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --update-agents-md --dry-run
-python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --update-agents-md
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --claude-rule --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --claude-rule
 python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
@@ -103,6 +103,59 @@ Use the existing main agent with an explicit named delegation and objective. [Sp
 
 A good handoff is self-contained, proportionate and scoped: objective, measurable acceptance criteria, authorised roots/baseline, explicit read/write/command scope, existing changes/ownership, relevant source/LSP evidence, dependencies, business/security rules and invariants, expected outputs and validation. Never assume inherited conversation. Unknown facts are unknown, not guesses. Parent retains independent acceptance and verifies actual diffs/tests; a successful sub-agent result is not approval. Keep assignments independent and avoid overlapping edits. For broad or exhaustive investigations partition into bounded file/line ranges, reconcile findings and verify actual tool trace coverage, not just the model's ledger. For failures, distinguish product/test faults from runtime, delegation, permission, environment, or requirement faults. Record minimal redacted reproduction and raise material recovered or unresolved incidents per [incident guidance](agent-diagnostics.md). Parent authorises persistence; no automatic issue tracking or telemetry.
 
+## Clean replacement and recovery
+
+A new installer version is a different ownership identity, even if rendered hashes match. v1.5.5 refuses v1.5.4 (including Final) and earlier manifests. The owning release must also match the exact rendered hashes: the v1.5.4 RC1 and Final installers are not interchangeable. No direct manifest edits, force, adoption or migration.
+
+**Preflight:** stop active sessions and the recorder exporter. Keep immutable copies of the original source and new archive outside the target. Use the actual owning paths, original interpreter/environment and authorised physical harness. Back up relevant files, aliases, settings, recorder configuration and private state; keep the backup outside the harness. Record pre-existing edits and check ownership before touching source. `list` is an inventory, not integrity verification. Record the verified manifest's `roles`, `config`, `schema` and `layout` before uninstall; `list` does not include all configuration fields. Preserve unrelated files and separate Git repositories.
+
+```bash
+# Set OLD, NEW and HARNESS to the actual absolute paths (OLD/NEW are package roots).
+python3 -B "$OLD/scripts/install.py" --version
+python3 -B "$OLD/scripts/install.py" list --target "$HARNESS"
+python3 -B "$OLD/scripts/install.py" check --target "$HARNESS"
+python3 -B "$NEW/scripts/install.py" --version
+python3 -B "$OLD/scripts/recorder.py" --project "$HARNESS" status
+```
+
+If the recorder is enabled or a hook transition is pending, follow the [recorder lifecycle](recorder.md) using its owning source and environment. Stop the worker before disabling, retain private configuration and corpus, and confirm hooks are removed; an `off` status alone is not proof that no stale hooks exist. If ownership is uncertain, stop. The installer never manages recorder hooks.
+
+```bash
+# Only after successful original check and approved recorder handling:
+python3 -B "$OLD/scripts/install.py" uninstall --target "$HARNESS" --dry-run
+# Review the complete removal plan; apply only on approval:
+python3 -B "$OLD/scripts/install.py" uninstall --target "$HARNESS"
+```
+
+Keep the original source available. If the management skill is installed in a discovered skill directory, replace that source separately after checking for local changes and path/alias ownership. Do not overwrite unrelated content. Reconstruct the intended configuration from the saved manifest, rather than relying on fresh defaults:
+
+| Saved field | New install arguments |
+|---|---|
+| `roles` | `--agents` followed by saved group names |
+| `schema` | 3: `--update-agents-md`; 2: `--claude-rule` |
+| `config.server` | `--mcp-server NAME` |
+| `config.turns` | `--max-turns N` or `--unlimited-turns` when null |
+| `config.inherit_mcp` | true: `--inherit-mcp`; false/absent: explicit profile below |
+| `config.tools` (explicit profile) | `--native-only` for empty; `--mcp-tools NAME ...` for nonempty |
+| `config.task_tools` | `--task-tools NAME ...` only for saved nonempty exact tools in explicit mode with Task Clerk selected |
+| `config.knowledge` | `--knowledge` if true and prerequisites still met; otherwise `--no-knowledge` |
+
+For inherited MCP, saved exact query names are dormant; preserve the intended effective inherited profile, and record any intentional change in dormant settings. Do not combine inherited access with explicit task tools. Review actual tool permissions, not only their names. If configuration cannot be reconstructed or knowledge prerequisites fail, stop and resolve; do not broaden defaults to make install succeed.
+
+Example for a deliberately chosen full selection, inherited MCP, default rule destination, unlimited Investigator and knowledge disabled (not a universal upgrade command):
+
+```bash
+python3 -B "$NEW/scripts/install.py" install --target "$HARNESS" --agents all --inherit-mcp --claude-rule --unlimited-turns --no-knowledge --dry-run
+# Apply the exact reviewed configuration without --dry-run:
+python3 -B "$NEW/scripts/install.py" install --target "$HARNESS" --agents all --inherit-mcp --claude-rule --unlimited-turns --no-knowledge
+python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
+python3 -B "$NEW/scripts/install.py" list --target "$HARNESS"
+```
+
+If source was copied to a different final skill path, use that final package root for `NEW`, especially before re-enabling recorder hooks. Compare roles, configuration, physical paths and expected hashes against the intended selection; restart and inspect the actual loaded agents and policy. Re-enable recorder only if previously enabled and explicitly approved. Pass its saved `--mode` explicitly (a disabled recorder otherwise defaults to `basic`); preserve and review root/agent capture overrides, tool/transcript policy, storage and export configuration. Resume the exporter separately only on approval. Do not detach CBM, recreate knowledge, delete graphs or migrate subsystem data merely to replace agents.
+
+If any step fails, stop and preserve evidence. Restore the prior installation with its exact source and saved configuration only after removing any newly owned state with its own installer; do not overwrite a partial or conflicting installation. See [troubleshooting](troubleshooting.md). Do not restore backups over new corpus data without separately preserving it.
+
 ## Uninstall and recovery
 
 From the same harness with the same release source:
@@ -124,7 +177,8 @@ The generated delegation section contains the searchable comment `<!-- TOKENMISE
 
 ## Optional sub-agent recorder
 
-The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
+Recording is opt-in and independently owned. See [recorder](recorder.md) for hook lifecycle, clean replacement, privacy and validation.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+## Experimental knowledge
+
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).

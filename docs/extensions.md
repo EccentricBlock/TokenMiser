@@ -27,18 +27,21 @@ flowchart TD
 
 ## Commands
 
+Set `HARNESS` to the actual authorised physical harness root before running installer commands.
+
 ```bash
-python3 -B "$INSTALLER" install --agents all --dry-run
-python3 -B "$INSTALLER" install --agents all
-python3 -B "$INSTALLER" list
-python3 -B "$INSTALLER" install --inherit-mcp
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all
+python3 -B "$INSTALLER" list --target "$HARNESS"
+python3 -B "$INSTALLER" install --target "$HARNESS" --inherit-mcp
 ```
 
 Fresh install inherits by default. Same-release reruns preserve recorded mode; `--inherit-mcp` restores inheritance and clears the optional exact task list. `--all-mcp-tools`, `--mcp-tools`, `--native-only`, `--task-tools` or `--no-task-tools` switch to explicit selection; the last two set/clear Task Clerk's list only, but selection mode applies across the suite. Optional explicit mode uses existing exact CBM names, native role-specific tools, Skill and ToolSearch; ToolSearch/Skill effects require live verification. `--native-only` excludes direct CBM, not explicit Task Clerk tools, which are cleared with `--no-task-tools`. These are not hard containment modes. Never assume a tool description is proof of effect. Permissions preview emits only optional exact CBM entries; no task-write approvals or inherited wildcard grants. `--mcp-server` names the optional explicit CBM registration. Default host inheritance does not need it.
 
 For lossless task retrieval/extraction and routine task administration, use `/tokenmiser install Task Clerk`, then request an exact ticket operation through the applicable project-management skill and actual MCP backend. No task API adapter or server-name catalogue is needed. Test with synthetic tickets. Use direct graph retrieval and source verification as before. The optional trusted CBM host controller uses direct native clients with no compatibility or admission gate; the hardened mode retains its prior gates. Neither limits agents' use of other host services. See [runtime validation](runtime-validation.md).
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations; current experimental native-backed operation requires explicit registration, policy and per-snapshot validation. Existing historical gaps and live/empirical gates remain open; do not interpret offline fixture success as general publication authority or live acceptance.
+## Experimental knowledge
+
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md); publication and acceptance remain parent-controlled.
 
 Reviewer explicit mode retains `dontAsk`: Read, Grep, Glob, LSP, Agent, exact configured MCP queries, Skill, ToolSearch. Inherited mode remains `default`. The Agent grant is intentional, not target enforcement. Only Investigator is authorised; no other direct or indirect child. Denied/unavailable/unknown routing falls back to permitted reads or parent-managed discovery. Use independently verified host least privilege, read-only backends, filesystem and egress restrictions for hard confinement. No invented selectors or settings changes.

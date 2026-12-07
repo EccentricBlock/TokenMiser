@@ -29,10 +29,12 @@ Haiku 5.5 High handles routine evidence-backed documentation maintenance. This i
 
 From the harness root, using the existing installer location:
 
+Set `HARNESS` to the actual authorised physical harness root before running installer commands.
+
 ```bash
 INSTALLER=.agents/skills/tokenmiser/scripts/install.py
-python3 -B "$INSTALLER" install --agents documentarian --dry-run
-python3 -B "$INSTALLER" install --agents documentarian
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents documentarian --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents documentarian
 ```
 
 This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Use `--agents all` for all nine definitions or include the previously selected groups to retain them. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
@@ -93,11 +95,12 @@ The mechanical fixture checker now compares directory entries, file type and mod
 
 ## Optional shared host CBM
 
-Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
 
 ## Extension access (v1.2.0)
 
 All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+## Experimental knowledge
+
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).

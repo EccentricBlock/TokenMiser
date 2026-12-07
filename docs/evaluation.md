@@ -28,14 +28,15 @@ The Diagnostics mutation evaluator checks the copied subject and candidate test-
 
 ## Optional sub-agent recorder
 
-The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
+Recording is opt-in and independently owned. See [recorder](recorder.md) for hook lifecycle, clean replacement, privacy and validation.
 
 ## Recorded review in v1.3.0
 
 The [offline recorded review bridge](../evals/README.md) inventories recorder JSONL, flags conflicted/incomplete observations and aggregates explicit independent criterion judgements bound to exact observation and case hashes. It is role-independent; it does not replace Inspect AI, establish ground truth or measure live agent quality. The [full proposed evaluation design](specifications/agent-evaluation-framework-v1.0.md) remains the roadmap for native/bridged execution, isolated MCP fixtures, automated evidence/state scoring and comparative experiments.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+## Experimental knowledge
+
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
 For lossless extraction acceptance and cost metrics, see [Task Clerk RC validation](task-clerk-validation.md). Do not treat a passing offline oracle as model fidelity.
 

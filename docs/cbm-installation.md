@@ -3,7 +3,7 @@
 [Home](../README.md) · [Compatibility](cbm-compatibility.md) · [Operations](cbm-operations.md) · [Security](cbm-security.md) · [Validation](cbm-validation.md)
 
 
-## Trusted-host installation (v1.5.1)
+## Trusted-host installation (default when enabled)
 
 This is the default **when explicitly enabled**. Run as the existing non-root Linux user. No `sudo`, disposable account, permission changes, exact-version pin, compatibility record, repository admission or binary copy. Obtain an operator-trusted native binary first; TokenMiser does not download or replace it. Any version can be selected; optional operations depend on its actual native capabilities. Agent installation alone does not enable CBM.
 
@@ -29,11 +29,11 @@ New installations capture the effective `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` (
 
 The remaining sections describe the **optional hardened v1.1–1.4 component workflow**. Prefix each hardened command with `--hardened`; `--mode managed` is its retained legacy spelling. The certification checks below are not required by trusted/external mode.
 
-## Readiness notice
+## Hardened readiness notice
 
-v1.1.2 retains the opt-in control-plane implementation, fixture tests and native acceptance runbook. **It is not a native-validated CBM deployment.** No native CBM binary, network download or real systemd user session was available in development. The compatibility record intentionally ships incomplete; never fill it with guessed output or fixture values. The original agent installer is independent, continues to work with `--native-only`, and does not launch this subsystem. No changes to the user's live host were made.
+The retained opt-in control plane includes fixture tests and a native acceptance runbook. **It is not a native-validated CBM deployment.** Offline tests do not establish compatibility with the operator’s native binary, systemd session or filesystem. The compatibility record intentionally ships incomplete; never fill it with guessed output or fixture values. The original agent installer is independent, continues to work with `--native-only`, and does not launch this subsystem. No changes to the user's live host were made.
 
-## Deployment choice
+## Hardened deployment choice
 
 | Mode | Binary | Daemon | Configuration |
 |---|---|---|---|
@@ -41,7 +41,7 @@ v1.1.2 retains the opt-in control-plane implementation, fixture tests and native
 | `external` | existing verified compatible | never managed/stopped by TokenMiser | local manifest, explicit client entries only after readiness evidence |
 | `managed` | reuse verified binary or stage a verified executable | lifecycle controlled by owned units, only after native gate | private host state, optional empty-cache initialisation, explicit client publication |
 
-Existing running processes are external. No implicit adoption or shutdown. A previously installed but unconfigured binary can be reused. Existing caches are not deleted, overwritten or automatically reconfigured; if they differ from the approved policy, coordinate maintenance and reconcile them manually. If the current binary is a different release, explicitly verify that release rather than downgrade to the candidate pin. Hard isolation is not offered. Native non-Git roots, linked worktrees, submodules with `.git` files, network storage, WSL/containers and separate UIDs are outside this implementation's managed registration scope.
+Existing running processes are external. No implicit adoption or shutdown. A previously installed but unconfigured binary can be reused. Existing caches are not deleted, overwritten or automatically reconfigured; if they differ from the approved policy, coordinate maintenance and reconcile them manually. If the current binary is a different release, explicitly verify that release rather than downgrade to an assumed version. Hard isolation is not offered. Native non-Git roots, linked worktrees, submodules with `.git` files, network storage, WSL/containers and separate UIDs are outside this implementation's managed registration scope.
 
 ## Prerequisites
 

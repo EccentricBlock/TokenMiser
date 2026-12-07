@@ -1,6 +1,6 @@
 # Knowledge review, applicability and curation
 
-This is an operator workflow for the experimental managed OKF layer in v1.5.2. It is not an automatic agent review or certification procedure. Use a disposable, non-sensitive store for trials, or an explicitly approved existing store for genuine work. All IDs and values below must be taken from actual admitted work; never fabricate review, timestamps, digests or evidence to clear a warning.
+This is an operator workflow for the experimental managed OKF layer. It is not an automatic agent review or certification procedure. Use a disposable, non-sensitive store for trials, or an explicitly approved existing store for genuine work. All IDs and values below must be taken from actual admitted work; never fabricate review, timestamps, digests or evidence to clear a warning.
 
 ## Distinguish four states
 

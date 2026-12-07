@@ -32,7 +32,7 @@ flowchart TD
 | `/tokenmiser refresh collection omen` | Clarify discovery versus reindex; `discover --collection omen` or `--hardened reconcile --collection omen --refresh` (hardened only; trusted explicit indexing is separate) |
 | `/tokenmiser CBM status` | `cbm.py status` |
 
-Use explicit `--target /absolute/harness-root` on installer commands and review alias warnings. See [operator setup](operator-setup.md). Trusted mode resolves aliases. Preview where available, obtain explicit approval for native or persistent effects, verify actual exit and state. The skill reads only relevant reference: [agent management](../references/agent-management.md), [CBM installation](../references/cbm-installation.md), [repository management](../references/repository-management.md), [CBM management](../references/cbm-management.md). Trusted mode requires no compatibility certification. The skill cannot fabricate compatibility evidence for hardened mode, bypass ownership conflicts or grant permissions automatically. Chat execution depends on the host LLM's actual tools and approvals; not a separate interactive program. Native integration and chat behaviour need live validation.
+Append `--target /absolute/harness-root` (the actual authorised root) to every installer command in the table and review alias warnings. See [operator setup](operator-setup.md). Trusted mode resolves aliases. Preview where available, obtain explicit approval for native or persistent effects, verify actual exit and state. The skill reads only relevant reference: [agent management](../references/agent-management.md), [CBM installation](../references/cbm-installation.md), [repository management](../references/repository-management.md), [CBM management](../references/cbm-management.md). Trusted mode requires no compatibility certification. The skill cannot fabricate compatibility evidence for hardened mode, bypass ownership conflicts or grant permissions automatically. Chat execution depends on the host LLM's actual tools and approvals; not a separate interactive program. Native integration and chat behaviour need live validation.
 
 ## Clean-release replacement
 
@@ -40,12 +40,13 @@ For a different product release, retain its original skill and use its own insta
 
 ## Optional sub-agent recorder
 
-The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
+Recording is opt-in and independently owned. See [recorder](recorder.md) for hook lifecycle, clean replacement, privacy and validation.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+## Experimental knowledge
 
-For v1.4.1, the existing Task Clerk handles delegated lossless reads and extraction as well as authorised administration. See [Task Clerk](task-clerk.md).
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
-## v1.5.0
-Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Clean replacement only: uninstall with prior owning installer, disable prior recorder hooks with their owning version if enabled, then install/reconfigure explicitly. No automatic state migration. See [Engineer](engineering.md).
+Task Clerk handles delegated lossless reads and extraction as well as authorised administration. See [Task Clerk](task-clerk.md).
+
+## Specialist authority
+Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. See [Engineer](engineering.md) for role constraints and [clean replacement](user-guide.md#clean-replacement-and-recovery) for lifecycle.

@@ -1,6 +1,6 @@
 # Manage opt-in observability
 
-Use only on explicit operator instruction. Read [observability guide](../docs/observability.md) and existing [recorder management](recorder-management.md) for legacy feedback. Run `python3 -B "$RECORDER"` with the actual bundled script, current physical harness root or `--project` before command. Never interpolate prompt data into shell fragments or edit the state database manually.
+Use only on explicit operator instruction. Read [observability guide](../docs/observability.md) and existing [recorder management](recorder-management.md) for legacy feedback. Run `python3 -B "$RECORDER" --project "$HARNESS"` followed by the command arguments below; set `RECORDER` to the actual bundled script and `HARNESS` to the authorised physical harness root. Never interpolate prompt data into shell fragments or edit the state database manually.
 
 | User request | Command arguments |
 |---|---|

@@ -37,12 +37,14 @@ All nine definitions inherit the host MCP tool pool and can invoke skills. Inves
 2. Index only authorised repositories using operator-controlled upstream tooling; confirm checkout identity, freshness and coverage. No automatic re-index by the suite.
 3. From the harness root, optionally configure an explicit query subset if you deliberately prefer narrower exposure:
 
+Set `HARNESS` to the actual authorised physical harness root before running installer commands.
+
 ```bash
 INSTALLER=.agents/skills/tokenmiser/scripts/install.py
-python3 -B "$INSTALLER" install --mcp-server codebase-memory \
+python3 -B "$INSTALLER" install --target "$HARNESS" --mcp-server codebase-memory \
   --mcp-tools list_projects index_status search_graph trace_path get_code_snippet --dry-run
 # Apply the same command without --dry-run once reviewed.
-python3 -B "$INSTALLER" permissions
+python3 -B "$INSTALLER" permissions --target "$HARNESS"
 ```
 
 The `permissions` output reflects recorded configuration unless a supported server/tool override is supplied. It is a JSON fragment, not a complete settings file. Only merge required verified entries into the existing project-local permission allowlist if approved; permissions apply session-wide, not solely to these agents. Preserve deny/ask policies. `dontAsk` ordinarily denies unapproved calls; parent modes and higher-priority policy may override. No automatic approval or revocation. If MCP tools are deferred/unavailable, test exact-tool exposure on your client or use `--native-only`; Skill and ToolSearch are available when supported; no automatic host permission approvals. Restart, inspect `/agents`, `/mcp` and live traces.
@@ -70,9 +72,9 @@ In explicit CBM selection, index creation/deletion, `manage_adr`, `ingest_traces
 To select the optional thirteen-name explicit query set (verify the installed server exposes them first):
 
 ```bash
-python3 -B "$INSTALLER" install --all-mcp-tools --dry-run
-python3 -B "$INSTALLER" install --all-mcp-tools
-python3 -B "$INSTALLER" permissions
+python3 -B "$INSTALLER" install --target "$HARNESS" --all-mcp-tools --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --all-mcp-tools
+python3 -B "$INSTALLER" permissions --target "$HARNESS"
 ```
 
 The configured server name and selected agent groups are retained. Supply `--mcp-server NAME` only to deliberately change registration. `--inherit-mcp`, `--all-mcp-tools`, `--native-only` and `--mcp-tools` are mutually exclusive. `--inherit-mcp` restores the default; `--native-only` excludes direct CBM tools, retaining explicitly configured Task Clerk tools unless cleared. Neither mode revokes host permissions or sandboxes skills. Effective tool filtering must be verified in the live client.

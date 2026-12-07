@@ -83,7 +83,7 @@ python3 -B -m unittest discover -s tests -p test_cbm.py -v
 python3 -B -m unittest discover -s tests -v
 ```
 
-Release must not claim P0 completion until every applicable native acceptance is passed, unimplemented gaps addressed or explicitly approved deviations, and no unresolved high-risk defects. See [release audit](audit.md) and actual [test log](test-results.txt).
+Release must not claim P0 completion until every applicable native acceptance is passed, unimplemented gaps addressed or explicitly approved deviations, and no unresolved high-risk defects. See [current limitations and evidence policy](limitations.md) and actual the external release evidence.
 
 ### Additional v1.1.0 regression scenarios
 
@@ -98,7 +98,7 @@ Release must not claim P0 completion until every applicable native acceptance is
 | Native restricted profile | Reviewed schema subset and effect evidence required | not run |
 | Concurrent launch and inventory edit | Cooperating lock refuses launch | not run |
 
-Read `tests/test_cbm.py` and [actual regression log](test-results.txt) for concrete test identities. Native tests must additionally simulate each uncertain operation on disposable native processes and validate effects, not just fixture assertions.
+Read `tests/test_cbm.py` and the external release evidence for concrete test identities. Native tests must additionally simulate each uncertain operation on disposable native processes and validate effects, not just fixture assertions.
 
 ## v1.1.2 management extensions
 

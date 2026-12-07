@@ -21,7 +21,7 @@ Trusted state lives separately at `~/.config/tokenmiser/cbm-trusted`. The native
 
 The following architecture describes only the **retained hardened mode**. Its launcher, approval, leases and routing do not apply to trusted/external mode.
 
-An optional host control plane is separate from the project-local agent installer. The managed launch path is a Python exec launcher, not an MCP proxy: it checks approved configuration, current checkout binding and passive native daemon state, then replaces itself with the native executable preserving stdio/cwd. The bootstrap session is used only for operator registration and verification. Each trusted harness owns its native frontend; a shared UID and compatible binary/cache/runtime are prerequisites for sharing the upstream daemon. Actual native sharing remains unverified.
+An optional host control plane is separate from the project-local agent installer. The managed launch path is a Python exec launcher, not an MCP proxy: it checks approved configuration, current checkout binding and passive native daemon state, then replaces itself with the native executable preserving stdio/cwd. The bootstrap session is used only for operator registration and verification. Each participating hardened harness uses its own native frontend; a shared UID and compatible binary/cache/runtime are prerequisites for sharing the upstream daemon. Actual native sharing remains unverified.
 
 ```mermaid
 flowchart TD

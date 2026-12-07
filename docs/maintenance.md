@@ -1,6 +1,6 @@
 # Maintenance and release engineering
 
-[Agent entry point](../agent-start-here.md) · [Home](../README.md) · [Audit](audit.md)
+[Agent entry point](../agent-start-here.md) · [Home](../README.md) · [current limitations and evidence policy](limitations.md)
 
 ## Source map
 
@@ -16,7 +16,7 @@
 | `SKILL.md`, `references/` | Explicit chat management and progressive command references |
 | `scripts/cbm.py` | Public CBM dispatch and retained hardened control plane |
 | `scripts/cbm_trusted.py` | Trusted/external native integration, advisory inventory, client merge, startup and staged transition |
-| `templates/delegation.md` | Selection-filtered role routing, handoff and incident policy |
+| `templates/delegation.md` | Shared role routing (including unavailable-role map), handoff and incident policy |
 | `templates/runtime-skill.md` | Both explicit investigation commands |
 | `templates/corpus.py`, `templates/verify_evidence.py` | Optional installed parent utilities (no extra agent tools) |
 | `scripts/recorder.py` | Optional hook lifecycle, v1 corpus compatibility, feedback and export |
@@ -56,7 +56,7 @@ flowchart TD
 
 1. Read `agent-start-here.md` and establish authorised checkout and scope. Use a temporary directory for tests, no live configuration changes. Run baseline tests from the extracted package root: `python3 -B -m unittest discover -s tests -v`. Use `-B` to avoid bytecode caches.
 2. For prompt/frontmatter changes inspect native tools, model IDs, permissions, delegation rule and relevant worker counterpart. Default MCP and skill inheritance is intentional; do not change host permissions as a workaround. Keep agent prompts proportional; docs are not preloaded. Verify official current schema and effective client behaviour. Use explicit registration names and supported exact queries; no MCP wildcard. All advanced role templates are shared to avoid drift.
-3. For new agent roles update `ROLES`, `DEPENDENCIES`, `ROLE_FILES`, `FILES`, `render()`, and selection-aware rule prefixes; define exact model/effort/tool set, role boundary and parent escalation. Add every nonempty selection combination to dependency tests, collision/rollback/uninstall tests, named role docs with Mermaid architecture, user CLI and README matrix, synthetic evaluation and live acceptance. Ensure no unconditional instruction points to an uninstalled role; unavailable independent checks must be reported.
+3. For new agent roles update `ROLES`, `DEPENDENCIES`, `ROLE_FILES`, `FILES`, `render()`, and selection-aware rule prefixes; define exact model/effort/tool set, role boundary and parent escalation. Add every nonempty selection combination to dependency tests, collision/rollback/uninstall tests, named role docs, user CLI and README matrix, synthetic evaluation and live acceptance. Ensure no unconditional instruction points to an uninstalled role; unavailable independent checks must be reported.
 4. For installer fixes cover dry-run, normal, repeat, selective and native-only configurations, exact shared aliases, foreign/invalid state, unowned/changed files, links, concurrent changes, partial failure/rollback, `check`, uninstall and shared document preservation. For retrieval changes verify boundary lines, huge lines, encoding, stale hashes, missing files, partial/truncated coverage, contradictory authority and prompt injection. For test oracles test reference plus defective variants and invalid execution; no real assets or live targets.
 5. Use authoritative requirement and exact source evidence. Verify source with the optional evidence helper, separate semantic review and trace-derived coverage. Never weaken a test to make a build pass. If a contract legitimately changes, update tests to assert the new behaviour and retain unchanged invariants. Include an independently reviewed diff and actual test evidence. Update documentation and known limitations alongside code. Do not add backward migration branches for future releases.
 
@@ -73,15 +73,15 @@ Unit tests use temporary fixture harnesses; no Claude client required. The evide
 ## Release checklist
 
 - All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
-- Bump `VERSION` and the README/release notes consistently; use semantic versioning (this release is `1.5.4` (Final distribution); Recorder separately `1.5.0`, schema 1). No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
-- Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical `docs/test-results.txt` is not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
+- Change `VERSION` only when authorised, and update release identity consistently (installer `1.5.5`; recorder independently `1.5.0`, config schema 1 and session export schema 2). A candidate retaining its version is not a new release. A version change rejects the previous manifest even when all rendered bytes match. No in-place upgrade code. Keep immutable previous release archives outside the new package so their installers can uninstall their own state. Users uninstall the prior release before installing another; explain conflict and recovery.
+- Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical logs are not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
 ## Operational support and future work
 
 Record issues with reproducible redacted evidence and explicit expected behaviour. Review [troubleshooting](troubleshooting.md), [incident guidance](agent-diagnostics.md), [evaluation](evaluation.md). Prioritise actual runtime evidence, permission enforcement, crash recovery and quality/cost measurement over adding speculative prompts. Any future telemetry must minimise sensitive data and require an approved destination; do not silently collect transcripts or mutate Beads. Updates to this source package do not imply automatic updates of installed harnesses.
 
-### v1.0.1 regression focus
+### Installer and corpus regression focus
 
 Run `python3 -B -m unittest discover -s tests -p test_v101.py -v` for committed-operation failure recovery, collision scan failure, bounded corpus JSON/plan handling, independent baseline binding, cross-file changes and fixture integrity. For acceptance-critical evidence use the separate baseline mode, and keep the operator-captured map outside worker write scope. When changing oracle code, test positive reference behaviour, known defects and attempts that mutate the fixture or test suite; an invalid run is not a killed mutant. Treat test execution as trusted-only, not a sandbox. Update advanced-tier authority and budget in both handoff rules and worker prompts if changing escalation.
 
@@ -89,15 +89,13 @@ Run `python3 -B -m unittest discover -s tests -p test_v101.py -v` for committed-
 
 Host subsystem files and tests: `scripts/cbm.py`, `cbm_trusted.py`, `cbm_state.py`, `cbm_protocol.py`, `cbm_preflight.py`, `tests/test_cbm.py`, `tests/test_cbm_trusted.py`. See [agent entry point](../agent-start-here.md), [compatibility](cbm-compatibility.md) and [validation](cbm-validation.md). No live host mutations for tests. Hardened native compatibility records require independent evidence; trusted mode does not use them. Keep component version identities distinct (hardened 1.4.0, trusted 1.5.1, recorder 1.5.0); do not silently migrate user data or broaden tool approvals. Explicit transition is limited to unapproved inactive owned staging.
 
-### v1.1.0 regression focus
+### Hardened CBM regression focus
 
 Review `scripts/cbm.py` state-machine paths `configure`, `start`, `reconcile`, `probe`, `launch`, `publish`, `remove`; `cbm_state.py` journal and `cbm_protocol.py` failed session handling. Reproduce intent interruption, conflicting settings, stale binding, reused-client removal and malformed journals in fixtures. Test read-only planning and exact reviewed query configuration. Keep native compatibility gate and actual acceptance evidence distinct. Update compatibility template when fields change; no migration across installed versions.
 
-## Managed delegation anchor (v1.1.1)
+The managed delegation markers and duplicate-detection constraints are described in the [user guide](user-guide.md#managed-delegation-anchor-v111). Preserve them and the exact shared-block ownership contract.
 
-The generated delegation section contains the searchable comment `<!-- TOKENMISER — AGENT DELEGATION -->`. The shared `AGENTS.md` block also has the existing `tokenmiser:begin` and `tokenmiser:end` delimiters. Both destinations use the same anchor. Do not add these comments manually; the installer writes them. An orphaned marker/anchor or verbatim current-release rule is refused; ordinary custom delegation and review policies are preserved. Ownership still requires the exact release manifest and rendered bytes. Review semantic policy overlaps separately.
-
-## Management and Task Clerk maintenance (v1.1.2)
+## Management and Task Clerk maintenance
 
 Review `tests/test_management_v112.py`, `templates/task-clerk.md`, the installer configuration schema and `references/`. `add`/`remove` resolve under the existing lock before planning, never overwrite foreign state. Task tools are separate exact names, only rendered into Task Clerk, no default grant. Tool name syntax validation is not effect classification. Review actual backend tools and runtime permission enforcement. Collection records live in the current-release host manifest; preserve desired/observed separation, approval and physical identity checks. Never introduce automatic indexing on discovery, shell/CLI fallback for Task Clerk, or automatic migration. Native validation remains separate from trusted installation and mandatory for hardened certification. Keep CLI examples in the references and user guides consistent with argparse and test actual CLI semantics.
 
@@ -105,7 +103,7 @@ For release validation, enumerate every non-empty group selection (63 for six gr
 
 ## Optional sub-agent recorder
 
-The recorder is **off by default** and independent of agent/CBM installation. Explicit enablement adds owned command hooks to project-local `.claude/settings.local.json`; it never alters global settings or agent prompts. Disable it using the original recorder before replacing the release; disable retains corpus data. See [recorder documentation](recorder.md) for commands, privacy, retention, hook correlation and live validation.
+Recording is opt-in and independently owned. See [recorder](recorder.md) for hook lifecycle, clean replacement, privacy and validation.
 
 ### Recorder and evaluation
 
@@ -113,23 +111,23 @@ Run `python3 -B -m unittest discover -s tests -p "test_recorder*.py" -v` and `py
 
 For observability use the [operator guide](observability.md) and [acceptance matrix](observability-acceptance.md). Keep native client acceptance separate from replay tests.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. Explicit managed OKF CLI operations use the supplied native checker; several P0/P1 obligations remain blocked. Native syntax or fixture success is not independent acceptance or live model evidence.
+## Knowledge maintenance
+The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the experimental subsystem. Existing native and empirical gates remain open. Explicit managed OKF CLI operations use the supplied native checker; several P0/P1 obligations remain blocked. Native syntax or fixture success is not independent acceptance or live model evidence.
 
-## v1.5.0
+## Specialist authority
 Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Clean replacement only: uninstall with prior owning installer, disable prior recorder hooks with their owning version if enabled, then install/reconfigure explicitly. No automatic state migration. See [Engineer](engineering.md).
 
-## v1.5.1 trusted CBM maintenance
-Use [release assessment](release-v1.5.1.md) and the current trusted sections of [installation](cbm-installation.md), [operations](cbm-operations.md) and [validation](cbm-validation.md). Review both dispatch paths, actual native CLI/protocol differences, effective cache/runtime and client scope, unit state, transition file ownership, and recovery after partial native effects. Do not reintroduce permission/approval gates for trusted operations or bypass hardened gates for explicitly selected hardened work. Preserve specialist graph-use restrictions, native caches, knowledge and recorder state.
+## Trusted CBM maintenance
+Use [current limitations and evidence policy](limitations.md) and the current trusted sections of [installation](cbm-installation.md), [operations](cbm-operations.md) and [validation](cbm-validation.md). Review both dispatch paths, actual native CLI/protocol differences, effective cache/runtime and client scope, unit state, transition file ownership, and recovery after partial native effects. Do not reintroduce permission/approval gates for trusted operations or bypass hardened gates for explicitly selected hardened work. Preserve specialist graph-use restrictions, native caches, knowledge and recorder state.
 
-## v1.5.2 knowledge setup
+## Knowledge setup
 
-Use [release assessment](release-v1.5.2.md), [operations](knowledge-operations.md) and [review and curation](knowledge-review-and-curation.md). The product installer version changes; recorder and CBM component versions and all knowledge schemas remain unchanged. Test explicit source permissions, managed root/ancestor refusals, stable IDs, enabled/disabled harness status, scope revocation, publication retry, terminal versus active journal, and curation separate from acceptance. The user's existing store is not a disposable fixture. Do not delete or regenerate its metadata during release testing.
+Use [current limitations and evidence policy](limitations.md), [operations](knowledge-operations.md) and [review and curation](knowledge-review-and-curation.md). The product installer version changes; recorder and CBM component versions and all knowledge schemas remain unchanged. Test explicit source permissions, managed root/ancestor refusals, stable IDs, enabled/disabled harness status, scope revocation, publication retry, terminal versus active journal, and curation separate from acceptance. The user's existing store is not a disposable fixture. Do not delete or regenerate its metadata during release testing.
 
-## v1.5.3 operator setup
+## Operator setup maintenance
 
 Use the [operator setup runbook](operator-setup.md). Test installer target refusal and explicit target success, alias warnings and manifest inventory, missing CBM guidance, compact output and collision-checked status observation. Preserve trusted CBM component 1.5.1, hardened component 1.4.0 and knowledge schemas. Live harness/index state requires actual host evidence.
 
-## v1.5.4 specialist routing
+## Specialist routing maintenance
 
 Read [specialist routing](specialist-routing.md). Keep role descriptions and the shared policy aligned with self-contained agent bodies and selective installation. Run `python3 -B -m unittest discover -s tests -p test_specialist_routing.py -v`, the installer render matrix and full suite. Preserve recorder capture modes and schemas; do not add hooks or grant permissions to improve routing. The offline scorer must bind labels to the session hash, preserve unknowns, expose unmatched hook observations and count adjudicable requests, and never interpret prompt keywords as gold labels.

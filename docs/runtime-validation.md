@@ -232,8 +232,9 @@ Use a disposable task workspace and synthetic tickets. Confirm requested/effecti
 
 Use disposable skills and synthetic MCP backends. Verify each agent invokes an arbitrary installed skill on demand and discovers/calls two different configured MCP servers without editing agent definitions. Verify direct native exclusions separately; demonstrate that an extension may have indirect effects, and enforce any required isolation externally. Check host permissions and approvals are unchanged. Task Clerk must use the applicable workflow skill, exact IDs and readback. Do not treat a successful tool lookup as task authority.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+## Experimental knowledge
+
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
 For v1.4.1, add the complete lossless retrieval/extraction scenarios and economic comparison in [Task Clerk validation](task-clerk-validation.md). Use disposable synthetic sources only; actual traces/state and independently labelled expected data are mandatory.
 

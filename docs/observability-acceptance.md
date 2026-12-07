@@ -1,6 +1,6 @@
 # Observability acceptance matrix — v1.3.1 offline preview
 
-The authoritative design is [retained verbatim](specifications/observability-v1.3.1.md). The following is an implementation coverage assessment, not a claim that all 30 native acceptance scenarios passed. See [test-results.txt](test-results.txt) for actual executed tests. No live Claude Code or actual OpenTelemetry Collector was available. No independent sub-agent review was available. A local mock HTTP server verifies protocol payload and response behaviour, not genuine collector interoperability.
+The authoritative design is [retained verbatim](specifications/observability-v1.3.1.md). The following is an implementation coverage assessment, not a claim that all 30 native acceptance scenarios passed. See the external release evidence for actual executed tests. No live Claude Code or actual OpenTelemetry Collector was available. No independent sub-agent review was available. A local mock HTTP server verifies protocol payload and response behaviour, not genuine collector interoperability.
 
 | Scenario | Offline implementation / evidence | Remaining verification or gap |
 |---|---|---|

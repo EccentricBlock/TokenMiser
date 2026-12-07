@@ -7,6 +7,8 @@
 
 Use the native frontend directly; no TokenMiser runtime launcher or fixed cwd. Existing equivalent entries are reused without claiming ownership. Review actual user/project/profile scope to avoid duplicate registrations across files. `client-config` emits all templates; `configure --harness KIND` emits one without writing. Specify the exact file to merge deliberately:
 
+Set `HARNESS` to the actual authorised physical harness root before running installer commands.
+
 ```bash
 python3 -B "$CBM" client-config
 python3 -B "$CBM" configure --harness claude --config /absolute/path/to/claude-config.json
@@ -43,12 +45,12 @@ The agent installer defaults to inherited MCP access; a deliberately narrowed op
 
 ```bash
 INSTALLER=.agents/skills/tokenmiser/scripts/install.py
-python3 -B "$INSTALLER" install --native-only --update-agents-md --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --native-only --update-agents-md --dry-run
 # Apply the reviewed command without --dry-run.
 # Later, use actual approved tool names (illustrative subset only):
-python3 -B "$INSTALLER" install --mcp-server codebase-memory-mcp \
+python3 -B "$INSTALLER" install --target "$HARNESS" --mcp-server codebase-memory-mcp \
   --mcp-tools list_projects index_status search_graph --dry-run
-python3 -B "$INSTALLER" permissions
+python3 -B "$INSTALLER" permissions --target "$HARNESS"
 ```
 
 Check `/mcp`, `/agents` and actual tool calls in each eligible specialist, including blocked `index_repository`, graph mutation/ADR writes, deletion, unknown tools and shell bypass. The default inherits host tools; use the host permission policy if hard restrictions are required. If the client cannot enforce the boundary, keep restricted agents native-only. Parent orchestrator and unit-of-work may require their own explicitly reviewed tool configuration. Never approve wildcard MCP permissions. Pass `route ROOT` output as explicit native project binding to the task; use actual schema's `project` parameter when present and verify scope. If binding is unavailable, stale or ambiguous, fall back to source.

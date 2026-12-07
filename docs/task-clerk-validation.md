@@ -1,10 +1,8 @@
 # Task Clerk v1.4.1 — validation and traceability
 
-## Release scope and evidence
+## Scope and evidence
 
-Approved contract: [specification](specifications/tokenmiser-v1.4.1-task-clerk-spec.md). This is the consolidated contract incorporating the operator's clarification decisions; the original separate 419-line source could not be copied byte-for-byte from Project storage. The user-approved Markdown default supersedes mandatory schema-1 handback; optional schemas are provided for explicit structured requests. No new runtime parser, adapter, model, permission, backend, worker, or service. Installer version `1.4.1` is the only changed production Python code. Independent component versions and historic OKF gaps remain unchanged.
-
-Recovered fresh v1.4.0 baseline: `python3 -B -m unittest discover -s tests -v`, 351 tests passed in 263.980s (exit 0). See accompanying baseline log. Prior historical 351-test log is separate. Actual release validation log is distributed separately from the archive; no model execution is implied. A separate Reviewer/Diagnostics agent and authorised Claude Code runtime were not available in this environment (`claude` not on PATH); actual independent review, live fidelity, effective tool isolation and empirical cost gates remain open. Do not claim complete model fidelity or savings.
+The [approved contract](specifications/tokenmiser-v1.4.1-task-clerk-spec.md) specifies Markdown by default and optional typed handback. No runtime parser or backend integration is provided. Run `python3 -B -m unittest discover -s tests -p 'test_task_clerk*.py' -v` and full regression. Independent native fidelity, tool isolation, actual effects and empirical cost gates remain open. Historical correction mapping below supports maintenance, not proof of a fresh run.
 
 ## Correction register
 

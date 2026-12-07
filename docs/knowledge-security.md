@@ -1,8 +1,8 @@
-# Extended candidate architecture and security critique
+# Managed knowledge security
 
 Author review and adversarial fixture tests, not an independent Reviewer-agent execution. Only cooperative mode is targeted; same-UID native reads and inherited Skill/MCP can bypass core checks. No new role permission, hooks or model changes. Managed content CLI is experimental and invokes native validation on each publication; unimplemented sensitive operations remain blocked.
 
-## Corrections implemented in this continuation
+## Managed state and evidence
 
 - Operator registry and catalogue changes are confirmation-bound, journalled and recoverable; scope rechecked after policy changes and explicit revocation. Existing foreign paths are not adopted.
 - Bundle service holds registry shared lock before the bundle lock; journal records creation of owned directories and actual old/new bytes, refuses foreign drift and supports explicit transaction-bound recovery. Event receipt committed as part of the event concept. Tests simulate interruption and retry.
@@ -11,19 +11,19 @@ Author review and adversarial fixture tests, not an independent Reviewer-agent e
 - Health/export use committed inventory, avoid adoption, reject unapproved classifications/output overlap, and verify copied bytes. Export is all-or-nothing with respect to approval/classification validation, not atomic filesystem publication; an I/O failure can leave a partial new output directory.
 - Scoped retrieval filters before ranking, checks generation-bound cursor and uses bounded traversal. Offline matched evaluation reports missing observations and duplicate cost IDs; evidence-only arm is not production acceptance.
 
-## RC1 security assessment — author review, not independent reviewer execution
+## Assurance, maintenance and residual risk
 
 - Review artifact and event/claim digest binding, current authorised source hashes, mandatory check names and latest validation events are enforced. Reviewer/producer identity, independence and execution truth are cooperative attestations, not authenticated or proven by artifact content. File evidence is supported; external/runtime acceptance and complete semantic assurance remain incomplete. Per-claim history does not grant native trust or prove deployment.
 - Proposal dispositions, durable publication receipts, task-prose separation, explicit same-bundle supersession/conflict resolution and stable-ID moves are implemented. Unsupported invalidate/supersede proposal drafts require explicit operator handling. Incoming native links can block a move; semantic duplicate reconciliation is not automatic. Unknown metadata may be reserialised. Manual reconciliation is limited to unverified prose with supplied prior bytes.
 - Privacy correction validates a confirmation-bound plan, journals tombstones and dependent invalidation, persists a cleanup marker, and removes enumerated eligible owned stages/journal images. It rejects foreign or mixed copies, protected mechanical targets and detected unrelated duplicates. It cannot find all transformed copies, exports, cross-bundle references, backups or raw recorder data. No physical erasure promise, no source deletion. Known external exports are reported, not deleted. Both commands implement logical removal. Test destruction is confined to temporary fixtures.
-- Current file/concept dependency checks, source-change events and same-bundle cascading invalidation are available. Environment/configuration/external dependencies are unknown until independently checked; do not treat matching bytes as semantic or runtime proof. Multi-project bundles, primary-evidence-only view, complete task/child scope correlation, missed-event detection, cross-bundle consistency and all resource limit combinations remain incomplete.
+- Current file/concept dependency checks, source-change events and same-bundle cascading invalidation are available. Environment/configuration/external dependencies are unknown until independently checked; do not treat matching bytes as semantic or runtime proof. Multi-project bundles and cooperative primary-evidence-only view exist; complete task/child scope correlation, missed-event detection, cross-bundle consistency and all resource limit combinations remain incomplete.
 - Initial provisioning may leave partial state after interruption. Journal retains one current intent and bounded embedded bytes (4 MiB); full configured snapshot maxima, every fsync, cross-device recovery, hostile filesystem races and policy stress have not been validated. Retention cleans only eligible owned terminal artifacts. Actual child-process termination and concurrent same-generation CAS exercised in disposable tests; Python 3.13 emits a fork warning in the fixture.
 - Supplied OKF validator/licence vendored, operator waived hash/version locks. Native/managed validation separately enforced, no executable upstream instructions or automatic dependency installation. Restricted/unknown classification remains refused. No complete secret/PII classifier; parent review is mandatory.
 - Explicit `--approve-content` and review/confirmation digests are cooperative boundaries, not authentication. Operator recovery after scope revocation is implemented; normal scope reads remain denied. Previews are bounded plans, not complete predictions of all effects. Same-UID native and inherited tools can bypass policy; no host sandbox claim.
-- No live Claude Code, effective-model, tool-enforcement, independent Reviewer-agent or empirical cost/quality evidence. This is RC1, not a certified completed P0/P1 or production release.
+- No live Claude Code, effective-model, tool-enforcement, independent Reviewer-agent or empirical cost/quality evidence. The subsystem remains experimental; no complete P0/P1 or production certification.
 
-## v1.5.2 source permission advisory
+## Source permission advisory
 
 The explicit operator request changes only the handling of permissive umask and current-user-owned writable source paths. Other principals may change shared source bytes, and checks do not establish filesystem isolation. Retain current independently captured hashes and revalidate material evidence. Managed configuration/content/state and export paths retain private ownership/mode/ancestor checks, safe descriptor traversal and scope/classification checks. A warning is not permission to alter existing files, admit a new root, waive native validation or accept an unreviewed claim.
 
-Final v1.5.2: scope inventory and explicit revocation may proceed against valid private scope records even if source roots or registry mappings become invalid. This grants no read/write scope; all scoped operations still revalidate. No host isolation is established.
+Scope inventory and explicit revocation may proceed against valid private scope records even if source roots or registry mappings become invalid. This grants no read/write scope; all scoped operations still revalidate. No host isolation is established.

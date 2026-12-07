@@ -1,6 +1,6 @@
 # v1.4.0 — acceptance and critique traceability
 
-**Status:** incomplete. Historical matrix assesses RC1, followed by final audit deltas below, building on the supplied-OKF integration candidate. Earlier focused suite: 58 tests passed; RC1 adds 14 tests. The supplied unmodified upstream validator passed all four source examples (78 Markdown files); native-backed CLI fixtures passed. Operator waived commit/dependency locking. Prior line anchors are historical; new native-backed test names below identify current evidence. Partial means a focused test passed for a subset, not that the acceptance scenario passed. Blocked/not implemented/not run are not passing results. See actual logs in `baseline-test-results.txt`, `test-results.txt`, `knowledge-focused-test-results.txt` and external packaged-test-results log. All paths relative to package root.
+**Status:** incomplete. Historical matrix assesses RC1, followed by final audit deltas below, building on the supplied-OKF integration candidate. Earlier focused suite: 58 tests passed; RC1 adds 14 tests. The supplied unmodified upstream validator passed all four source examples (78 Markdown files); native-backed CLI fixtures passed. Operator waived commit/dependency locking. Prior line anchors are historical; new native-backed test names below identify current evidence. Partial means a focused test passed for a subset, not that the acceptance scenario passed. Blocked/not implemented/not run are not passing results. Original logs are in the unchanged baseline archive; use current external validation evidence for fresh runs. All paths relative to package root.
 
 | ID | Status | Implementation evidence | Test evidence | Actual result / open work |
 |---|---|---|---|---|
@@ -112,7 +112,7 @@ All 27 architectural findings remain traceable through the original K mapping; n
 
 ## Final audit delta (v1.4.0)
 
-All K01–K28/K31–K36 remain partial at complete-scenario granularity; K29 and K30 remain unrun. Earlier status entries are historical; the corrections below supersede the relevant portions, not the whole scenario. All 27 finding-to-contract mappings above are retained. See `knowledge-final-review.md` for the concrete defects, current source line anchors and test names. The 15 newly added focused tests passed; the clean-extraction log is supplied separately.
+All K01–K28/K31–K36 remain partial at complete-scenario granularity; K29 and K30 remain unrun. Earlier status entries are historical; the corrections below supersede the relevant portions, not the whole scenario. All 27 finding-to-contract mappings above are retained. See [limitations](limitations.md) for the concrete defects, current source line anchors and test names. The 15 newly added focused tests passed; the clean-extraction log is supplied separately.
 
 | Acceptance / critique contract | New code and observable evidence | Remaining boundary |
 |---|---|---|

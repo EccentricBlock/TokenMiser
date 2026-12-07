@@ -1,6 +1,6 @@
-# Managed OKF operations — v1.5.2
+# Managed OKF operations
 
-This candidate connects explicit parent-side CLI workflows to the supplied native OKF checker. It is **not a complete P0/P1 or production-ready release**. Do not use against sensitive production content before remaining security/assurance gates are resolved. The global KB is opt-in, and only the parent/operator runs the core CLI. Native agent reads are cooperative and must not be treated as sandbox isolation.
+The experimental subsystem connects explicit parent-side CLI workflows to the supplied native OKF checker. It is **not a complete P0/P1 or production-ready release**. Do not use against sensitive production content before remaining security/assurance gates are resolved. The global KB is opt-in, and only the parent/operator runs the core CLI. Native agent reads are cooperative and must not be treated as sandbox isolation.
 
 ## Setup and enablement
 

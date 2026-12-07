@@ -25,10 +25,12 @@ Supply mode, scope/identity or bounded query, applicable policy, full/projection
 
 Default full installation includes Task Clerk with host-inherited MCP and native skill access. No TokenMiser-specific task-tool list is required; use the actual configured project-management backend. No automatic permission grants, server registrations or permission-mode bypass. Read the applicable harness workflow skill on demand; use only authorised task effects.
 
+Set `HARNESS` to the actual authorised physical harness root before running installer commands.
+
 ```bash
-python3 -B "$INSTALLER" add --agents task-clerk --dry-run
-python3 -B "$INSTALLER" add --agents task-clerk
-python3 -B "$INSTALLER" check
+python3 -B "$INSTALLER" add --target "$HARNESS" --agents task-clerk --dry-run
+python3 -B "$INSTALLER" add --target "$HARNESS" --agents task-clerk
+python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
 If a previous same-release installation used explicit tool selection, use `--inherit-mcp` to restore the default for every installed agent. Optional `--task-tools NAME ...` switches the whole suite to explicit mode and adds exact task tools to Task Clerk only. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no direct shell fallback. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
@@ -62,4 +64,4 @@ See [Task Clerk validation](task-clerk-validation.md) and [runtime validation](r
 
 ## Inherited knowledge status
 
-The experimental native-backed OKF CLI supports a limited opt-in lifecycle and maintenance; historical [architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security](knowledge-security.md), [validation](knowledge-validation.md) and [final review](knowledge-final-review.md) gates remain unchanged. Task Clerk never runs the knowledge CLI or mirrors task records; parent alone controls approved lifecycle capture. Retrieval and extraction must not require OKF, CBM or recorder.
+The experimental native-backed OKF CLI supports a limited opt-in lifecycle and maintenance; historical [architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security](knowledge-security.md), [validation](knowledge-validation.md) and [current limitations and evidence policy](limitations.md) gates remain unchanged. Task Clerk never runs the knowledge CLI or mirrors task records; parent alone controls approved lifecycle capture. Retrieval and extraction must not require OKF, CBM or recorder.

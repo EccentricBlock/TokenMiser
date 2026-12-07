@@ -1,4 +1,4 @@
-# Knowledge architecture — v1.5.2
+# Knowledge architecture
 
 Original design target: v1.4.0, [authoritative revision 1.4.1](specifications/tokenmiser-v1.4.1-implementation-spec.md). This is a partial experimental implementation, not a production OKF release.
 
@@ -22,7 +22,7 @@ The public CLI supports explicit operator metadata operations, Investigator v2 v
 
 The public flow uses `knowledge_native.py` and the unmodified upstream checker with a private YAML 1.2 semantic snapshot. Native conformance and managed profile checks are separate; a caller-supplied fixture validator cannot be selected via CLI. No instructions from KB content are executed. Same-UID native access remains outside enforcement. Nine agent definitions across six groups, legacy Markdown, optional recorder/CBM and the v1.5.0 role authority and tool contracts are retained. The restricted `skills/tokenmiser-knowledge/` is installed only through explicit opt-in and owned-file management. On-demand Investigator profiles remain packaged. No live skill loading has been established.
 
-## RC1 extensions
+## Assurance, curation and applicability
 
 - `knowledge_assurance.py`: cooperative artifact-bound reviews, mandatory-check ledger and current-source recheck.
 - `knowledge_proposals.py`: derived queue and publication receipts; `knowledge_maintenance.py`: prose curation, manual reconciliation, moves, retention.
@@ -31,7 +31,7 @@ The public flow uses `knowledge_native.py` and the unmodified upstream checker w
 
 Operator maintenance can operate after scope revocation; source/agent paths remain scoped. No distributed transaction, host isolation or automatic inference.
 
-## v1.5.2 setup boundary
+## Setup and readiness boundary
 
 Source roots remain explicit and physical; group/other-writable directories owned by the current account are advisory. The private managed state/journal tree and export policy remain separate and strict. The process umask probe is read-only. Status aggregates metadata/validator readiness, not actual scope or bundle readiness. Scope IDs equal assignment IDs; publication stage and recovery journal identities are distinct. No persisted format or agent authority changes. See [operations](knowledge-operations.md).
 

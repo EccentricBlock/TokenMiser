@@ -17,9 +17,9 @@ Use `--update-agents-md` only on explicit request; omission preserves existing l
 
 Default all agents inherit host MCP tools and can invoke available skills on demand. Use `add --agents task-clerk` for delegated task retrieval, noisy extraction and authorised administration; inspect actual backend and applicable harness workflow, never invent names. Scope mutations to the assignment and verify readback. `--inherit-mcp` restores the suite-wide default; optional exact selection is described in [extension policy](../docs/extensions.md). Do not grant permissions automatically or infer authority from availability. `permissions` prints only optional reviewed CBM fragments, never task mutation approvals.
 
-## v1.5.0
+## Authority and replacement
 Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Clean replacement only: uninstall with prior owning installer, disable prior recorder hooks with their owning version if enabled, then install/reconfigure explicitly. No automatic state migration. See [Engineer](../docs/engineering.md).
 
-## v1.5.4 Final
+## Specialist routing
 
 [Specialist-first routing](../docs/specialist-routing.md) uses Reviewer for independent technical verification, Diagnostics for executable checks, Investigator for factual discovery, Engineer for authorised changes, Task Clerk for native task data and Documentarian for routine documentation. Keep trivial work local, report missing/denied specialists, and do not substitute generic agents or change permissions. Restart and inspect actual loaded definitions after clean replacement.

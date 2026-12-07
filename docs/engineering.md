@@ -112,14 +112,15 @@ Engineer may invoke Diagnostics-Advanced only as immediate requester and only wh
 
 ## Optional shared host CBM
 
-Direct inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
+Inherited MCP and Skill access remains subject to host availability and permissions. The parent supplies canonical checkout/native project binding; [host project routing](cbm-project-management.md) is advisory, not proof of freshness. Use current source for findings and native fallback if unavailable. Do not administer daemon, mutate graph, index/refresh, approve roots or edit host configuration. See [CBM security](cbm-security.md) and [harness integration](cbm-harness-integration.md).
 
 ## Extension access (v1.2.0)
 
 All roles use [host-available skills and MCP](extensions.md) on demand by default. Direct native exclusions and prompt scope do not sandbox extensions. Actual effects, authority and host controls must be verified; retain the role-specific assignment and independent acceptance requirements. Optional explicit selections remain operator choices.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations; current experimental native-backed operation requires explicit registration, policy and per-snapshot validation. Existing historical gaps and live/empirical gates remain open; do not interpret offline fixture success as general publication authority or live acceptance.
+## Experimental knowledge
+
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md); publication and acceptance remain parent-controlled.
 
 ## v1.5.0 candidate identity and coordination
 Parent admits physical roots, exclusive paths and actual initial dirty/untracked/mode inventory; freeze overlapping writes, check cross-root compatibility, never treat a commit SHA as content identity. Record start, candidate (source/test/config/dependency/generated inputs) and evidence (criteria/test IDs, command/cwd/options, runtime/environment/result/trace) separately. Drift stops affected work. Basic tests remain Engineer-owned. Default engineer-coordinated Diagnostics receives original criteria, exclusive test paths and commands; wait for terminal ownership, verify diff/results. Explicit parent-coordinated route returns basic evidence and pending independent validation, no duplicate call. Diagnostics additions change candidate; re-run affected checks, reuse only with independently proven unchanged dependency closure and rationale. Parent verifies and commissions independent Reviewer; no worker accepts or exempts required checks. Report implementation, basic, independent validation, independent review and acceptance separately. See normative §§4–6, 9.

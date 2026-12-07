@@ -88,8 +88,9 @@ Optional `--redact-file /absolute/private/literals.json` accepts a JSON array of
 
 Use [recorded evaluation](../evals/README.md) to inventory an exported corpus and bind separately established criteria and review judgements to exact observation and case hashes. It does not execute a model, verify reviewer independence or create gold answers. Inspect AI/native execution remain future integration work.
 
-## v1.4.0 knowledge candidate
-The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+## Experimental knowledge
+
+See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
 ## v1.5.0 canonical role
 Recorder component 1.5.0 retains schema 1 and adds `engineer-advanced`. Existing capture-all includes it; explicit lists do not expand automatically. Existing overrides and caller/target minimum remain. No automatic config, hook, corpus or schema migration. Disable old hooks with the owning recorder before changing release; reconfigure explicitly under the existing privacy policy, preserving logs, quotas and overrides.

@@ -41,8 +41,9 @@ class IntegrationContractTests(unittest.TestCase):
             path=BASE/'docs'/f'{name}.md'
             self.assertIn(f'(docs/{name}.md)',readme)
             self.assertIn('```mermaid',path.read_text())
-        self.assertIn('## Large-file investigation strategy',readme)
-        self.assertGreaterEqual(readme.count('```mermaid'),3)
+        self.assertIn('(docs/README.md)', readme)
+        self.assertIn('(agent-start-here.md)', readme)
+        self.assertIn('## Large-file investigation strategy', (BASE/'docs/investigator.md').read_text())
         mcp=(BASE/'docs/codebase-memory-mcp.md').read_text()
         for tool in I.MCP:
             self.assertIn(f'`{tool}`',mcp)
