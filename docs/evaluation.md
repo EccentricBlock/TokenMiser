@@ -45,3 +45,7 @@ Use the [normative protocol](specifications/tokenmiser-v1.5.0-engineer-reviewer-
 ### Offline evidence lifecycle
 
 The [fixture guide](../tests/fixtures/engineer-reviewer-v150/README.md) describes the constrained handback scorer and actual disposable Git-state checks. `tests/evidence_lifecycle.py` is test-only. It compares observed index/worktree state, exact dependency bytes and test/configuration identities; fixture authors define the closure and supply independent observations. A bare assertion of reuse cannot pass the legacy Markdown scorer. Synthetic trace tests do not demonstrate actual tool isolation or model behaviour.
+
+## v1.5.4 routing adherence
+
+Use the [routing evaluation protocol](specialist-routing.md) and `evals/routing.py` on explicit schema-2 session exports, with independently established expected routes and actual request-event IDs. Report unlabelled requests, unmatched outcomes/child observations, conflicting or unknown identities, missing child correlation and failed/denied attempts separately. Correct requested routes are not proof of executed child roles or task acceptance. Synthetic cases do not measure live adherence.

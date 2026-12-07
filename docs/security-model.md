@@ -61,3 +61,7 @@ The recorder is **off by default** and independent of agent/CBM installation. Ex
 
 ## v1.4.0 knowledge candidate
 The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+
+## Specialist routing (v1.5.4)
+
+[Specialist-first policy](specialist-routing.md) is instruction-based, not a host target restriction. Generic-agent substitution is prohibited for specialist duties, but generic agents are not globally disabled. No new native tool, permission grant, Agent selector, runtime hook or delegation authority is introduced. Missing or denied specialists leave independent gates unresolved; use only authorised fallback and report actual attempted calls/effects.

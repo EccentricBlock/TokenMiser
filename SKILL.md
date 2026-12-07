@@ -32,3 +32,7 @@ For knowledge setup, surface `INSECURE_UMASK` and `WRITABLE_SOURCE_PATH` as advi
 ## v1.5.3 Final
 
 Use the [operator setup runbook](docs/operator-setup.md) for explicit target, shared alias warnings, ownership inventory and nested repository naming/status evidence. Trusted `--result-only` omits native schema catalogues, not the reply. Never retry uncertain index jobs automatically; native status is not proof of project identity, freshness or coverage. Do not modify harness-level configuration without approval.
+
+## v1.5.4 Final
+
+Use [specialist routing](docs/specialist-routing.md): independent read-only verification belongs to Reviewer, executable verification to Diagnostics, factual discovery to Investigator. Do not substitute generic agents for specialist responsibilities or expand worker authority. Explicitly report unavailable gates. Optional offline routing evaluation consumes existing recorder session exports; no automatic capture or routing enforcement.

@@ -108,3 +108,7 @@ See [acceptance matrix](observability-acceptance.md), [test results](test-result
 
 ## v1.4.0 knowledge candidate
 The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the incomplete candidate. Existing native and empirical gates remain open. This historical candidate had blocked managed operations. Current experimental native-backed operation requires explicit registration, policy admission and per-snapshot validation; historical gaps remain open. Do not interpret offline schema or fixture success as publication authority or live model acceptance.
+
+## Optional routing evaluation (v1.5.4)
+
+The [specialist routing guide](specialist-routing.md) describes an offline evaluator for existing session exports. It does not change hooks, capture modes, event schemas, export privacy or permissions. Use separately approved metadata capture in a disposable trial, verify overrides do not exclude generic-agent attempts, and supply independent route labels. Unknown/missing observations are not passes.

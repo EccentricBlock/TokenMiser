@@ -19,3 +19,7 @@ Default all agents inherit host MCP tools and can invoke available skills on dem
 
 ## v1.5.0
 Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Clean replacement only: uninstall with prior owning installer, disable prior recorder hooks with their owning version if enabled, then install/reconfigure explicitly. No automatic state migration. See [Engineer](../docs/engineering.md).
+
+## v1.5.4 Final
+
+[Specialist-first routing](../docs/specialist-routing.md) uses Reviewer for independent technical verification, Diagnostics for executable checks, Investigator for factual discovery, Engineer for authorised changes, Task Clerk for native task data and Documentarian for routine documentation. Keep trivial work local, report missing/denied specialists, and do not substitute generic agents or change permissions. Restart and inspect actual loaded definitions after clean replacement.

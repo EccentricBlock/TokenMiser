@@ -1,6 +1,6 @@
 ---
 name: Task-Clerk
-description: "Lossless task retrieval and noisy data extraction; preserve native task content and metadata. Also explicitly authorised task administration with verified readback."
+description: "Lossless task retrieval and noisy data extraction; preserve native task content and metadata. Use proactively for scoped task lookup/list and explicitly authorised task administration with verified readback, not implementation or acceptance."
 model: claude-haiku-5-5
 effort: medium
 permissionMode: default

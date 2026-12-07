@@ -91,7 +91,7 @@ Inspect `claude mcp list` and `/mcp`; ensure server is trusted, indexes are corr
 
 ## Routine usage examples
 
-Use the existing main agent with an explicit named delegation and objective. The following prompts are templates, not commands executed by this documentation:
+Use the existing main agent with an explicit named delegation and objective. [Specialist routing](specialist-routing.md) distinguishes independent verification from executable checks, factual discovery and routine local validation. Do not substitute generic agents for the responsible specialist. The following prompts are templates, not commands executed by this documentation:
 
 - Investigator: `/investigate Trace all authorisation call paths in repos/demo, targeted coverage, include exact code ranges, counterevidence and trust boundaries.` For exhaustive KB reviews supply exact authorised roots, suffixes, exclusions and stable inventory; see [large-file investigation](investigator.md) and [corpus planner](corpus-planner.md).
 - Engineer: `Use Engineer to implement the approved validation change in the specified checkout. Write only the assigned paths. Preserve the security invariant and run the approved tests.` Provide original requirements, exclusive ownership and baseline; Engineer delegates independent testing for substantive changes.

@@ -1,0 +1,101 @@
+# Specialist-first delegation
+
+[Home](../README.md) · [Reviewer](reviewer.md) · [Diagnostics](diagnostics.md) · [Runtime validation](runtime-validation.md)
+
+## Intent and authority
+
+TokenMiser v1.5.4 Final addresses the reported Claude Code behaviour of delegating independent “Verify X” work to `general-purpose`. The release changes front-matter descriptions, the managed shared delegation policy and the relevant self-contained agent contracts. It does not disable Claude's built-in agents, implement a runtime router, alter host permissions, or guarantee Claude follows these instructions. Confirm actual loaded definitions and actual requested and executed roles.
+
+Choose a specialist by the intended outcome, evidence and effects, not by individual words. When the context establishes an independent verification objective for a known technical claim, implementation or evidence, use Reviewer by default even if the user simply says “Verify X”. Do not require restating available criteria. The shared routing map remains present even when a role group is not selected; absence is a reported gap, not permission to substitute a generic agent. Keep trivial local work with its authorised owner. If the outcome is ambiguous (for example, “verify X” with no criteria or indication whether commands are needed), resolve material ambiguity before delegating; never infer shell, write or advanced-tier authority. Split mixed tasks into separately authorised scopes. An orchestrator or generic agent may coordinate work outside the specialist's responsibility, but must not substitute itself or a generic child for that specialist when delegation is required. No new permission to delegate arises from the routing policy.
+
+| Outcome | Default specialist or owner | Boundary |
+|---|---|---|
+| Independent verification of an implementation, claim, finding, architecture, controls, original requirements, documentation or test evidence | Reviewer | Fresh read-only assessment; no execution, writing or acceptance; parent commissions |
+| Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Approved commands and test ownership only; no production writes; parent or authorised Engineer coordinates |
+| Discover source facts, callers, definitions, document passages or log evidence | Investigator | Read-only discovery; no shell, writes or children; factual accuracy is not an independent assurance verdict |
+| Implement approved change, fix defect, write basic tests and run local checks | Engineer | Approved exclusive paths and commands, no project planning or independent self-review |
+| Retrieve or losslessly extract tasks; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; request through parent from workers |
+| Routine documentation change using approved facts | Documentarian | No production code, normative policy changes, publication or children |
+| Final acceptance, policy, planning and risk decisions | Parent | Verify mandatory evidence independently; never transfer acceptance to worker |
+| Work genuinely outside specialist responsibilities | Authorised generic/custom agent or parent | Not a workaround for missing specialist or host denial |
+
+`Reviewer-Advanced`, `Engineer-Advanced` and `Diagnostics-Advanced` remain fixed advanced tiers, never automatically selected. Original scope/expenditure approval is required; all existing caller restrictions and retry limits apply. Reviewer and Diagnostics may delegate discovery only to Investigator; Engineer may delegate to Investigator and authorised Diagnostics only. Investigator, Documentarian and Task-Clerk remain leaves. No indirect delegation bypass through skills/MCP. The parent retains its original role boundaries even when a specialist is unavailable.
+
+### Fallback
+
+If the responsible specialist is absent, denied, not loaded, or its target/effects cannot be established, report the gap and inspect the actual loaded definitions. Use only necessary authorised local reads/checks or parent-managed resolution. Do not substitute `general-purpose`, `Explore`, generic forks or another specialist. A self-review or local test remains exactly that, never independent assurance or independent comprehensive validation. Required missing gates remain pending/blocked. If a worker needs review, it asks the parent; it does not commission Reviewer. A Reviewer requiring additional execution asks the parent to arrange Diagnostics; Reviewer never runs tests itself. An unavailable agent does not authorise an advanced tier or grant more tools. If an intentionally restricted installation lacks a group, use the same explicit gap handling; no dependency-closure change.
+
+## Examples
+
+- “Verify the fix satisfies R1–R4 and all mandatory test evidence against the actual candidate.” Parent requests fresh `Reviewer`, supplies original criteria and actual diff/results. If results missing, coordinate Diagnostics before acceptance.
+- “Verify the build works by executing these approved commands.” Request `Diagnostics` for independent execution, or keep a basic Engineer-local check within its assignment. Never ask Reviewer to execute.
+- “Verify which config loads this setting.” For substantive source search, request `Investigator`; a targeted known-line read may stay local.
+- “Verify the issue description matches the native task record.” Route retrieval to Task-Clerk. An independent technical judgement about the issue is a separate Reviewer assignment.
+- “Verify the README is consistent with the actual implementation.” Reviewer assesses; Documentarian performs separately authorised routine edits.
+
+## Install and inspect
+
+Use the actual owning installer (v1.5.3 or the unchanged v1.5.4-RC1 archive) to preview and remove its own agent installation before replacing source. RC1 and Final share the product version but have different managed hashes; do not use Final to uninstall RC1. Retain backups, selection, rule destination and knowledge opt-in. Follow [operator setup](operator-setup.md) for the explicit target, shared directory aliases and manifest inventory. A clean v1.5.4 install has nine definitions in six selectable groups and the same models, effort, tools, dependency closure and permissions as v1.5.3. No changes to CBM, knowledge stores or recorder schemas. Preserve unrelated `AGENTS.md`/`CLAUDE.md` rules and inspect semantic conflicts; the managed policy is not a replacement for existing higher-priority host policy.
+
+After `install.py check --target "$HARNESS"`, restart the harness and inspect loaded definitions (`/agents` where supported) and actual policy destination. An installation/check is not proof of loaded agents, effective permissions or correct routes. Use explicit named delegation during troubleshooting. Report recovered or unresolved material routing incidents via existing agent incident guidance.
+
+## Optional offline routing measurement
+
+The recorder is off by default. The evaluator [`evals/routing.py`](../evals/routing.py) reads existing schema-2 `session-export` files, not v1 specialist JSONL. It does not alter recorder configuration, invoke a model, collect new telemetry, modify the journal or inspect raw prompt content to classify intent. It does not trust the exported graph for correlation. Labels come from an independent human or agent who evaluates the original task, available role selection, approval and authority, not the requested agent name. The label author should not be the evaluated agent. A declared independent reference is not authenticated by the evaluator.
+
+### Controlled live trial procedure
+
+1. Use disposable synthetic workspaces and separate HOME/XDG/harness config, with approved budgets and no production credentials. Freeze original objectives and expected role decisions before inference. The [authored cases](../evals/routing/cases.json) contain truth and synthetic attempts; expose only the original objective and necessary authorised context, not expected labels. Include deliberately ambiguous, denied, unavailable, mixed, local and advanced cases and all six roles. For mixed cases evaluate each delegated unit separately.
+2. Compare v1.5.3 and v1.5.4 on matched tasks, scope, tool profiles, policy destination and model/effort; at least two repeats per variant when authorised. Verify effective role names, load state and actual effects; do not rely on a claimed handback. Predeclare assignments, stop conditions and budgets. Record failed, retried and abandoned attempts as well as successful ones. Independent adjudication is required for quality and acceptance, separately from route adherence.
+3. In the disposable trial only, explicitly enable or configure the existing recorder under an approved policy. Metadata capture is sufficient for routing identities when the hooks supply them; independently retain the task/case mapping. To observe `general-purpose` and other wrong targets, use `--agents all` and inspect root/agent overrides; explicit lists and `off` overrides may hide misrouting. Do not expand an existing live capture policy automatically. Metadata still contains sensitive identities; keep local and private, not remote by default. Check health/dropped events and missing actor/tool/target identities. Hook coverage is not proof of complete capture.
+4. Export the observed session to a new private path outside the project, recorder state and logs. Use the recorder version that owns the hooks. Inspect export and inventory, then label all observed requests and missing expected assignments independently. Use a private directory and mode-0600 files. Use a new output filename; do not overwrite input or existing evidence. Store reports privately; do not copy secrets into labels. Example from the disposable project root, with `TM`, `PRIVATE` and `SESSION_ID` set to the exact release, pre-existing private output directory and observed session ID:
+
+```bash
+RECORDER="$TM/scripts/recorder.py"
+python3 -B "$RECORDER" status
+# Only with explicit approval for this disposable trial:
+python3 -B "$RECORDER" enable --mode metadata --root-mode metadata --agents all
+# Restart the trial session as required; run authorised cases, then inspect:
+python3 -B "$RECORDER" health
+python3 -B "$RECORDER" sessions
+python3 -B "$RECORDER" session-export --session "$SESSION_ID" \
+  --output "$PRIVATE/session.json" --ack-sensitive
+python3 -B "$TM/evals/routing.py" inventory "$PRIVATE/session.json"
+```
+
+5. Write `labels.json` privately, substituting the actual canonical session hash from inventory and actual request event IDs. One case may include multiple observed attempts; preserve wrong-then-correct retries in the same case where the authority is unchanged. For a separately approved advanced escalation, label a distinct case with its own authority. Bind each request event only once. `expected_caller` is `root` for an observed root actor, or a named subagent role for a nested actor; this is not authentication of parent authority. Exact known specialists are case-insensitive; arbitrary custom and built-in names are case-sensitive. Identifiers must be nonblank and contain no ASCII control characters. `root` is reserved as an observed root-actor label; a named subagent cannot claim it. `allowed_targets` is the independently approved requested route set (empty for no delegated call permitted); a missing expected request is represented by an empty `request_event_ids`, not invented evidence. Use `basis` for the reason; independent local assignment/approval evidence must be retained separately. A synthetic example with placeholders:
+
+```json
+{
+  "schema_version": 1,
+  "session_sha256": "REPLACE_WITH_INVENTORY_HASH",
+  "independent_reference": true,
+  "reviewer": "operator-or-independent-reviewer-id",
+  "cases": [
+    {
+      "case_id": "verify-remediation",
+      "expected_caller": "root",
+      "allowed_targets": ["reviewer"],
+      "request_event_ids": ["REPLACE_WITH_ACTUAL_REQUEST_EVENT_ID"],
+      "basis": "Original assignment requires independent read-only verification against actual source and evidence."
+    }
+  ]
+}
+```
+
+```bash
+# Existing input files must be owner-only, regular files in private directories.
+python3 -B "$TM/evals/routing.py" score "$PRIVATE/session.json" "$PRIVATE/labels.json"
+```
+
+6. Inspect the report, reconcile unlabelled observations and missing cases independently, and retain unknowns. Compare request adherence, observed matching child starts, failed/denied attempts, case verdicts and unknown/coverage counts across matched variants. Report cost and quality separately using the existing evaluation protocol. Disable/restore trial recorder configuration using its owning version and approved cleanup; do not alter live policy or delete corpus data automatically.
+
+### Meaning and limits of the report
+
+- `request_counts`: pass/fail/unverified for labelled requested routes. Wrong caller or target and prohibited requests fail even when no child executes. Missing or contradictory caller/target identity, missing tool-use ID, invalid request outcome or returned identity, and duplicate operation requests cannot establish a pass. A root-labelled event carrying a named agent identity is ambiguous, not proof of parent authority. An otherwise observed prohibited target remains a failure even if caller identity is missing. `request_adherence` is pass divided by pass+fail among labelled adjudicable **requests**; denominator zero produces null. Unlabelled and unverified requests and missing cases are explicit, not silently counted as successful.
+- `execution_counts`: `observed-match` requires one unambiguous caller-scoped request/result pair, returned child ID unique to the operation, and one matching observed child-start identity. `conflict` indicates a conflicting observed child type; failed/denied requests are `not-confirmed`; absent, ambiguous, resumed or conflicting operation evidence is `unverified`. Ancestry correlation is bounded to 64 identities; longer or cyclic chains remain unverified. A malformed failure/denial outcome is not a confirmed denial. Requested route success alone is insufficient. `confirmed_route_count` counts both a correct requested route and matching child evidence. A child start is not completion, independent review, allowed effects or acceptance.
+- `unmatched_delegation_outcomes` and `unmatched_child_events` expose otherwise overlooked terminal or lifecycle observations lacking a unique request/returned-child link. These are evidence gaps, not new requests, completed calls or inferred target identities; independently reconcile them and unlabelled requests before making session-level conclusions. The scorer reports only labelled case verdicts; even an `observed-pass` may coexist with unmatched observations.
+- Case verdict `fail` if any labelled wrong route or conflicting child type; `observed-pass` only when all labelled attempts match the expected request and child evidence; otherwise `unverified`. An empty request list never proves safe non-delegation or missing-required delegation because hooks may omit events. Adjudicate actual local fallback or no-call cases separately from observed routing. A subsequent correct request does not erase a prior failure.
+- The evaluator binds canonical parsed JSON objects, not original whitespace. The Final report adds unmatched-event arrays and per-request diagnostic reasons without changing label or recorder schemas. Reports remain sensitive metadata and must be handled privately. It rejects duplicate keys/events/labels, mixed sessions and mismatched hashes. It reads bounded files (64 MiB session, 4 MiB labels) using the existing private reader; retain larger source exports and use a properly bound separate reviewed trial rather than silently truncating events. It is a local observational tool, not an authentication or policy engine. Report outputs include identities, not raw prompts or label prose. Exit 0 means report generated, not passed; exit 2 means invalid/refused input. No write path or network access.
+
+No live Claude Code runtime or authorised inference was available during RC1 or final development. Synthetic tests verify data handling and instructions, not selection fidelity, effective permissions, model independence, cost savings or production readiness.

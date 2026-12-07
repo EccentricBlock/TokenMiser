@@ -1,5 +1,21 @@
 # TokenMiser changelog since v1.2.0
 
+## 1.5.4 — specialist-first delegation (supersedes RC1)
+
+- Make Reviewer the default for delegated independent verification of known technical claims, with explicit separation from executable checks and factual discovery. Retain a compact responsibility map in every selective installation and prohibit generic intermediary bypasses.
+- Reject positive routing judgements on conflicting caller identity, malformed request outcomes, premature returned IDs, missing tool-use identity and ambiguous repeated operations; preserve directly observed wrong targets.
+- Report unmatched terminal and lifecycle observations separately from labelled requests; bound ancestry correlation, validate identity strings and keep private-reader errors from echoing paths.
+- Extend regression cases and update operational, evaluation and release guidance. Retain the same product version, role closure, models, tool lists, permissions, recorder and managed schemas. Use the actual RC1 owning installer to remove RC1 files before installing Final.
+- See [final release assessment](docs/release-v1.5.4.md) for findings and limits; actual live Claude routing remains unverified.
+
+## 1.5.4-RC1 — specialist-first delegation and routing evaluation
+
+- Route independent verification, review and audit to named Reviewer; separate executable validation (Diagnostics), factual discovery (Investigator), local checks (Engineer) and parent acceptance.
+- Prefer the installed specialist; prohibit generic-agent substitution, retain caller restrictions and explicitly report unavailable or denied gates. Generic agents remain available for other authorised work.
+- Clarify all nine agent descriptions and affected self-contained contracts without changing models, tools, permissions, role closure or ownership schemas.
+- Add authored routing policy cases and an optional read-only offline scorer for schema-2 recorder session exports; bind independent labels to observed events and report wrong, unlabelled and unverified routes separately.
+- Preserve recorder configuration, capture policy, CBM and knowledge state. See [specialist routing](docs/specialist-routing.md) and [release assessment](docs/release-v1.5.4-rc1.md). No live model adherence claim.
+
 ## 1.5.3 — operator setup and repository verification (supersedes RC1)
 
 - Refuse implicit and explicit installation targets inside source/provider directories; retain explicit inspection and owning uninstall for recovery. Identify exact target in knowledge prerequisite errors.

@@ -52,3 +52,9 @@ See [Task Clerk fixture and oracle guide](task-clerk/README.md) and [release tra
 Canonical recorded evaluation recognises `engineer-advanced` via recorder AGENTS. For synthetic scoring see `tests/test_engineer_reviewer_v150.py` and `tests/release_oracle.py`; this is test-only and cannot establish live independence or arbitrary semantic correctness. Matched trial protocol: [specification](../docs/specifications/tokenmiser-v1.5.0-engineer-reviewer-spec.md).
 
 The strengthened test-only evidence lifecycle tests are in [`tests/test_evidence_lifecycle.py`](../tests/test_evidence_lifecycle.py). See the [fixture guide](../tests/fixtures/engineer-reviewer-v150/README.md) for limitations, reproduction and truth provenance.
+
+## v1.5.4 specialist routing
+
+The [routing guide](../docs/specialist-routing.md) describes `routing.py`, a read-only evaluator for schema-2 session exports (not v1 invocation JSONL). Authored policy cases are in `routing/cases.json`; replay tests use synthetic events, not model inference. Independently label assignments, bind the session hash, and inspect both requested routing and correlated child-start evidence. Capture completeness and independence remain unverified.
+
+Final also reports unmatched delegation outcomes and child events without treating them as requests. Reconcile them and unlabelled requests before drawing session-level conclusions; ambiguous identities and malformed or repeated requests cannot establish a passing route.

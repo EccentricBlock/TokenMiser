@@ -1,6 +1,6 @@
 # TokenMiser — agent maintenance entry point
 
-**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.5.3 Final is an operator setup release retaining v1.5.2 knowledge behaviour, trusted-host CBM and the v1.5.0 Engineer/Reviewer architecture of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
+**Read this first when asked to fix, extend, review or release this package.** TokenMiser v1.5.4 Final is a specialist-routing release retaining the v1.5.3 operator setup safeguards and v1.5.2 knowledge behaviour, trusted-host CBM and the v1.5.0 Engineer/Reviewer architecture of a project-local Claude Code specialist suite. It is not an orchestrator, a Beads replacement, a model proxy or a general security sandbox. Do not treat an installed copy or a previous release as the editable source of truth.
 
 ## Start with the assignment and authority
 
@@ -96,3 +96,7 @@ Read [release assessment](docs/release-v1.5.2.md), [operations](docs/knowledge-o
 ## v1.5.3 operator setup
 
 Read the [operator setup and per-repository indexing runbook](docs/operator-setup.md). Review `scripts/install.py`, `scripts/cbm_trusted.py`, `examples/cbm_index_evidence.py` and the affected tests. Guard implicit targets inside the source/provider directories, retain original ownership and alias contracts, and distinguish native status from identity, membership, freshness and coverage. No graph writes by the observer, native-configured effects still possible; no new live host acceptance is inferred.
+
+## v1.5.4 specialist routing maintenance
+
+Read [specialist routing](docs/specialist-routing.md) and [RC1 assessment](docs/release-v1.5.4-rc1.md). Inspect `templates/delegation.md`, `scripts/install.py` renderer and agent descriptions, `evals/routing.py`, `evals/routing/cases.json` and `tests/test_specialist_routing.py`. Preserve exact role prefixes, dependency closure, tool/permission modes, advanced-tier approval and parent-only acceptance. Scoring binds independently labelled requests to existing recorder schema-2 observations; no keyword router, new capture path or runtime enforcement. Never claim a labelled observation establishes host isolation, capture completeness or task success.
