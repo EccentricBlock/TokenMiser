@@ -1,4 +1,4 @@
-# TokenMiser v1.5.8-RC2
+# TokenMiser v1.5.8-RC5
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
@@ -55,7 +55,9 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
 ```
 
-Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: explicit role-native tools, named MCP server selectors (configured CBM registration initially), independently saved Task-Clerk selection, permission mode `default`, unrestricted on-demand skills, no Investigator turn cap and Claude-specific delegation rule. Specify actual registered servers with `--mcp-servers` and `--task-mcp-servers`; the experimental global selector is opt-in only. See [extension policy](docs/extensions.md). Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
+Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: all nine roles inherit host-available MCP tools and user skills, with no TokenMiser server or skill identity allowlist. Known role-incompatible native tools are excluded; no host permissions are granted. Permission mode is `default`, no Investigator turn cap, and the Claude-specific delegation rule is used. On Linux/macOS/WSL, inherited Glob/Grep may be absent; see [extension policy](docs/extensions.md) for the operator-controlled search restoration and optional explicit named profiles. Existing selections are preserved during upgrades unless explicitly changed; use `--inherit-mcp --inherit-task-mcp` to adopt broad inheritance. Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
+
+Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-search --allow-global-search --dry-run` (apply without `--dry-run`). This does not restore omitted tools; see [extension policy](docs/extensions.md#optional-user-global-search-approval).
 
 ### Selective installation
 
@@ -84,7 +86,7 @@ python3 -B "$TM/scripts/cbm.py" status
 python3 -B "$TM/scripts/cbm.py" client-config
 ```
 
-[CBM setup](docs/cbm-installation.md) · [Integration](docs/codebase-memory-mcp.md). Register the server in Claude Code; index only authorised projects. Use `--inherit-mcp` or `--all-mcp-tools` with the verified server name for explicit query selection. Neither registers nor starts CBM. Explicit CBM selection does not change Task-Clerk backend selection or skill access.
+[CBM setup](docs/cbm-installation.md) · [Integration](docs/codebase-memory-mcp.md). Register the server in Claude Code; index only authorised projects. Use host inheritance (default) or `--all-mcp-tools` with the verified server name for explicit query selection. Neither registers nor starts CBM. Explicit CBM selection does not change Task-Clerk backend selection or skill access.
 
 ### Managed knowledge (OKF)
 
@@ -122,7 +124,7 @@ python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 ```
 
-Supports v1.5.5, v1.5.6 RC1/Final, v1.5.7 RC1/Final and v1.5.8-RC1; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
+Supports v1.5.5, v1.5.6 RC1/Final, v1.5.7 RC1/Final and v1.5.8 RC1/RC2; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
 
 ## Documentation and validation
 
@@ -132,3 +134,4 @@ Supports v1.5.5, v1.5.6 RC1/Final, v1.5.7 RC1/Final and v1.5.8-RC1; exact predec
 - Release history: [changelog](CHANGELOG.md), [design contracts](docs/specifications/README.md).
 
 Not a router, task backend, proxy or sandbox. Host permissions remain authoritative. Offline tests do not establish live agent compliance, CBM/OTLP interoperability, full knowledge acceptance or token/cost savings.
+

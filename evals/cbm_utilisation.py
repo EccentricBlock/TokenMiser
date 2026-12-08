@@ -47,7 +47,9 @@ HISTORICAL_FORBIDDEN = {
     'engineer': {'NotebookEdit'}, 'engineer-advanced': {'NotebookEdit'},
     'diagnostics': {'NotebookEdit'}, 'diagnostics-advanced': {'NotebookEdit'},
 }
-POLICY_VERSIONS = ('1.5.5', '1.5.6', '1.5.7')
+RC4_NEW_NATIVE = frozenset(('RemoteTrigger', 'PushNotification', 'SendFeedback'))
+FORBIDDEN_V157 = {role: denied - RC4_NEW_NATIVE for role, denied in FORBIDDEN.items()}
+POLICY_VERSIONS = ('1.5.5', '1.5.6', '1.5.7', '1.5.8-RC4')
 # Linux shell searches are execution, not mechanically verified source reads.
 # An independent judgement must inspect the actual approved command, result and scope.
 
@@ -265,7 +267,8 @@ def label(value, states, case_events):
 def other_operations(events, idx, server, policy_version='1.5.7'):
     """Correlate native/other MCP operations; do not interpret arbitrary payloads as effects."""
     require(policy_version in POLICY_VERSIONS, 'unsupported tool policy version')
-    exclusions = FORBIDDEN if policy_version == '1.5.7' else HISTORICAL_FORBIDDEN
+    exclusions = (FORBIDDEN if policy_version == '1.5.8-RC4' else
+                  FORBIDDEN_V157 if policy_version == '1.5.7' else HISTORICAL_FORBIDDEN)
     groups = defaultdict(list)
     for e in events.values():
         if (e['event_type'] in HOOKS or e['event_type'].startswith('delegation.') or e['event_type']=='handback.observed') and category(e['attributes']['tool_name'], server) is None:

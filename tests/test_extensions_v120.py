@@ -20,17 +20,15 @@ class ExtensionsTests(unittest.TestCase):
         for path in paths:
             front = (self.root / path).read_text().split('---')[1]
             self.assertNotRegex(front, r'(?m)^skills:')
-            self.assertNotRegex(front, r'(?m)^disallowedTools:')
+            self.assertNotRegex(front, r'(?m)^tools:')
             self.assertIn('permissionMode: default', front)
-            tools = re.search(r'(?m)^tools: (.*)$', front)[1].split(', ')
-            self.assertTrue({'Read','Grep','Glob','Skill','ToolSearch','ListSkills','SearchSkills','mcp__codebase-memory-mcp__*'} <= set(tools))
-            self.assertFalse({'NotebookEdit','PowerShell','Monitor','REPL','EnterWorktree','TaskStop'} & set(tools))
-            if path in (I.DOCUMENTARIAN, I.TASK_CLERK, I.REVIEWER, I.REVIEWER_ADVANCED, '.claude/agents/investigator.md'):
-                self.assertNotIn('Bash', tools)
-            if path in (I.DOCUMENTARIAN, I.TASK_CLERK, '.claude/agents/investigator.md'):
-                self.assertNotIn('Agent', tools)
-            if path in (I.TASK_CLERK, I.REVIEWER, I.REVIEWER_ADVANCED, '.claude/agents/investigator.md'):
-                self.assertFalse({'Edit','Write'} & set(tools))
+            denied = re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', ')
+            self.assertFalse({'Read','Grep','Glob','Skill','ToolSearch','ListSkills','SearchSkills'} & set(denied))
+            self.assertFalse(any(t.startswith('mcp__') for t in denied))
+            self.assertTrue({'NotebookEdit','PowerShell','Monitor','REPL','EnterWorktree','TaskStop'} <= set(denied))
+            role = I.role_name(path)
+            for tool in ('Bash','Agent','Edit','Write'):
+                self.assertEqual(tool not in I.NATIVE[role], tool in denied)
         self.assertIn('effort: medium', (self.root / I.TASK_CLERK).read_text())
         self.run_cli('check')
         before = self.snapshot()
@@ -63,11 +61,12 @@ class ExtensionsTests(unittest.TestCase):
         import itertools
         for n in range(1, len(I.ROLES)+1):
             for groups in itertools.combinations(I.ROLES, n):
-                config = {'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True}
+                config = {'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True,'task_mcp_mode':'legacy'}
                 result = I.render(config, roles=list(groups))
                 for path, content in result.items():
                     if path.startswith('.claude/agents/'):
                         front = content.decode().split('---')[1]
-                        self.assertRegex(front, r'(?m)^tools: .*mcp__codebase-memory-mcp__\*')
-                        self.assertNotIn('disallowedTools:', front)
+                        self.assertNotRegex(front, r'(?m)^tools:')
+                        self.assertIn('disallowedTools:', front)
+                        self.assertNotIn('mcp__', front)
                         self.assertNotRegex(front, r'(?m)^skills:')

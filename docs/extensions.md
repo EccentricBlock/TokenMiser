@@ -2,9 +2,18 @@
 
 [Home](../README.md) · [Capability validation](capability-validation.md) · [Security model](security-model.md)
 
-TokenMiser uses explicit role-specific native requests, independent MCP selection and independent approval mode. All nine specialists can discover and invoke any host-available skill on demand: no skill identity allowlist, denylist, extra approval requirement or mandatory `skills:` preload. Personal, project, plugin and runtime-exposed skills are supported subject to actual discovery and host policy. Trusted extensions may execute commands, delegate, disclose data or mutate state indirectly. Native exclusions are not a sandbox; assignment scope and independent acceptance remain binding. The installer does not register services or grant permissions.
+RC5 fresh installs inherit the host tool pool for all nine specialists. No TokenMiser MCP server or skill identity allowlist is required. Existing, newly registered or dynamically discovered host services and personal/project/plugin skills are usable when the target client actually exposes and permits them. No mandatory skill preload, new service registration or automatic approval. The separately requested user-global search approval is the only new settings operation; ordinary harness lifecycle does not change host settings. All profiles permit unrestricted skill identities on demand. Skills and MCP may indirectly execute, delegate, disclose or mutate; assignment scope and independent acceptance still apply. Known native exclusions are not confinement, and future host tools may appear.
 
-| Roles | Requested native tools (in addition to Read, Glob, Grep) |
+Claude Code documents `disallowedTools` without `tools` as inheritance of the available pool minus exclusions; the positive `mcp__*` selector is not established by the documented named-server syntax. See [subagents](https://code.claude.com/docs/en/sub-agents), [tools reference](https://code.claude.com/docs/en/tools-reference) and [skills](https://code.claude.com/docs/en/skills).
+
+## Native search trade-off
+
+On Linux/macOS/WSL, host inheritance may omit Glob/Grep even if Bash is excluded for a worker. RC5 prioritises broad extension availability by default and does not pretend to restore absent tools. The operator can choose one of two supported approaches:
+
+- For CLI sessions, launch `claude --allowedTools Glob,Grep` if you explicitly accept preapproval of those searches for that session. Ordinary permission allow entries do not restore the tools. Other host restrictions still apply. This is not run by TokenMiser.
+- Use explicit named-server profiles when native requests must be explicit (including clients that cannot set launch flags). Explicit Glob/Grep without Bash restores the named search tools where supported. With Bash, Engineer/Diagnostics may still require an authorised scoped shell fallback. Named profiles require maintaining selected server identities; they do not restrict skill identities.
+
+| Roles | Expected native capabilities (in addition to Read, Glob, Grep) |
 |---|---|
 | Investigator | LSP |
 | Engineer and Diagnostics tiers | LSP, Bash, Edit, Write, Agent |
@@ -12,32 +21,68 @@ TokenMiser uses explicit role-specific native requests, independent MCP selectio
 | Documentarian | LSP, Edit, Write |
 | Task-Clerk | None; local search is optional for its objective |
 
-Every explicit profile also requests Skill, ToolSearch, ListSkills and SearchSkills. Unsupported tools are not assumed available. Actual LSP requires the relevant configured server. On Linux/macOS/WSL, Claude Code may omit Glob/Grep when Bash is present; use authorised shell search only where the role permits and verify coverage. A read-only specialist explicitly requesting Glob/Grep without Bash follows the documented restoration mechanism. Confirm actual availability. See [subagents](https://code.claude.com/docs/en/sub-agents), [tools reference](https://code.claude.com/docs/en/tools-reference) and [skills](https://code.claude.com/docs/en/skills).
+Explicit profiles request these tools plus Skill, ToolSearch, ListSkills and SearchSkills. Inherited profiles exclude known incompatible native tools without denying MCP or skill identities; the native list is an expectation, not an exhaustive inherited pool. Verify actual LSP and other capabilities. Missing/denied/failed/truncated searches are coverage gaps, not absence. Return partial/blocked or authorised verified fallback. No shell bypass by read-only workers.
+
+## Optional user-global search approval
+
+Use only as an explicit operator decision: the following option preapproves `Glob` and `Grep` across the current user's Claude Code projects, not just the target harness. It does **not** restore omitted tools. Close active clients before applying; never use `sudo`.
+
+```bash
+# Inspect without modifying anything (including a missing config directory).
+python3 -B "$INSTALLER" global-search
+# Preview exact missing permission entries.
+python3 -B "$INSTALLER" global-search --allow-global-search --dry-run
+# Apply only if the user-global scope is intended.
+python3 -B "$INSTALLER" global-search --allow-global-search
+```
+
+This separate action accepts no `--target` or harness configuration options. It merges only missing exact `Glob` and `Grep` rules into `permissions.allow` in `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json` when set). Existing rules, including deny/ask, and other JSON values are retained; a changed file is reformatted. Unsafe paths, symlinks, hard links, unsafe write modes, extended file metadata, invalid or duplicate-key JSON and conflicting writes detected before replacement are refused. A new file is private (0600); existing safe file modes and group ownership are retained or the change is refused. Files with extended attributes or ACLs are deliberately refused rather than silently losing metadata. An idle client is required; the advisory lock only coordinates cooperating operations, not arbitrary concurrent editors. No settings content is printed. Status reports only the selected path, exact search rules, planned/actual additions and static warnings; effective permission and tool availability remain unknown. Managed or scoped restrictions may still prevent searches.
+
+Record the `added` list from the apply report. To undo the separate global approval, manually remove only those newly inserted exact rules from that file, preserving pre-existing rules. Back up existing settings privately before applying if required. Harness upgrade, rollback and uninstall never manage or revert these global rules. No automatic global edits, MCP approvals or skill restrictions are introduced.
+
+On affected Linux/macOS/WSL clients, launch **`claude --allowedTools Glob,Grep`** to restore the missing tools for the session. Adding the same strings to `permissions.allow` alone is explicitly documented not to restore them. To make the startup option convenient in Bash, you may define `alias claude-search='claude --allowedTools Glob,Grep'` in your own shell configuration; TokenMiser does not edit shell profiles. This does not configure the VS Code extension's launcher. For a client that cannot accept the flag, use the documented explicit named profile if required, or report missing search capability. Verify actual positive Glob/Grep and inherited MCP/skill calls in a fresh session.
 
 ## Independent configuration
 
 | Option | Effect |
 |---|---|
-| `--inherit-mcp` | Explicit native requests plus named MCP selection for code/document roles (default: configured CBM registration). |
-| `--mcp-servers NAME ...` | Select actual registered servers using documented whole-server selectors. |
-| `--all-mcp-servers` | Explicitly opt into experimental positive global selector; not the default. |
-| `--legacy-inherit-mcp` | Compatibility fallback: broad host pool with native exclusions; search and newly exposed tools remain unverified. |
-| `--all-mcp-tools` / `--mcp-tools NAME ...` | Exact supported CBM queries for code/document roles. |
-| `--native-only` | Remove direct MCP requests for code/document roles, not skills or independent task access. |
-| `--inherit-task-mcp` | Reset Task-Clerk to a named selection using the current code server list or CBM registration. |
+| `--inherit-mcp` | Restore broad host inheritance for code/document roles (fresh default). |
+| `--inherit-task-mcp` | Restore broad host inheritance for Task-Clerk independently (fresh default). |
+| `--legacy-inherit-mcp` / `--legacy-inherit-task-mcp` | Compatibility aliases for host inheritance. |
+| `--mcp-servers NAME ...` | Explicit native requests and named whole-server selectors for code/document roles. |
 | `--task-mcp-servers NAME ...` | Independently select named Task-Clerk servers. |
-| `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Independently select legacy host pool / experimental global selector for Task-Clerk. |
-| `--task-tools NAME ...` | Exact task backend names only; no automatic addition of code-role CBM queries. |
-| `--no-task-tools` | No direct Task-Clerk MCP selectors. Combine with `--native-only` for no direct MCP requests in any role. |
+| `--add-mcp-servers` / `--remove-mcp-servers NAME ...` | Incrementally edit an existing named code profile. |
+| `--add-task-mcp-servers` / `--remove-task-mcp-servers NAME ...` | Incrementally edit a named or previously unconfigured task profile. |
+| `--all-mcp-tools` / `--mcp-tools NAME ...` | Exact supported CBM queries for code/document roles. |
+| `--task-tools NAME ...` | Exact task backend tools, independent of code roles. |
+| `--native-only` / `--no-task-tools` | Remove direct MCP selectors for code roles / Task-Clerk respectively; combine for suite-wide explicit native profile. |
+| `--all-mcp-servers` / `--all-task-mcp-servers` | Independent experimental positive global selectors, not the default. |
 | `--permission-mode default` / `dontAsk` | Independent requested approval policy, subject to host/parent precedence. |
 
-Fresh Task-Clerk named selection initially follows the code server names (or CBM registration); it is then stored independently. Changing code roles cannot silently change an existing task selection. Name all required registrations using `claude mcp list`; no guessing of task services. Neither named selection nor the native-only profile restricts skill identities or provides an indirect execution sandbox. Host-added tools (e.g. eligible automatic handback) may not be listed in front matter. Effective tools remain unknown until observed. The positive all-server wildcard is not established by the documented whole-server syntax. Legacy broad inheritance remains available but can lose Glob/Grep; the operator may choose `claude --allowedTools "Glob,Grep"` (preapproves them for that session). Do not change host settings or disable deferred discovery automatically.
+Existing profiles are preserved on upgrade, not silently widened. For an existing full install, use `upgrade --inherit-mcp --inherit-task-mcp` (or `install` after RC5 is installed) to restore broad defaults. For Task-Clerk omitted from the selected groups, omit its flag. `--mcp-servers` takes precedence over `--inherit-mcp` if both are passed, for compatibility with prior commands. Use names only when deliberately narrowing. Incremental operations require a named selection (or formerly unconfigured Task-Clerk for additions); host inheritance already covers host-available registrations and cannot be incrementally narrowed. Remove the last named selector via the explicit no-MCP options. Preserve the old source and private recovery bundle when upgrading.
 
 ```bash
-# Replace task-backend with the actual registered name.
-python3 -B "$INSTALLER" install --target "$HARNESS" --mcp-servers codebase-memory-mcp task-backend --task-mcp-servers task-backend --dry-run
-# Apply only after reviewing the exact names and preview.
-python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
+# Fresh install: no MCP or skill names required.
+python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --dry-run
+# Opt into broad inheritance when upgrading an existing full installation.
+python3 -B "$INSTALLER" upgrade --target "$HARNESS" --inherit-mcp --inherit-task-mcp --backup-dir "$BACKUP" --dry-run
+# Alternative explicit profile, using actual registration names:
+python3 -B "$INSTALLER" install --target "$HARNESS" --mcp-servers codebase-memory-mcp linear --task-mcp-servers linear --dry-run
 ```
 
-`permissions` prints reviewed exact CBM approval suggestions, never wildcard or task mutation grants. `status` checks owned bytes and declared native requests (not expected native capabilities in legacy mode) only. Missing, denied, failed, truncated or unexecuted search is a coverage gap, not negative evidence. Route to an authorised alternative or parent; return partial/blocked if needed. Verify skills through actual invocation, supporting references, completed work and effective tools, not listing or self-report. See the [capability runbook](capability-validation.md).
+Apply only after reviewing the preview. `permissions` prints reviewed exact CBM approval suggestions; it never changes settings or grants wildcard/task mutations. Direct native-only selection is not an indirect skill sandbox. Never infer role or mutation authority from host availability.
+
+## Diagnose and correct task backend access
+
+Run `claude mcp list` or inspect `/mcp` in the actual client. These are operator-initiated operations that may connect to services. Optional offline project declaration discovery reports only names from the physical `.mcp.json`; it does not read a complete user/plugin/runtime inventory or print credential values. It is not needed for inheritance.
+
+```bash
+python3 -B "$TM/scripts/capabilities.py" discover --target "$HARNESS"
+python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS" \
+    --registered-mcp-servers codebase-memory-mcp linear \
+    --required-task-servers linear --discover-project-mcp
+```
+
+Substitute real observed names. Static required backend statuses: `inherited-policy` (no TokenMiser server filter, actual registration and invocation still unknown), `declared-only` (explicit name/tool), `missing` (not selected or absent from supplied inventory), `unknown` (pending file or experimental selection), `task-clerk-not-installed`, `not-assessed`. Exit 0 means owned bytes match and requested static policy checks pass; 1 means absent, pending or missing/unresolved required policy; 2 means invalid or unsafe input/ownership. Omitted inventory never implies an absent service. No effective capability is inferred from a declared or inherited tool. `skill_request` distinguishes inherited and explicit requests, not skill availability.
+
+If an existing installation is CBM-only, restore broad access with `--inherit-task-mcp` or explicitly select the actual backend with `--task-mcp-servers`. Run `check`, inspect the actual definition and restart the session. A host-inherited definition correctly has no `tools:` allowlist or individual `mcp__linear__*` entry. Commission a fresh named foreground Task-Clerk to retrieve an authorised read-only issue; verify actual invocation, identity, native fields, collection coverage and no mutation. Preserve errors and failed attempts; no parent substitution or bypass. Repeat known-positive native search and user skill invocation for all relevant roles. See [capability validation](capability-validation.md).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TokenMiser project-local agent suite installer. No external dependencies or settings edits."""
+"""TokenMiser project-local agent suite installer. No external dependencies; global search approval is a separate explicit action."""
 import argparse
 import hashlib
 import fcntl
@@ -14,7 +14,7 @@ import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
 VERSION = '1.5.8'
-RELEASE = '1.5.8-RC2'
+RELEASE = '1.5.8-RC5'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -237,7 +237,7 @@ def validate(config):
     if type(config.get('legacy_inherit', False)) is not bool:
         raise ValueError('Invalid legacy inheritance flag')
     task_mode = config.get('task_mcp_mode')
-    if 'task_mcp_mode' in config and (task_mode not in ('named', 'legacy', 'global') or 'task_tools' in config
+    if 'task_mcp_mode' in config and (task_mode not in ('named', 'legacy', 'global', 'unconfigured') or 'task_tools' in config
             or (task_mode == 'named') != ('task_mcp_servers' in config)):
         raise ValueError('Invalid independent Task-Clerk selector mode')
     if 'task_tools' in config and 'task_mcp_servers' in config:
@@ -276,7 +276,7 @@ NATIVE = {
     'task-clerk': ('Read', 'Grep', 'Glob'),
 }
 EXTENSIONS = ('Skill', 'ToolSearch', 'ListSkills', 'SearchSkills')
-# Compatibility mode only. Inheritance remains an open-ended native pool;
+# Default trusted host inheritance. Inheritance remains an open-ended native pool;
 # these exclusions are not an isolation guarantee, nor do they restore search.
 LEGACY_EXTRA = ('EnterWorktree', 'ExitWorktree', 'SendMessage', 'TaskStop',
                 'WebFetch', 'WebSearch', 'Artifact', 'SearchPlugins', 'ListPlugins',
@@ -284,7 +284,8 @@ LEGACY_EXTRA = ('EnterWorktree', 'ExitWorktree', 'SendMessage', 'TaskStop',
                 'Workflow', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate',
                 'CronCreate', 'CronDelete', 'CronList', 'Monitor', 'REPL', 'PowerShell',
                 'EndConversation', 'WaitForMcpServers', 'propose_skills', 'ListAgents', 'MultiEdit', 'TodoWrite',
-                'SuggestPluginInstall', 'SuggestSkills', 'ShareOnboardingGuide')
+                'SuggestPluginInstall', 'SuggestSkills', 'ShareOnboardingGuide',
+                'RemoteTrigger', 'PushNotification', 'SendFeedback')
 
 
 def role_name(rel):
@@ -308,7 +309,9 @@ def tool_policy(rel, config):
         if 'Agent' not in native:
             denied += ['Agent', 'Task']
         return {'permissionMode': mode, 'disallowedTools': denied}
-    if inherited:
+    if task_mode == 'unconfigured':
+        selectors = []
+    elif inherited:
         # Named server selectors are documented. Never silently rely on an
         # undocumented positive all-server wildcard. Shared names are a fallback
         # only; Task-Clerk can select its own named servers independently.
@@ -321,6 +324,72 @@ def tool_policy(rel, config):
     else:
         selectors = config.get('task_tools', []) if task else names(config)
     return {'permissionMode': mode, 'tools': native + selectors + list(EXTENSIONS)}
+
+
+def mcp_selection(rel, config):
+    """Describe actual requested selectors, not effective host tools or authority."""
+    policy = tool_policy(rel, config)
+    if 'disallowedTools' in policy:
+        return {'mode': 'host-inherited', 'servers': [], 'selectors': [], 'coverage': 'host-inherited'}
+    selectors = [t for t in policy['tools'] if t.startswith('mcp__')]
+    if 'mcp__*' in selectors:
+        return {'mode': 'global-experimental', 'servers': [], 'selectors': selectors, 'coverage': 'unknown'}
+    servers = list(dict.fromkeys(t[5:-3] if t.endswith('__*') else t[5:].split('__', 1)[0]
+                                 for t in selectors))
+    mode = ('named' if any(t.endswith('__*') for t in selectors) else 'exact' if selectors else
+            'unconfigured' if role_name(rel) == 'task-clerk' and config.get('task_mcp_mode') == 'unconfigured' else 'none')
+    return {'mode': mode, 'servers': servers, 'selectors': selectors, 'coverage': 'explicit-only'}
+
+
+def task_mcp_warning(config):
+    selection = mcp_selection(TASK_CLERK, config)
+    if selection['mode'] == 'host-inherited':
+        return 'Task-Clerk inherits host MCP tools without a server allowlist; verify the required backend in a fresh session.'
+    if selection['mode'] == 'global-experimental':
+        return 'Task-Clerk experimental global selector is unverified; test the required backend in a fresh session.'
+    if selection['mode'] == 'unconfigured':
+        return 'Task-Clerk has no configured direct task backend. Select actual registrations with --task-mcp-servers or exact --task-tools; supplied-data extraction remains available.'
+    if selection['mode'] == 'none':
+        return 'Task-Clerk direct MCP access is disabled; supplied-data extraction remains available.'
+    graph_names = {config['server'], 'codebase-memory', 'codebase-memory-mcp'}
+    if set(selection['servers']) <= graph_names:
+        return 'Task-Clerk selects only known CBM registrations; no separate task backend is selected. Use --add-task-mcp-servers or --task-mcp-servers with the actual task registration.'
+    return None
+
+
+def validate_server_names(names, allow_empty=False):
+    if (not isinstance(names, list) or len(names) > 64 or (not names and not allow_empty)
+            or any(not isinstance(n, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,99}', n) for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError('Expected unique exact MCP registration names (maximum 64)')
+
+
+def edit_named_servers(config, task, additions, removals):
+    """Incremental named selection only; never widen exact or broad policies implicitly."""
+    additions, removals = additions or [], removals or []
+    validate_server_names(additions, allow_empty=True)
+    validate_server_names(removals, allow_empty=True)
+    if set(additions) & set(removals):
+        raise ValueError('Cannot add and remove the same MCP registration')
+    selection = mcp_selection(TASK_CLERK if task else ENGINEER, config)
+    if selection['mode'] not in ('named', 'unconfigured'):
+        raise ValueError('Incremental changes require named selection (or unconfigured Task-Clerk). Host inheritance already includes available servers; to restrict it, explicitly choose named selection first.')
+    current = selection['servers']
+    if not set(removals) <= set(current):
+        raise ValueError('Cannot remove a server that is not selected')
+    result = [n for n in current if n not in removals]
+    result += [n for n in additions if n not in result]
+    if not result:
+        raise ValueError('Cannot remove the last named server incrementally; use --no-task-tools or --native-only explicitly')
+    validate_server_names(result)
+    if task:
+        config['task_mcp_mode'] = 'named'
+        config['task_mcp_servers'] = result
+    else:
+        config['mcp_servers'] = result
+        config['inherit_mcp'] = True
+        config.pop('legacy_inherit', None)
+        config.pop('global_mcp', None)
 
 
 RETRIEVAL_TEMPLATES = frozenset({'investigator.md', 'engineer.md', 'diagnostics.md',
@@ -706,17 +775,21 @@ def workspace_lock(root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('install', 'upgrade', 'rollback', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove'), nargs='?', default='install')
+    parser.add_argument('action', choices=('install', 'upgrade', 'rollback', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove', 'global-search'), nargs='?', default='install')
     parser.add_argument('--agents', nargs='+', choices=('all', *ROLES), help='Desired capability groups, including dependencies; omitted retains current selection or defaults to all')
     parser.add_argument('--task-tools', nargs='+', help='Exact reviewed task MCP names for Task Clerk only')
     parser.add_argument('--no-task-tools', action='store_true', help='Remove all direct Task-Clerk MCP selectors')
-    parser.add_argument('--inherit-task-mcp', action='store_true', help='Reset Task-Clerk to named MCP selection (current code server list or CBM registration)')
+    parser.add_argument('--inherit-task-mcp', action='store_true', help='Restore independent host MCP and skill inheritance for Task-Clerk')
     parser.add_argument('--permission-mode', choices=('default', 'dontAsk'), help='Explicit specialist approval mode, independent of tool selection')
     servers = parser.add_mutually_exclusive_group()
-    servers.add_argument('--mcp-servers', nargs='+', help='Use documented whole-server selectors for inherited roles instead of the global wildcard')
+    servers.add_argument('--mcp-servers', nargs='+', help='Use explicit native tools and documented named whole-server selectors for code/document roles')
     servers.add_argument('--all-mcp-servers', action='store_true', help='Opt into experimental global MCP wildcard (validate runtime)')
-    parser.add_argument('--task-mcp-servers', nargs='+', help='Independent named server selection for Task-Clerk')
-    parser.add_argument('--legacy-inherit-task-mcp', action='store_true', help='Independent legacy host pool for Task-Clerk')
+    parser.add_argument('--task-mcp-servers', nargs='+', help='Independent named server selection for Task-Clerk (replaces list)')
+    parser.add_argument('--add-mcp-servers', nargs='+', help='Add named code-role MCP registrations without replacing existing names')
+    parser.add_argument('--remove-mcp-servers', nargs='+', help='Remove named code-role MCP registrations')
+    parser.add_argument('--add-task-mcp-servers', nargs='+', help='Add named Task-Clerk MCP registrations independently')
+    parser.add_argument('--remove-task-mcp-servers', nargs='+', help='Remove named Task-Clerk MCP registrations independently')
+    parser.add_argument('--legacy-inherit-task-mcp', action='store_true', help='Alias for --inherit-task-mcp')
     parser.add_argument('--all-task-mcp-servers', action='store_true', help='Independent experimental global MCP selector for Task-Clerk')
     parser.add_argument('--target', type=Path, help='Existing harness root; defaults to cwd outside skill/provider directories')
     parser.add_argument('--mcp-server')
@@ -724,8 +797,8 @@ def main(argv=None):
     turns.add_argument('--max-turns', type=int)
     turns.add_argument('--unlimited-turns', action='store_true', help='Omit Investigator maxTurns (no explicit cap)')
     group = parser.add_mutually_exclusive_group()
-    group.add_argument('--inherit-mcp', action='store_true', help='Request named MCP server tools with explicit native capability selection (default: configured CBM name)')
-    group.add_argument('--legacy-inherit-mcp', action='store_true', help='Compatibility fallback: inherit host tool pool with native exclusions; search needs host validation')
+    group.add_argument('--inherit-mcp', action='store_true', help='Restore host MCP and skill inheritance for code/document roles (fresh default); --mcp-servers overrides with named selection')
+    group.add_argument('--legacy-inherit-mcp', action='store_true', help='Alias for host inheritance; search needs host validation')
     group.add_argument('--native-only', action='store_true', help='Remove direct CBM from code roles; Task Clerk backend policy is independent')
     group.add_argument('--all-mcp-tools', action='store_true', help='Restore all exact default query names, retaining the registered server name')
     group.add_argument('--mcp-tools', nargs='+', choices=MCP)
@@ -740,10 +813,31 @@ def main(argv=None):
     knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
                            help='Remove owned knowledge skill files; retain global knowledge')
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
+    parser.add_argument('--allow-global-search', action='store_true', help='With global-search only: add exact Glob/Grep to user-scope permissions.allow (does not restore omitted tools)')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--version', action='version', version=VERSION)
     args = parser.parse_args(argv)
     try:
+        if args.action == 'global-search':
+            if any(v is not None and v is not False for k, v in vars(args).items()
+                   if k not in ('action', 'allow_global_search', 'dry_run')):
+                raise ValueError('global-search accepts only --allow-global-search and --dry-run; it is independent of harness installation')
+            from importlib.util import spec_from_file_location, module_from_spec
+            spec = spec_from_file_location('tokenmiser_global_search', BASE / 'scripts/global_search.py')
+            search = module_from_spec(spec)
+            spec.loader.exec_module(search)
+            print(json.dumps(search.run(apply=args.allow_global_search, dry_run=args.dry_run), indent=2))
+            return 0
+        if args.allow_global_search:
+            raise ValueError('--allow-global-search requires the separate global-search action')
+        code_edits = args.add_mcp_servers is not None or args.remove_mcp_servers is not None
+        task_edits = args.add_task_mcp_servers is not None or args.remove_task_mcp_servers is not None
+        if (code_edits or task_edits) and args.action not in ('install', 'upgrade', 'check', 'add', 'remove'):
+            raise ValueError('Incremental MCP options require install/upgrade/check/add/remove')
+        if code_edits and any((args.mcp_server is not None, args.mcp_servers is not None, args.all_mcp_servers, args.inherit_mcp, args.legacy_inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None)):
+            raise ValueError('Incremental code MCP options cannot be combined with replacement/profile options')
+        if task_edits and any((args.task_tools is not None, args.no_task_tools, args.inherit_task_mcp, args.task_mcp_servers is not None, args.legacy_inherit_task_mcp, args.all_task_mcp_servers)):
+            raise ValueError('Incremental Task-Clerk MCP options cannot be combined with replacement/profile options')
         # An explicitly symlinked target is rejected; canonical parent aliases are resolved.
         target = args.target if args.target is not None else Path.cwd()
         if target.is_symlink():
@@ -800,11 +894,12 @@ def main(argv=None):
                 print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
                 for note in notes:
                     print('NOTICE: ' + note)
+                print('NOTICE: Existing MCP selections are preserved. To adopt broad defaults explicitly, pass --inherit-mcp --inherit-task-mcp (for installed Task-Clerk).')
                 # Reuse exactly the normal install configuration and plan machinery.
                 args.action = 'install'
             else:
                 raw, owned = state(root)
-                config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True}
+                config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True, 'legacy_inherit': True}
             new_options = any((args.permission_mode is not None, args.mcp_servers is not None, args.all_mcp_servers,
                                args.legacy_inherit_mcp, args.inherit_task_mcp, args.task_mcp_servers is not None, args.legacy_inherit_task_mcp, args.all_task_mcp_servers))
             if new_options and args.action not in ('install', 'check', 'add', 'remove'):
@@ -824,11 +919,13 @@ def main(argv=None):
                                   'dependencies': DEPENDENCIES,
                                   'definitions': selected_agent_names(owned['roles']) if owned else [],
                                   'task_tools': config.get('task_tools', []),
-                                  'mcp_access': 'inherited' if config.get('inherit_mcp') else 'explicit',
-                                  'task_mcp_access': 'inherited' if 'task_tools' not in config else 'explicit',
-                                  'task_mcp_mode': config.get('task_mcp_mode', 'exact' if 'task_tools' in config else 'named'),
+                                  'mcp_access': mcp_selection(ENGINEER, config)['mode'],
+                                  'task_mcp_access': mcp_selection(TASK_CLERK, config)['mode'] if owned and 'task-clerk' in owned['roles'] else 'not-installed',
+                                  'task_mcp_mode': mcp_selection(TASK_CLERK, config)['mode'] if owned and 'task-clerk' in owned['roles'] else 'not-installed',
                                   'task_mcp_servers': config.get('task_mcp_servers', []),
-                                  'native_policy': 'legacy-for-inherited-roles' if config.get('legacy_inherit') else 'explicit',
+                                  'native_policy': 'host-inherited-for-code-roles' if config.get('legacy_inherit') and config.get('inherit_mcp') else 'explicit',
+                                  'code_mcp_selection': mcp_selection(ENGINEER, config),
+                                  'task_mcp_selection': mcp_selection(TASK_CLERK, config) if owned and 'task-clerk' in owned['roles'] else None,
                                   'permission_mode': config.get('permission_mode', 'default'),
                                   'inherited_server_selectors': config.get('mcp_servers'),
                                   'target': str(root), 'manifest': STATE, 'owned_files': inventory,
@@ -877,15 +974,14 @@ def main(argv=None):
                 config['turns'] = None
             if args.inherit_mcp or args.legacy_inherit_mcp:
                 config['inherit_mcp'] = True
-                if args.legacy_inherit_mcp:
-                    config.pop('global_mcp', None)
-                    config.pop('mcp_servers', None)
-                    config['legacy_inherit'] = True
-                else:
-                    config.pop('legacy_inherit', None)
-                    config.pop('global_mcp', None)
+                config.pop('global_mcp', None)
+                config.pop('mcp_servers', None)
+                config['legacy_inherit'] = True
             elif args.native_only or args.all_mcp_tools or args.mcp_tools is not None:
                 config['inherit_mcp'] = False
+                # Drop dormant profile selectors: explicit selection is not host inheritance.
+                for field in ('legacy_inherit', 'global_mcp', 'mcp_servers'):
+                    config.pop(field, None)
             if args.mcp_servers is not None and (args.native_only or args.all_mcp_tools or args.mcp_tools is not None or args.legacy_inherit_mcp):
                 raise ValueError('Named code MCP servers require inherited code MCP selection')
             if args.mcp_servers is not None:
@@ -908,6 +1004,8 @@ def main(argv=None):
                 config['tools'] = list(MCP)
             elif args.mcp_tools is not None:
                 config['tools'] = args.mcp_tools
+            if code_edits:
+                edit_named_servers(config, False, args.add_mcp_servers, args.remove_mcp_servers)
             task_options = (args.task_tools is not None, args.no_task_tools, args.inherit_task_mcp,
                             args.task_mcp_servers is not None, args.legacy_inherit_task_mcp, args.all_task_mcp_servers)
             if sum(task_options) > 1:
@@ -921,7 +1019,7 @@ def main(argv=None):
                     config.pop(field, None)
                 if args.task_tools is not None or args.no_task_tools:
                     config['task_tools'] = [] if args.no_task_tools else args.task_tools
-                elif args.legacy_inherit_task_mcp:
+                elif args.inherit_task_mcp or args.legacy_inherit_task_mcp:
                     config['task_mcp_mode'] = 'legacy'
                 elif args.all_task_mcp_servers:
                     config['task_mcp_mode'] = 'global'
@@ -933,11 +1031,12 @@ def main(argv=None):
                     for field in ('task_tools', 'task_mcp_servers', 'task_mcp_mode'):
                         config.pop(field, None)
                 elif 'task_tools' not in config and 'task_mcp_mode' not in config:
-                    # A new Task-Clerk selection starts with the currently selected named
-                    # servers, then persists its own selection. Code-role changes cannot
-                    # silently remove or expand the task backend on future reruns.
-                    config['task_mcp_mode'] = 'named'
-                    config['task_mcp_servers'] = list(config.get('mcp_servers', [config['server']]))
+                    # Host pool inheritance does not guess backend names. Independent from code selection.
+                    config['task_mcp_mode'] = 'legacy'
+                if task_edits:
+                    if 'task-clerk' not in roles:
+                        raise ValueError('Select Task Clerk before configuring task tools')
+                    edit_named_servers(config, True, args.add_task_mcp_servers, args.remove_task_mcp_servers)
             if args.knowledge is not None:
                 if args.action not in ('install','check'):
                     raise ValueError('Knowledge installation options are valid only for install/check')
@@ -952,12 +1051,18 @@ def main(argv=None):
                 import warnings
                 from knowledge_state import KnowledgePermissionWarning, warn_umask
                 try:
-                    with warnings.catch_warnings():
+                    with warnings.catch_warnings(record=True) as notices:
                         warnings.simplefilter('always', KnowledgePermissionWarning)
                         warn_umask()
                         policy = OperatorStore(roots()).status(str(root))
                 except (OSError, ValueError) as exc:
                     raise ValueError(f'Knowledge prerequisite check failed for target {root}: {exc}; inspect knowledge.py status --harness with this exact target') from exc
+                finally:
+                    for notice in notices:
+                        if isinstance(notice.message, KnowledgePermissionWarning):
+                            print(f'WARNING [{notice.message.code}]: {notice.message}', file=sys.stderr)
+                        else:
+                            warnings.showwarning(notice.message, notice.category, notice.filename, notice.lineno)
                 if not policy.get('metadata_enabled') or not policy.get('registry_ready') or policy.get('pending_registry') or not available():
                     raise ValueError(f'Knowledge prerequisites not met for target {root}: enabled registered harness, consistent registry/catalogue and local validator dependencies required; inspect knowledge.py status --harness with this exact target, or use --no-knowledge to remove owned references')
                 if 'documentarian' not in roles:
@@ -985,16 +1090,20 @@ def main(argv=None):
                         print('Required dependencies added: ' + ', '.join(added))
                 print('Agent definitions: ' + ', '.join(selected_agent_names(roles)))
                 if config.get('knowledge'): print('Knowledge: restricted references only; no automatic capture or permissions granted.')
-                print('MCP access: ' + ('legacy host pool' if config.get('legacy_inherit') and config.get('inherit_mcp') else 'named or explicitly experimental selectors; no automatic permission grants' if config.get('inherit_mcp') else 'explicit query selection'))
+                print('MCP access: ' + ('host-inherited pool (all available MCP and skills)' if config.get('legacy_inherit') and config.get('inherit_mcp') else 'named or explicitly experimental selectors; no automatic permission grants' if config.get('inherit_mcp') else 'explicit query selection'))
                 if 'task-clerk' in roles:
-                    print('Task MCP access: ' + (config.get('task_mcp_mode', 'named') if 'task_tools' not in config else 'exact task selection'))
+                    selection = mcp_selection(TASK_CLERK, config)
+                    print('Task MCP access: ' + selection['mode'] + ('; selectors: ' + ', '.join(selection['selectors']) if selection['selectors'] else ''))
+                    warning = task_mcp_warning(config)
+                    if warning:
+                        print('NOTICE: ' + warning)
                 print('Permission mode: ' + config.get('permission_mode', 'default') + ' (requested only)')
                 if (config.get('legacy_inherit') and config.get('inherit_mcp')) or config.get('task_mcp_mode') == 'legacy':
-                    print('WARNING: legacy native inheritance does not guarantee Glob/Grep; validate actual search capabilities.')
+                    print('WARNING: host inheritance does not guarantee Glob/Grep. On Linux/macOS/WSL, operator may launch Claude with --allowedTools Glob,Grep (preapproves search), or choose explicit named profiles. Optional global approval: global-search --allow-global-search --dry-run (does not restore omitted tools). Validate actual tools; no settings changed.')
                 if (config.get('global_mcp') and config.get('inherit_mcp')) or config.get('task_mcp_mode') == 'global':
                     print('WARNING: experimental global MCP wildcard requires target-client validation; see docs/capability-validation.md.')
                 if 'mcp_servers' not in config and config.get('inherit_mcp') and not config.get('legacy_inherit') and not config.get('global_mcp'):
-                    print('NOTICE: default named MCP selection uses the configured CBM registration only; list actual additional servers with --mcp-servers or --task-mcp-servers.')
+                    print('NOTICE: code/document MCP selection uses the configured CBM registration only; list actual additional code servers with --mcp-servers.')
                 use_agents_md = bool(owned and 'agents_md' in owned) if args.agents_md is None else args.agents_md
                 print(f'Delegation: {AGENTS_MD if use_agents_md else RULE}')
                 if use_agents_md:

@@ -191,7 +191,7 @@ class InstallerRegressionTests(unittest.TestCase):
         self.assertEqual({},self.snapshot())
 
     def test_helper_owned_and_not_granted_to_agent(self):
-        self.run_cli('install')
+        self.run_cli('install','--mcp-servers','codebase-memory-mcp')
         path = '.claude/tokenmiser/corpus.py'
         self.assertEqual((BASE/'templates/corpus.py').read_bytes(),(self.root/path).read_bytes())
         front = (self.root/AGENT).read_text().split('---')[1]

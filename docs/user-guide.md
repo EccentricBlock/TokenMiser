@@ -35,28 +35,30 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 
 ## Natural-language management
 
-Use `/tokenmiser` in a loaded Claude Code session; see [management guide](management.md) for examples and the exact command mapping. Single-agent installation is additive. Repository collection discovery is read-only; explicitly approve the discovered paths before registration or indexing. Host CBM provisioning is separately authorised, with trusted native integration by default and strict certification only in opt-in hardened mode. Delegate task retrieval/extraction to the installed Task Clerk; use [Task Clerk](task-clerk.md) for its lossless handback and tool configuration. Native tools are role-specific; MCP and Task-Clerk selection are independent. All skills remain unrestricted on demand. `--native-only` excludes direct MCP for code/document roles; `--no-task-tools` separately clears exact task backend selection. See [extension policy](extensions.md).
+Use `/tokenmiser` in a loaded Claude Code session; see [management guide](management.md) for examples and the exact command mapping. Single-agent installation is additive. Repository collection discovery is read-only; explicitly approve the discovered paths before registration or indexing. Host CBM provisioning is separately authorised, with trusted native integration by default and strict certification only in opt-in hardened mode. Delegate task retrieval/extraction to the installed Task Clerk; use [Task Clerk](task-clerk.md) for its lossless handback and tool configuration. Fresh installs inherit the host tool pool across all roles with role-specific native exclusions; MCP and Task-Clerk profiles remain independent. All skills remain unrestricted on demand. `--native-only` excludes direct MCP for code/document roles; `--no-task-tools` separately clears exact task backend selection. See [extension policy](extensions.md).
 
 ## CLI reference
 
-All operations accept `--target PATH` (an existing authorised harness directory; default cwd only outside source/provider directories). An implicit cwd inside the source package or `.agents`/`.claude` is refused; new installs into the source package are also refused even with explicit target. Always pass the harness root when invoking from a skill. Changes through shared aliases warn about physical directories and possible separate Git repositories/submodules. See [operator setup](operator-setup.md). Filesystem root, home itself and a symlink target are refused. The supported linked layout requires physical `.claude` and `.agents` parents, with exact relative or absolute aliases for agents and skills. No arbitrary/chained/broken links or links to managed files. A physical root `AGENTS.md` is required if present for conflict inspection; linked/shared instruction documents must be resolved separately by the operator. The installer does not discover global or plugin definitions; inspect actual loaded names with `/agents`.
+All harness operations accept `--target PATH` (an existing authorised harness directory; default cwd only outside source/provider directories). An implicit cwd inside the source package or `.agents`/`.claude` is refused; new installs into the source package are also refused even with explicit target. Always pass the harness root when invoking from a skill. Changes through shared aliases warn about physical directories and possible separate Git repositories/submodules. See [operator setup](operator-setup.md). Filesystem root, home itself and a symlink target are refused. The supported linked layout requires physical `.claude` and `.agents` parents, with exact relative or absolute aliases for agents and skills. No arbitrary/chained/broken links or links to managed files. A physical root `AGENTS.md` is required if present for conflict inspection; linked/shared instruction documents must be resolved separately by the operator. The installer does not discover global or plugin definitions; inspect actual loaded names with `/agents`.
 
 | Operation or option | Meaning |
 | --- | --- |
 | `list` | Report manifest-owned selection, dependencies, logical/physical owned-file paths and expected hashes; not observed file integrity or live verification |
 | `add --agents NAME ...` | Add groups and dependencies without removing others |
 | `remove --agents NAME ...` | Remove groups; reject required dependency or last group removal |
-| `--inherit-mcp` | Restore inherited MCP selection for code/document roles |
+| `--inherit-mcp` | Restore host-wide MCP/skill inheritance for code/document roles (fresh default) |
 | `--mcp-servers NAME ...` / `--all-mcp-servers` | Named whole-server selectors / experimental global selector |
-| `--legacy-inherit-mcp` | Compatibility host pool inheritance with native exclusions |
-| `--inherit-task-mcp` | Independently restore Task-Clerk inherited MCP selection |
+| `--legacy-inherit-mcp` | Alias for `--inherit-mcp` (host pool with native exclusions) |
+| `--inherit-task-mcp` | Independently restore host-wide Task-Clerk MCP/skill inheritance (fresh default) |
 | `--permission-mode default` / `dontAsk` | Independent requested approval policy |
 | `--task-tools NAME ...` / `--no-task-tools` | Set/clear exact Task-Clerk MCP names independently |
 | `install` | Create or reconcile exact current-release owned state; omitted action defaults to install |
 | `upgrade` / `--backup-dir PATH` | Verify supported previous ownership and update in place; optionally create private recovery bundle |
 | `rollback --backup-dir PATH` | Restore the verified previous managed state from a recovery bundle; supports `--dry-run` |
-| `--task-mcp-servers NAME ...` | Independent named Task-Clerk server selectors |
-| `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Independent legacy pool / experimental global selector |
+| `--task-mcp-servers NAME ...` | Replace independent named Task-Clerk server selectors |
+| `--add-mcp-servers` / `--remove-mcp-servers NAME ...` | Incremental named code-role selection |
+| `--add-task-mcp-servers` / `--remove-task-mcp-servers NAME ...` | Incremental named Task-Clerk selection |
+| `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Alias for `--inherit-task-mcp` / experimental global selector |
 | `install --dry-run` | Print exact file actions and resolved selection without writing |
 | `check` | Static integrity/desired-state comparison; optional install configuration flags select expected state |
 | `uninstall --dry-run` / `uninstall` | Preview/remove unchanged owned files and marked block; leave unrelated files/settings and empty directories |
@@ -91,7 +93,7 @@ harness/
     └── tokenmiser-install.json
 ```
 
-Installer source and existing unit-of-work agents are not managed outputs. No global configuration, `.mcp.json`, settings, hook changes, project index creation, dependencies, or Beads state changes. The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. Use explicit `upgrade` for supported predecessors; other releases require the exact owning installer and clean replacement. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
+Installer source and existing unit-of-work agents are not managed outputs. Harness lifecycle never changes global configuration, `.mcp.json`, settings, hooks, indexes, dependencies or Beads state. Separate explicit `global-search --allow-global-search` can merge user-global search approval; see [extension policy](extensions.md#optional-user-global-search-approval). The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. Use explicit `upgrade` for supported predecessors; other releases require the exact owning installer and clean replacement. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
 
 ## MCP and LSP
 
@@ -115,9 +117,9 @@ A good handoff is self-contained, proportionate and scoped: objective, measurabl
 
 ### In-place upgrade (preferred)
 
-The installer accepts these exact predecessor ownership contracts: v1.5.5, v1.5.6-RC1, v1.5.6 Final, v1.5.7-RC1, v1.5.7 Final and v1.5.8-RC1. The bundled hash-verified renderer snapshots distinguish same-version candidates. No previous executable path is taken from the manifest. Every prior managed file, the owned rule/block, layout and role closure must match; missing, modified or foreign files stop the upgrade. The ordinary `install`, `check` and `uninstall` still require current exact ownership. Current-release `upgrade` is idempotent when no changes are requested.
+The installer accepts these exact predecessor ownership contracts: v1.5.5, v1.5.6-RC1, v1.5.6 Final, v1.5.7-RC1, v1.5.7 Final, v1.5.8-RC1, v1.5.8-RC2, v1.5.8-RC3 and v1.5.8-RC4. The bundled hash-verified renderer snapshots distinguish same-version candidates. No previous executable path is taken from the manifest. Every prior managed file, the owned rule/block, layout and role closure must match; missing, modified or foreign files stop the upgrade. The ordinary `install`, `check` and `uninstall` still require current exact ownership. Current-release `upgrade` is idempotent when no changes are requested.
 
-1. Close active sessions and pause cooperating writers. Retain the exact old source and back up unrelated files separately. Extract Final into a separate trusted location. Set `HARNESS` and `NEW` to their actual absolute paths.
+1. Close active sessions and pause cooperating writers. Retain the exact old source and back up unrelated files separately. Extract the new release into a separate trusted location. Set `HARNESS` and `NEW` to their actual absolute paths.
 2. Choose a **new** recovery directory outside the harness and source, with an existing private, operator-owned parent. Optional but recommended; a dry-run creates nothing. The bundle contains the original and intended managed bytes/modes, including the complete `AGENTS.md` if changed. Treat it as confidential; do not commit or upload it. No corpus, graphs, registry or hooks are copied.
 3. Preview and apply the same configuration. Omit flags to retain the stored selection, dependency closure, rule destination, knowledge opt-in, turn cap, server/query settings and explicit approval policy.
 
@@ -131,13 +133,13 @@ python3 -B "$NEW/scripts/install.py" list --target "$HARNESS"
 python3 -B "$NEW/scripts/capabilities.py" status --target "$HARNESS"
 ```
 
-Review all `NOTICE` messages: an RC1 implicit global selector becomes named CBM selection; RC1 did not record whether the implicit wildcard was deliberately chosen. Preserve explicit named selections and choose other required servers using `--mcp-servers` and `--task-mcp-servers` on the preview and apply. Pre-RC1 exact task tools are retained and now independent; previously dormant task tools may become active. Pre-RC1 installations without a saved approval mode use `default`, replacing old implicit `dontAsk` in some explicit profiles. No host permission grants are made. Existing knowledge opt-in is retained without re-admitting the registry; verify its operational state separately. `--knowledge` on a newly enabled selection still checks prerequisites.
+RC5 fresh installations inherit host MCP and skills across all nine roles. Existing selections are retained to avoid silently expanding intentionally narrowed configurations; CBM-only or unconfigured task access is reported. To adopt the new defaults on an existing full installation, add `--inherit-mcp --inherit-task-mcp` to both upgrade preview and application. Omit `--inherit-task-mcp` if Task-Clerk is not selected. No server list is necessary. The named and exact profiles remain available. See [MCP diagnosis](extensions.md#diagnose-and-correct-task-backend-access). Review every migration notice: old implicit approval and previously dormant exact task selections may differ from modern profiles; verify the actual proposed configuration. Existing knowledge opt-in is retained without re-admitting the registry; verify its operational state separately. Newly enabling knowledge still checks prerequisites.
 
 4. Replace the management skill source separately at its intended location after successful validation. Do not copy on top of an active source tree; keep the old package available. Recorder hooks are separately owned and contain script paths. If the physical recorder path and recorder implementation remain identical, the agent upgrade requires no hook changes. If either changes, use the old recorder to disable and the new recorder to re-enable on approval, preserving its capture/retention/export policy and data. Do not delete old source while hooks still reference it. Restart Claude Code and perform the [capability checks](capability-validation.md). Static matching is not runtime acceptance.
 
 ### Rollback and interrupted upgrade
 
-Use the **Final** installer and the same recovery bundle:
+Use the new release installer and the same recovery bundle:
 
 ```bash
 python3 -B "$NEW/scripts/install.py" rollback --target "$HARNESS" --backup-dir "$BACKUP" --dry-run

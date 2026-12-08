@@ -24,10 +24,10 @@ class DocumentarianTests(unittest.TestCase):
     def check_mcp(self):
         for path in self.manifest()['files']:
             if path.startswith('.claude/agents/'):
-                self.assertEqual(['mcp__codebase-memory-mcp__*'] if path == I.TASK_CLERK else I.names(self.manifest()['config']), [t for t in self.tools(path) if t.startswith('mcp__')], path)
+                self.assertEqual([] if path == I.TASK_CLERK else I.names(self.manifest()['config']), [t for t in self.tools(path) if t.startswith('mcp__')], path)
 
     def test_all_agents_direct_mcp_and_native_only(self):
-        self.run_cli('install', '--all-mcp-tools')
+        self.run_cli('install', '--all-mcp-tools', '--no-task-tools')
         self.assertEqual(9, len(I.selected_agent_names(self.manifest()['roles'])))
         self.check_mcp()
         self.run_cli('install', '--mcp-server', 'graph-local', '--mcp-tools', 'trace_path', 'search_graph')

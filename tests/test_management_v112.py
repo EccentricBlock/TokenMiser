@@ -23,7 +23,7 @@ class TaskClerkTests(unittest.TestCase):
         self.run_cli('remove','--agents','task-clerk');self.assertEqual(before,self.snapshot())
     def test_task_tools_only_clerk_and_revoke(self):
         names=['mcp__linear__get_issue','mcp__linear__update_issue']
-        self.run_cli('install','--task-tools',*names)
+        self.run_cli('install','--mcp-servers','codebase-memory-mcp','--task-tools',*names)
         for name in I.selected_agent_names():
             text=(self.root/'.claude/agents'/f'{name}.md').read_text()
             tools=re.search(r'^tools: (.*)$',text,re.M)[1].split(', ')

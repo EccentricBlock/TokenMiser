@@ -1,5 +1,26 @@
 # TokenMiser changelog
 
+## 1.5.8-RC5
+
+- Explain the exact insecure process umask, ordinary expected modes, affected writers, and immediate/persistent remediation; keep advisory semantics and strict managed-storage checks. Explain individual writable source warnings without changing permissions.
+- Add separate opt-in `global-search --allow-global-search` with read-only status, dry-run, bounded validated JSON merge and atomic replacement of user settings. Preserve existing rules and other settings; never widen defaults automatically. Document that only launch flags/explicit tool profiles restore omitted native tools, not ordinary allow rules.
+- Add hash-bound RC4 predecessor renderer and verify upgrade/rollback. Preserve inherited MCP, unrestricted skills, existing role grants, recorder 1.5.2 and subsystem schemas. Native runtime validation remains outstanding.
+
+## 1.5.8-RC4
+
+- Default every specialist to documented host-pool MCP and skill inheritance, without server/skill identity allowlists or an experimental positive global wildcard. Keep native role exclusions and assignment authority; do not change host permissions or register services.
+- Make `--inherit-mcp` and `--inherit-task-mcp` explicit restoration of independent broad profiles. Preserve existing named/exact/disabled selections during verified upgrades; add the hash-bound RC3 renderer and exact rollback.
+- Retain explicit native/named/exact profiles for clients with missing inherited search tools. Warn about Linux/macOS/WSL Glob/Grep and document the operator-controlled launch option, which preapproves search for that session.
+- Report inherited policy separately from named declarations, operator registration evidence and actual runtime availability. Do not require a server inventory in broad mode. Extend known native exclusions and version the corresponding offline evaluation policy.
+- Recorder remains 1.5.2; no storage schema, CBM lifecycle, OKF or host setting changes. Live verification remains outstanding.
+
+## 1.5.8-RC3
+
+- Stop implicitly assigning code-role CBM selectors to fresh Task-Clerk installations; preserve previous selections on verified upgrade and warn about CBM-only or unconfigured task access.
+- Add independent incremental named MCP selection, with explicit conflict and last-server checks. No automatic host grants, registration or skill restrictions.
+- Add opt-in project declaration discovery and operator-supplied inventory/required backend comparison across installed roles; distinguish static declaration from runtime readiness.
+- Add exact RC2 predecessor snapshot, upgrade/rollback coverage, Task-Clerk failure guidance and fresh-session read-only acceptance procedure. Recorder remains 1.5.2; no storage schema changes.
+
 ## 1.5.8-RC2
 
 - Verify and upgrade the exact RC1 renderer without uninstalling or altering recorder, CBM or knowledge data.

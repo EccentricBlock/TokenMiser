@@ -23,7 +23,7 @@ Supply mode, scope/identity or bounded query, applicable policy, full/projection
 
 ## Configuration
 
-Default full installation includes Task Clerk with host-inherited MCP and native skill access. No TokenMiser-specific task-tool list is required; use the actual configured project-management backend. No automatic permission grants, server registrations or permission-mode bypass. Read the applicable harness workflow skill on demand; use only authorised task effects.
+Default full installation includes Task-Clerk with host-inherited MCP tools and unrestricted on-demand skills. No explicit backend name is necessary; opt into `--task-mcp-servers` or exact `--task-tools` only to narrow direct requests. Existing selections are retained on upgrade; CBM-only configurations receive a warning. No automatic permission grants, server registrations or permission-mode bypass. Read the applicable harness workflow skill on demand; use only authorised task effects.
 
 Set `HARNESS` to the actual authorised physical harness root before running installer commands.
 
@@ -33,7 +33,7 @@ python3 -B "$INSTALLER" add --target "$HARNESS" --agents task-clerk
 python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
-Use `--inherit-task-mcp` to restore Task-Clerk inherited access independently. `--task-tools NAME ...` selects exact task tools without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no direct shell fallback. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
+Use `--task-mcp-servers NAME ...` to replace the independent backend selection or `--add-task-mcp-servers NAME ...` to append to a named selection. `--inherit-task-mcp` restores independent host-wide inheritance; it does not copy code-role server names. See [diagnosis](extensions.md#diagnose-and-correct-task-backend-access). `--task-tools NAME ...` selects exact task tools without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no direct shell fallback. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
 
 ## Compact handback
 

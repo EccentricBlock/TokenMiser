@@ -39,7 +39,7 @@ Use [CBM operations and recovery](cbm-operations.md) for trusted status, native 
 
 ## Chat management and CBM collection issues
 
-Use [management](management.md) for command mapping. For a container use `discover` or an explicit `register`/`index` request; trusted mode accepts non-Git roots and linked worktrees where the native build supports them. Discovery does not index. If a collection name conflicts, explicitly remove the old advisory record. If Task Clerk lacks tools, inspect effective host MCP/Skill permissions and the selected inheritance configuration. Never grant wildcard tools to make CBM work.
+Use [management](management.md) for command mapping. For a container use `discover` or an explicit `register`/`index` request; trusted mode accepts non-Git roots and linked worktrees where the native build supports them. Discovery does not index. If a collection name conflicts, explicitly remove the old advisory record. If Task-Clerk lacks tools, inspect [MCP configuration and diagnosis](extensions.md#diagnose-and-correct-task-backend-access), explicitly required server selection, effective host permissions and a fresh-session read-only backend invocation. Never grant wildcard tools to make CBM work.
 
 ## Optional sub-agent recorder
 

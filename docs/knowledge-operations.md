@@ -87,6 +87,18 @@ Run `python3 -B -m unittest discover -s tests -p 'test_knowledge_native.py' -v`.
 
 `INSECURE_UMASK` means the running process permits ordinary group or other write bits (for example `0002` or `0007`). It is an advisory JSON `warnings` entry, never a refusal by itself. Source directories owned by the current account, including ordinary writable harness and checkout ancestors, may generate `WRITABLE_SOURCE_PATH`. These are advisory: shared writers can change source evidence, so retain independent byte binding and recheck before reuse. The program does not change the process mask, chmod the source tree, modify `/etc/login.defs`, or require a disposable account for an authorised installation. Other Python calls can emit the permission advisories as warnings on stderr. A login policy change does not change the current shell mask.
 
+The warning identifies the running process's exact mask, which class can write and the illustrative mode of newly created ordinary files/directories. On Linux, inspect and remediate in the shell that actually launches the command:
+
+```bash
+umask                   # Inspect current shell mask
+umask 0022              # No group or other write on ordinary new paths
+# Or, choose one according to your access policy:
+# umask 0027            # No other-user permissions; group may read/traverse
+# umask 0077            # No group/other permissions on ordinary new paths
+```
+
+Rerun the TokenMiser command from that shell. For persistent Bash login/interactive use, review `~/.profile` or `~/.bashrc` as appropriate to the launcher; for a systemd service review `UMask=` in its unit and restart it. IDE/remote sessions need the effective launching environment updated and restarted. `0022` is the advisory threshold, not a private-storage policy. `0077` can affect shared build files, so select a mask deliberately. ACLs, explicit creation modes and subsequent chmod may alter effective permissions. None of these commands fixes existing files. For a reported writable source directory, inspect the exact path (`stat -c '%a %U %G %n' -- /actual/path`); if sharing is unintended and the owner approves, use `chmod go-w -- /actual/path` on that directory only. Do not recursively change shared repositories. Source permissions remain advisory; managed storage errors remain refusals.
+
 Actual managed storage is different. Managed configuration, content and state roots/descendants retain private directory/file checks (created with 0700/0600), strict ownership, physical-path and non-writable-ancestor rules. A real permission problem in a managed path is still a denial, not an umask warning. Do not recursively chmod your repository, HOME or shared XDG directories to make it pass. Inspect the precise managed path and resolve only the actual unsafe storage configuration, or use a separate approved private XDG location. Symlinks, nonphysical/foreign paths, invalid scopes, foreign bytes, stale hashes and missing dependencies remain denied. This is cooperative application policy, not isolation from other host writers.
 
 ## Health and journal interpretation

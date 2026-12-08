@@ -31,7 +31,7 @@ class CapabilityInstallerTests(unittest.TestCase):
         return (self.root/'.claude/agents'/f'{role}.md').read_text().split('---',2)[1]
 
     def test_explicit_native_and_unrestricted_skills(self):
-        self.run_cli('install')
+        self.run_cli('install','--mcp-servers','codebase-memory-mcp','--no-task-tools')
         for role in I.selected_agent_names():
             front=self.front(role); names=tools(front)
             self.assertEqual(len(names),len(set(names)))
@@ -45,12 +45,14 @@ class CapabilityInstallerTests(unittest.TestCase):
             self.assertEqual(role.startswith(('engineer','diagnostics','reviewer')),'Agent' in names)
             self.assertEqual(role.startswith(('engineer','diagnostics','documentarian')),'Edit' in names)
             self.assertEqual(role!='task-clerk','LSP' in names)
-            self.assertIn('mcp__codebase-memory-mcp__*',names)
+            self.assertEqual(role != 'task-clerk', 'mcp__codebase-memory-mcp__*' in names)
+            if role == 'task-clerk':
+                self.assertFalse(any(t.startswith('mcp__') for t in names))
         self.assertIn('permissionMode: default',self.front('investigator'))
         self.assertFalse((self.root/'.claude/settings.json').exists())
 
     def test_independent_permission_and_task_policy(self):
-        self.run_cli('install','--task-tools','mcp__linear__get_issue','--permission-mode','dontAsk')
+        self.run_cli('install','--mcp-servers','codebase-memory-mcp','--task-tools','mcp__linear__get_issue','--permission-mode','dontAsk')
         saved=self.front('task-clerk')
         self.assertIn('mcp__linear__get_issue',tools(saved)); self.assertNotIn('mcp__*',tools(saved))
         self.assertIn('mcp__codebase-memory-mcp__*',tools(self.front('investigator')))
@@ -60,7 +62,8 @@ class CapabilityInstallerTests(unittest.TestCase):
         self.assertFalse(any(t.startswith('mcp__') for t in tools(self.front('investigator'))))
         self.run_cli('install','--inherit-mcp'); self.assertIn('mcp__linear__get_issue',tools(self.front('task-clerk')))
         self.run_cli('install','--permission-mode','default','--inherit-task-mcp')
-        self.assertIn('mcp__codebase-memory-mcp__*',tools(self.front('task-clerk')))
+        self.assertIn('disallowedTools:',self.front('task-clerk'))
+        self.assertNotRegex(self.front('task-clerk'),r'(?m)^tools:')
         self.assertIn('permissionMode: default',self.front('investigator'))
         self.run_cli('install','--native-only','--no-task-tools')
         self.assertFalse(any(t.startswith('mcp__') for t in tools(self.front('task-clerk'))))
@@ -68,10 +71,13 @@ class CapabilityInstallerTests(unittest.TestCase):
         self.run_cli('check')
 
     def test_named_server_and_legacy_compatibility(self):
-        self.run_cli('install','--mcp-servers','codebase-memory-mcp','reports__v2')
+        self.run_cli('install','--mcp-servers','codebase-memory-mcp','reports__v2','--no-task-tools')
         for role in I.selected_agent_names():
             ns=tools(self.front(role))
-            self.assertIn('mcp__codebase-memory-mcp__*',ns);self.assertIn('mcp__reports__v2__*',ns)
+            if role == 'task-clerk':
+                self.assertFalse(any(t.startswith('mcp__') for t in ns))
+            else:
+                self.assertIn('mcp__codebase-memory-mcp__*',ns);self.assertIn('mcp__reports__v2__*',ns)
             self.assertNotIn('mcp__*',ns)
         before=self.snapshot()
         self.run_cli('install','--legacy-inherit-mcp','--all-mcp-servers',expected=2);self.assertEqual(before,self.snapshot())
@@ -82,7 +88,8 @@ class CapabilityInstallerTests(unittest.TestCase):
             denied=re.search(r'^disallowedTools: (.*)$',front,re.M)[1].split(', ')
             self.assertFalse({'Skill','ToolSearch','Glob','Grep'} & set(denied))
             self.assertTrue({'Monitor','REPL','PowerShell','EnterWorktree'} <= set(denied))
-        self.run_cli('install','--inherit-mcp','--inherit-task-mcp'); self.assertIn('mcp__codebase-memory-mcp__*',tools(self.front('investigator')))
+        self.run_cli('install','--inherit-mcp','--inherit-task-mcp'); self.assertIn('disallowedTools:',self.front('investigator'))
+        self.assertNotRegex(self.front('investigator'),r'(?m)^tools:')
         self.run_cli('check')
 
     def test_invalid_options_refused_without_writes(self):

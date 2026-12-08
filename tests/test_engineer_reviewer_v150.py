@@ -43,7 +43,9 @@ class RenderTests(unittest.TestCase):
                     dict(base, inherit_mcp=True, mcp_servers=['graph-local'], task_mcp_mode='global'),
                     dict(base, inherit_mcp=False, tools=[], task_mcp_mode='legacy'),
                     dict(base, inherit_mcp=True, legacy_inherit=True, task_mcp_mode='named', task_mcp_servers=['tasks']),
-                    dict(base, inherit_mcp=True, mcp_servers=['graph-local'], task_mcp_mode='named', task_mcp_servers=['tasks'])]
+                    dict(base, inherit_mcp=True, mcp_servers=['graph-local'], task_mcp_mode='named', task_mcp_servers=['tasks']),
+                    dict(base, inherit_mcp=True, task_mcp_mode='unconfigured'),
+                    dict(base, inherit_mcp=True, legacy_inherit=True, task_mcp_mode='legacy')]
         count=0
         for n in range(1,7):
             for selection in itertools.combinations(groups,n):
@@ -95,6 +97,7 @@ class RenderTests(unittest.TestCase):
                                     selectors=[f'mcp__{n}__*' for n in config.get('mcp_servers',[config['server']])] if inherited else (config.get('task_tools',[]) if name=='Task-Clerk' else [f'mcp__{config["server"]}__{t}' for t in config['tools']])
                                     if inherited and (task_mode=='global' or (name!='Task-Clerk' and config.get('global_mcp'))): selectors=['mcp__*']
                                     elif inherited and task_mode=='named': selectors=[f'mcp__{n}__*' for n in config['task_mcp_servers']]
+                                    elif task_mode=='unconfigured': selectors=[]
                                     tools=native+selectors+['Skill','ToolSearch','ListSkills','SearchSkills']
                                     self.assertEqual(', '.join(tools),front['tools']); self.assertNotIn('disallowedTools',front)
                                 self.assertEqual(config.get('permission_mode','default'),front['permissionMode'])
@@ -103,7 +106,7 @@ class RenderTests(unittest.TestCase):
                                     fields.add('omitClaudeMd'); self.assertEqual('true',front['omitClaudeMd'])
                                 self.assertEqual(fields,set(front))
                             count+=1
-        self.assertEqual(1890,count)
+        self.assertEqual(2142,count)
 
 
 class AdvancedLifecycleTests(unittest.TestCase):

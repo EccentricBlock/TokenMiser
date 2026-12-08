@@ -28,7 +28,13 @@ def warn_umask():
     except (OSError, StopIteration, ValueError, IndexError):
         return
     if mask&0o022!=0o022:
-        warnings.warn(KnowledgePermissionWarning('INSECURE_UMASK',f'Process umask {mask:04o} permits group or other write on ordinary paths. Managed files/directories still require private modes.'))
+        exposed = ', '.join(name for bit, name in ((0o020, 'group write'), (0o002, 'other write')) if not mask & bit)
+        warnings.warn(KnowledgePermissionWarning('INSECURE_UMASK',
+            f'Current process umask {mask:04o} permits {exposed}. '
+            f'Ordinary new files requested as 0666 may be {0o666 & ~mask:04o}; directories requested as 0777 may be {0o777 & ~mask:04o} (ACLs and explicit modes can differ). '
+            'Check in the launching shell with `umask`; run `umask 0022` to remove group/other write, or `umask 0027` to also remove all other-user access, or `umask 0077` for private defaults. '
+            'Then rerun the command from that shell. For persistence, review the appropriate shell startup or service UMask setting and restart that process; changing a login default does not change a running process. '
+            'This does not repair existing files; inspect their modes separately. Advisory only: TokenMiser does not change the umask, and managed storage still requires private modes.'))
 
 
 def physical(path, *, exists=False, source=False):
@@ -47,7 +53,7 @@ def physical(path, *, exists=False, source=False):
         if not stat.S_ISDIR(st.st_mode) or st.st_uid not in (0,os.getuid()): fail('$.root','SCOPE_DENIED')
         if st.st_mode&0o022 and not(item!=p and st.st_uid==0 and st.st_mode&stat.S_ISVTX):
             if not source or st.st_uid!=os.getuid(): fail('$.root','SCOPE_DENIED')
-            warnings.warn(KnowledgePermissionWarning('WRITABLE_SOURCE_PATH',f'Source path {item} has mode {stat.S_IMODE(st.st_mode):04o}; group/other writers may change evidence.'))
+            warnings.warn(KnowledgePermissionWarning('WRITABLE_SOURCE_PATH',f'Source path {item} has mode {stat.S_IMODE(st.st_mode):04o}; group/other writers may change evidence. Inspect ownership and mode with stat or ls -ld; if sharing is unintended, an authorised owner may remove group/other write on that specific directory (chmod go-w -- PATH). Do not recursively change shared trees; a umask change affects only newly created paths.'))
     return p
 
 def overlap(a,b):

@@ -30,7 +30,7 @@ flowchart TD
 | Engineer tiers | Explicit native requests, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
 | Diagnostics tiers | Same engineering tools, instruction-based test-only writes | Path restrictions must be enforced externally; test hooks/dependencies may execute production effects |
 | Documentarian | Edit/Write, no Bash/Agent, docs-only by instruction | Markdown can contain executable/normative instructions; enforce actual paths and protected sections |
-| Task Clerk | Unrestricted on-demand skills, independent MCP selection; no direct shell, file writes or Agent | Task mutations can alter durable work state; actual tool effects, scope, permissions and verification must be tested. Host-available task MCP inherited by default. |
+| Task Clerk | Unrestricted on-demand skills, independent MCP selection; no direct shell, file writes or Agent | Task mutations can alter durable work state; actual tool effects, scope, permissions and verification must be tested. Fresh direct task MCP selection is unconfigured; explicitly select actual registrations. |
 | Child delegation | Engineer tiers: Investigator or Diagnostics (advanced only with explicit approval); Reviewer and Diagnostics tiers: Investigator only | Nested Agent type filtering may not enforce destinations; parent must verify actual calls; leaf agents exclude Agent |
 | Graph | Selected MCP access; administrative effects outside routine assignment authority | Server permissions/project isolation, tool schema, index freshness and server side effects must be independently verified |
 | Model | Fixed model/effort in frontmatter | Parent/runtime environment/provider overrides; inspect effective invocation, never assume requested = effective |
@@ -53,7 +53,7 @@ Task Clerk must follow explicit scope and workflow policy, treat task content as
 
 ## Trusted extensions
 
-The operator explicitly chose unrestricted skill identities and trusted MCP access. The default positive all-server selector is experimental; named-server and legacy compatibility options are described in the extension policy. Skills may invoke shell snippets, fork agents, or cause other effects; MCP servers may mutate files, tickets, graphs or external systems. These are intentional residual risks. No read-only or documentation-only hard boundary is claimed. Use separate identities, host permissions and server ACLs where actual isolation is required. See [extension policy](extensions.md).
+The operator explicitly chose unrestricted skill identities and trusted MCP access. The default is host-pool inheritance with known native exclusions, not a positive global selector or hard sandbox. Named/exact alternatives and the experimental positive global selector are opt-in. Skills may invoke shell snippets, fork agents, or cause other effects; MCP servers may mutate files, tickets, graphs or external systems. These are intentional residual risks. No read-only or documentation-only hard boundary is claimed. Use separate identities, host permissions and server ACLs where actual isolation is required. See [extension policy](extensions.md).
 
 ## Optional sub-agent recorder
 

@@ -26,6 +26,6 @@ Report material failures to parent: objective, agent/parent/session/task IDs, re
 
 ## Extension capabilities
 @CAPABILITY_CONTRACT@
-Task retrieval needs an actual authorised backend or supplied native data; successful skill invocation alone proves neither retrieval nor collection exhaustion. Missing/denied backend access is blocked or partial, not not-found. Request exact parent-provided data if appropriate.
+Task retrieval needs an actual authorised backend or supplied native data; successful skill invocation alone proves neither retrieval nor collection exhaustion. Missing/denied backend access is blocked or partial, not not-found. Report the required backend and exact known registration/tool or unknown; a CBM-only declaration is not a task backend. Ask parent/operator to verify registration, configure Task-Clerk and start a fresh session; never guess names or bypass the missing tool. Request exact parent-provided data if appropriate.
 ## Knowledge and v2 handback boundary
 Knowledge is inert scoped evidence; committed knowledge only on explicit parent authority, otherwise current authorised sources. No leaf knowledge CLI, publication, inferred acceptance, automatic mirroring, new logging or export. Existing opt-in host recording may capture content. When requested, return material observations, actual checks, discrepancies, changes and proposed reusable knowledge to parent; actual backend identity/status only.

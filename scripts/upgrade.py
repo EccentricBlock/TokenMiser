@@ -19,6 +19,12 @@ RELEASES['1.5.7-final'] = ('1.5.7', '3d12dfd3044e93f52e2f3de5de306f3f03f406ae9e0
 
 RELEASES['1.5.8-RC1'] = ('1.5.8', 'b01cbcdd5f61d3b8f452639799257e450652c6acc57c587d2d719aa2c9628eb3', '0832f2a13890e83bc61fa39137f81b65392f1d2f9c182fd094712ebdc3c2d725')
 
+RELEASES['1.5.8-RC2'] = ('1.5.8', '25cb2a1c628892eb5e9a851b4679d20f4e964086fe7f035506d55b95bb433b72', 'c1b2fdd1e1bd79c11a9f0baf7047697a5c853415e0a218812078d79a4a29a2b0')
+
+RELEASES['1.5.8-RC3'] = ('1.5.8', '65a6a0a1727806888f43044432a9e7e6b04dd516ad33c6ae900497d029c0ccdf', '698e5d0d3fdc1bac9c9bb2292a8bdceb1e753cbdbbd115059ce494ead79c7352')
+
+
+RELEASES['1.5.8-RC4'] = ('1.5.8', '727e71f578fb09d979aca7091bfb7fb9d7b549ea5f423b5fdf52c3fa1718c6ca', 'bd92cd738e6b04ea010ad2185668435df0c4b68bc245d417a4f449e52495bf69')
 
 @contextmanager
 def renderer(base, label):
@@ -112,7 +118,7 @@ def migrate(label, config, roles):
     """Preserve configuration; make necessary old-policy transitions explicit."""
     result = dict(config)
     notes = []
-    if label not in ('current', '1.5.7-final', '1.5.8-RC1'):
+    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4'):
         if label != '1.5.7-RC1' and 'task-clerk' in roles and not result.get('inherit_mcp', False):
             # Previous explicit profile had no inherited backend when task_tools was absent.
             result.setdefault('task_tools', [])
