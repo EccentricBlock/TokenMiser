@@ -3,6 +3,7 @@ import fcntl
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import stat
 import subprocess
@@ -183,11 +184,11 @@ class RC4UpgradeTests(unittest.TestCase):
         self.old_install('1.5.8-RC4','--update-agents-md')
         before=self.snapshot(); modes=self.modes(); cfg=self.manifest()['config']; backup=self.backup()
         out,_=self.run_cli('upgrade','--backup-dir',str(backup),'--dry-run')
-        self.assertIn('1.5.8-RC4 -> 1.5.8-RC5',out); self.assertEqual(before,self.snapshot())
+        self.assertIn('1.5.8-RC4 -> '+I.RELEASE,out); self.assertEqual(before,self.snapshot())
         self.run_cli('upgrade','--backup-dir',str(backup)); self.run_cli('check')
         self.assertEqual(cfg,self.manifest()['config'])
         self.assertEqual(before['.claude/settings.local.json'],self.snapshot()['.claude/settings.local.json'])
         for rel in self.manifest()['files']:
             if rel.startswith('.claude/agents/'):
-                self.assertEqual(before[rel.replace('.claude/agents/', '.agents/agents/',1)].split(b'---',2)[1],(self.root/rel).read_bytes().split(b'---',2)[1])
+                self.assertEqual(re.sub(rb"(?m)^description:.*$", b"", before[rel.replace('.claude/agents/', '.agents/agents/',1)].split(b'---',2)[1]), re.sub(rb"(?m)^description:.*$", b"", (self.root/rel).read_bytes().split(b'---',2)[1]))
         self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot()); self.assertEqual(modes,self.modes())

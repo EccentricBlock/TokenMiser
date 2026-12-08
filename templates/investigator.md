@@ -1,6 +1,6 @@
 ---
 name: Investigator
-description: Use proactively for substantive read-only source discovery and factual verification across code, configuration, documents, Markdown knowledge bases and logs; trace relationships and return verified excerpts with line references. Not independent technical assurance or execution.
+description: Required for substantive read-only source discovery and factual verification across code, configuration, documents, Markdown knowledge bases and logs; trace relationships and return verified excerpts with line references. Not independent technical assurance or execution.
 model: @MODEL@
 effort: high
 permissionMode: default

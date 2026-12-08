@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Management](management.md) · [Security](security-model.md) · [contract](specifications/tokenmiser-v1.4.1-task-clerk-spec.md)
 
-Task Clerk is a leaf worker (`claude-haiku-5-5`, medium effort, default permission mode, no explicit turn cap). Its purpose is to remove surrounding noise, not task information. Requesters delegate task reads/extraction by default when installed; existing worker delegation restrictions remain. No new retrieval code, credentials, runtime tools or dependencies. Read-only modes are instructions, not a sandbox: inherited skills/tools can have effects.
+Task Clerk is a leaf worker (`claude-haiku-5-5`, medium effort, default permission mode, no explicit turn cap). Its purpose is to remove surrounding noise, not task information. Requesters must delegate all task-system searches, lists, reads, extraction and authorised administration to Task-Clerk before performing them, including trivial and mixed assignments. Other workers request via parent. Direct parent fallback requires a current documented blocker and explicit requester exception for the exact scope/effects. Existing worker delegation restrictions remain. No new retrieval code, credentials, runtime tools or dependencies. Read-only modes are instructions, not a sandbox: inherited skills/tools can have effects.
 
 ```mermaid
 flowchart TD
@@ -34,6 +34,10 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
 Use `--task-mcp-servers NAME ...` to replace the independent backend selection or `--add-task-mcp-servers NAME ...` to append to a named selection. `--inherit-task-mcp` restores independent host-wide inheritance; it does not copy code-role server names. See [diagnosis](extensions.md#diagnose-and-correct-task-backend-access). `--task-tools NAME ...` selects exact task tools without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no direct shell fallback. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
+
+## Objective-specific retrieval
+
+Batch related bounded queries with a common authorised scope and mode. Discovery explicitly requests only native fields needed to identify relevant issues (e.g. ID, title, assignee, status, exact material evidence); avoid unrequested detail or comment expansion. Targeted retrieval specifies exact fields and collections. Full detail and comments remain the default when no explicit projection is requested. Preserve exact returned values, query identity, collection coverage and contradictory evidence. An issue assignee is not proof of account ownership. A parent must not fetch the raw payload first simply to pass it to the clerk.
 
 ## Compact handback
 

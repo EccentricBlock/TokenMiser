@@ -1,6 +1,6 @@
 ---
 name: Documentarian
-description: Use proactively for authorised routine README, maintenance, usage, changelog and technical knowledge-base documentation changes from verified source and approved decisions. Not independent review, production code or new normative decisions.
+description: Required for substantive authorised routine README, maintenance, usage, changelog and technical knowledge-base documentation changes from verified source and approved decisions. Not independent review, production code or new normative decisions.
 model: claude-haiku-5-5
 effort: high
 permissionMode: default

@@ -1,4 +1,4 @@
-# TokenMiser v1.5.8-RC5
+# TokenMiser v1.5.8-RC6
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
@@ -26,7 +26,7 @@ flowchart TD
     R -->|Discovery| I
 ```
 
-Arrows indicate permitted delegation, not automatic execution. Advanced tiers require explicit parent scope/expenditure approval. Investigator, Documentarian and Task-Clerk are leaves. Use one Diagnostics owner per test scope. Only the parent commissions Reviewer and accepts work; missing specialists do not waive mandatory gates.
+Arrows indicate permitted delegation, not runtime enforcement. Classify and commission substantive work before execution; task operations always route to Task-Clerk, even embedded in mixed assignments. Parent keeps planning, narrow acceptance checks and decisions. Advanced tiers require explicit parent scope/expenditure approval. Investigator, Documentarian and Task-Clerk are leaves. Use one Diagnostics owner per test scope. Only the parent commissions Reviewer and accepts work; missing specialists do not waive mandatory gates.
 
 | Selectable group | Definitions and requested model/effort | Role guide |
 |---|---|---|

@@ -1,5 +1,6 @@
 """RC3: independent task selection, bounded declaration discovery and exact upgrades."""
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -57,7 +58,7 @@ class MCPConfigurationTests(unittest.TestCase):
         self.assertFalse(backup.exists()); self.assertEqual(before, self.snapshot())
         self.run_cli('upgrade', '--task-mcp-servers', 'linear', '--backup-dir', str(backup))
         self.assertIn('mcp__linear__*', self.front()); self.assertNotIn('mcp__codebase-memory-mcp__*', self.front())
-        self.assertEqual(before[".agents/agents/engineer.md"].split(b"---", 2)[1], self.snapshot()[".agents/agents/engineer.md"].split(b"---", 2)[1])
+        self.assertEqual(re.sub(rb"(?m)^description:.*$", b"", before[".agents/agents/engineer.md"].split(b"---", 2)[1]), re.sub(rb"(?m)^description:.*$", b"", self.snapshot()[".agents/agents/engineer.md"].split(b"---", 2)[1]))
         self.assertEqual(before['.claude/settings.local.json'], self.snapshot()['.claude/settings.local.json'])
         self.run_cli('check'); self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.snapshot()); self.assertEqual(modes, self.modes())
@@ -176,5 +177,5 @@ class MCPConfigurationTests(unittest.TestCase):
         self.assertIn('mcp__linear__*', self.front())
         self.assertIn('mcp__codebase-memory-mcp__*', self.front())
         # Prior release prompt changes are expected; exact native/MCP declarations remain.
-        self.assertEqual(before, self.front(I.ENGINEER))
+        self.assertEqual(re.sub(r"(?m)^description:.*$", "", before), re.sub(r"(?m)^description:.*$", "", self.front(I.ENGINEER)))
         self.run_cli('check')

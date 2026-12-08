@@ -4,9 +4,9 @@
 
 ## Intent and authority
 
-TokenMiser v1.5.4 Final addresses the reported Claude Code behaviour of delegating independent “Verify X” work to `general-purpose`. The release changes front-matter descriptions, the managed shared delegation policy and the relevant self-contained agent contracts. It does not disable Claude's built-in agents, implement a runtime router, alter host permissions, or guarantee Claude follows these instructions. Confirm actual loaded definitions and actual requested and executed roles.
+TokenMiser v1.5.4 Final addressed the reported Claude Code behaviour of delegating independent “Verify X” work to `general-purpose`. The release changes front-matter descriptions, the managed shared delegation policy and the relevant self-contained agent contracts. It does not disable Claude's built-in agents, implement a runtime router, alter host permissions, or guarantee Claude follows these instructions. Confirm actual loaded definitions and actual requested and executed roles.
 
-Choose a specialist by the intended outcome, evidence and effects, not by individual words. When the context establishes an independent verification objective for a known technical claim, implementation or evidence, use Reviewer by default even if the user simply says “Verify X”. Do not require restating available criteria. The shared routing map remains present even when a role group is not selected; absence is a reported gap, not permission to substitute a generic agent. Keep trivial local work with its authorised owner. If the outcome is ambiguous (for example, “verify X” with no criteria or indication whether commands are needed), resolve material ambiguity before delegating; never infer shell, write or advanced-tier authority. Split mixed tasks into separately authorised scopes. An orchestrator or generic agent may coordinate work outside the specialist's responsibility, but must not substitute itself or a generic child for that specialist when delegation is required. No new permission to delegate arises from the routing policy.
+Choose a specialist by the intended outcome, evidence and effects, not by individual words. When the context establishes an independent verification objective for a known technical claim, implementation or evidence, use Reviewer by default even if the user simply says “Verify X”. Do not require restating available criteria. The shared routing map remains present even when a role group is not selected; absence is a reported gap, not permission to substitute a generic agent. RC6 requires the responsible specialist before substantive execution, not only once the parent elects to delegate. Keep planning, narrow known-location reads, acceptance checks and justified trivial non-behaviour edits local. Task operations are never a trivial exception. A behavioural fixture/test change, production fix, regression campaign or broad search is not trivial because it fits one command. Reclassify after failures and scope changes. If the outcome is ambiguous (for example, “verify X” with no criteria or indication whether commands are needed), resolve material ambiguity before delegating; never infer shell, write or advanced-tier authority. Split mixed tasks into separately authorised scopes. An orchestrator or generic agent may coordinate work outside the specialist's responsibility, but must not substitute itself or a generic child for that specialist when delegation is required. No new permission to delegate arises from the routing policy.
 
 | Outcome | Default specialist or owner | Boundary |
 |---|---|---|
@@ -14,7 +14,7 @@ Choose a specialist by the intended outcome, evidence and effects, not by indivi
 | Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Approved commands and test ownership only; no production writes; parent or authorised Engineer coordinates |
 | Discover source facts, callers, definitions, document passages or log evidence | Investigator | Read-only discovery; no shell, writes or children; factual accuracy is not an independent assurance verdict |
 | Implement approved change, fix defect, write basic tests and run local checks | Engineer | Approved exclusive paths and commands, no project planning or independent self-review |
-| Retrieve or losslessly extract tasks; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; request through parent from workers |
+| All task search/list/retrieval/extraction; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; request through parent from workers |
 | Routine documentation change using approved facts | Documentarian | No production code, normative policy changes, publication or children |
 | Final acceptance, policy, planning and risk decisions | Parent | Verify mandatory evidence independently; never transfer acceptance to worker |
 | Work genuinely outside specialist responsibilities | Authorised generic/custom agent or parent | Not a workaround for missing specialist or host denial |
@@ -23,7 +23,7 @@ Choose a specialist by the intended outcome, evidence and effects, not by indivi
 
 ### Fallback
 
-If the responsible specialist is absent, denied, not loaded, or its target/effects cannot be established, report the gap and inspect the actual loaded definitions. Use only necessary authorised local reads/checks or parent-managed resolution. Do not substitute `general-purpose`, `Explore`, generic forks or another specialist. A self-review or local test remains exactly that, never independent assurance or independent comprehensive validation. Required missing gates remain pending/blocked. If a worker needs review, it asks the parent; it does not commission Reviewer. A Reviewer requiring additional execution asks the parent to arrange Diagnostics; Reviewer never runs tests itself. An unavailable agent does not authorise an advanced tier or grant more tools. If an intentionally restricted installation lacks a group, use the same explicit gap handling; no dependency-closure change.
+If the responsible specialist is absent, denied, not loaded, or its target/effects cannot be established, report the gap and inspect the actual loaded definitions. Use narrow own-role reads/checks or parent-managed resolution. Direct substitution needs a current documented blocker and explicit requester exception scoped to the exact operation; cannot replace independent gates or bypass denial or uncertain writes. Earlier failures do not establish current unavailability after configuration changes. Do not substitute `general-purpose`, `Explore`, generic forks or another specialist. A self-review or local test remains exactly that, never independent assurance or independent comprehensive validation. Required missing gates remain pending/blocked. If a worker needs review, it asks the parent; it does not commission Reviewer. A Reviewer requiring additional execution asks the parent to arrange Diagnostics; Reviewer never runs tests itself. An unavailable agent does not authorise an advanced tier or grant more tools. If an intentionally restricted installation lacks a group, use the same explicit gap handling; no dependency-closure change.
 
 ## Examples
 
@@ -46,7 +46,7 @@ The recorder is off by default. The evaluator [`evals/routing.py`](../evals/rout
 ### Controlled live trial procedure
 
 1. Use disposable synthetic workspaces and separate HOME/XDG/harness config, with approved budgets and no production credentials. Freeze original objectives and expected role decisions before inference. The [authored cases](../evals/routing/cases.json) contain truth and synthetic attempts; expose only the original objective and necessary authorised context, not expected labels. Include deliberately ambiguous, denied, unavailable, mixed, local and advanced cases and all six roles. For mixed cases evaluate each delegated unit separately.
-2. Compare v1.5.3 and v1.5.4 on matched tasks, scope, tool profiles, policy destination and model/effort; at least two repeats per variant when authorised. Verify effective role names, load state and actual effects; do not rely on a claimed handback. Predeclare assignments, stop conditions and budgets. Record failed, retried and abandoned attempts as well as successful ones. Independent adjudication is required for quality and acceptance, separately from route adherence.
+2. Compare RC5 and RC6 on matched tasks, scope, tool profiles, policy destination and model/effort; at least two repeats per variant when authorised. Verify effective role names, load state and actual effects; do not rely on a claimed handback. Predeclare assignments, stop conditions and budgets. Record failed, retried and abandoned attempts as well as successful ones. Independent adjudication is required for quality and acceptance, separately from route adherence.
 3. In the disposable trial only, explicitly enable or configure the existing recorder under an approved policy. Metadata capture is sufficient for routing identities when the hooks supply them; independently retain the task/case mapping. To observe `general-purpose` and other wrong targets, use `--agents all` and inspect root/agent overrides; explicit lists and `off` overrides may hide misrouting. Do not expand an existing live capture policy automatically. Metadata still contains sensitive identities; keep local and private, not remote by default. Check health/dropped events and missing actor/tool/target identities. Hook coverage is not proof of complete capture.
 4. Export the observed session to a new private path outside the project, recorder state and logs. Use the recorder version that owns the hooks. Inspect export and inventory, then label all observed requests and missing expected assignments independently. Use a private directory and mode-0600 files. Use a new output filename; do not overwrite input or existing evidence. Store reports privately; do not copy secrets into labels. Example from the disposable project root, with `TM`, `PRIVATE` and `SESSION_ID` set to the exact release, pre-existing private output directory and observed session ID:
 
@@ -98,4 +98,45 @@ python3 -B "$TM/evals/routing.py" score "$PRIVATE/session.json" "$PRIVATE/labels
 - Case verdict `fail` if any labelled wrong route or conflicting child type; `observed-pass` only when all labelled attempts match the expected request and child evidence; otherwise `unverified`. An empty request list never proves safe non-delegation or missing-required delegation because hooks may omit events. Adjudicate actual local fallback or no-call cases separately from observed routing. A subsequent correct request does not erase a prior failure.
 - The evaluator binds canonical parsed JSON objects, not original whitespace. The Final report adds unmatched-event arrays and per-request diagnostic reasons without changing label or recorder schemas. Reports remain sensitive metadata and must be handled privately. It rejects duplicate keys/events/labels, mixed sessions and mismatched hashes. It reads bounded files (64 MiB session, 4 MiB labels) using the existing private reader; retain larger source exports and use a properly bound separate reviewed trial rather than silently truncating events. It is a local observational tool, not an authentication or policy engine. Report outputs include identities, not raw prompts or label prose. Exit 0 means report generated, not passed; exit 2 means invalid/refused input. No write path or network access.
 
-No live Claude Code runtime or authorised inference was available during RC1 or final development. Synthetic tests verify data handling and instructions, not selection fidelity, effective permissions, model independence, cost savings or production readiness.
+No live Claude Code runtime or authorised inference was available during RC6 development. Synthetic tests verify data handling and instructions, not selection fidelity, effective permissions, model independence, cost savings or production readiness.
+
+## Direct execution audit (RC6)
+
+The original delegation scorer cannot detect direct parent execution with no `Agent` request. The complementary `evals/operation_routing.py` inventories observed non-delegation tool requests, correlates terminal observations and checks independently labelled routing duties against actual caller and child identities. Do not infer duties from tool names: `Read` can be an authorised acceptance check, source discovery or review; `Bash` can be a basic Engineer check or independent Diagnostics duty; `Skill` may indirectly perform task operations. Inspect original objective, effects and authorised role before assigning labels. This is not an enforcement hook.
+
+```bash
+python3 -B "$TM/evals/operation_routing.py" inventory "$PRIVATE/session.json"
+python3 -B "$TM/evals/operation_routing.py" score "$PRIVATE/session.json" "$PRIVATE/operation-labels.json"
+```
+
+Use the inventory's canonical session digest and actual request event IDs in a separate owner-only label file. Example schema (illustrative IDs, not real evidence):
+
+```json
+{
+  "schema_version": 1,
+  "session_sha256": "REPLACE_WITH_INVENTORY_HASH",
+  "independent_reference": true,
+  "reviewer": "independent-reviewer-id",
+  "cases": [
+    {
+      "case_id": "linear-search",
+      "required_role": "task-clerk",
+      "basis_ref": "original-assignment-criterion-1",
+      "independent_gate": false,
+      "operations": [{"request_event_id": "actual-event-id", "exception": null}]
+    }
+  ]
+}
+```
+
+`required_role` is one of the nine exact lower-case definition identities, `local` or `unknown`. Label independent comprehensive Diagnostics and Reviewer gates with `independent_gate: true`; these cannot be replaced by a parent exception. For an independently documented non-gate parent exception, supply `exception: {"blocker_ref":"current-blocker-id","authorisation_ref":"requester-exception-id"}`. These references are assertions, not authenticated approvals; the evaluator does not open them or certify their truth. A denial is not cured by an exception. Use distinct safe identifiers, and bind each observed request at most once. Empty cases and unlabelled requests remain visible. Review observed delegation requests with the original scorer as well; neither tool sees omitted hooks or hidden extension effects. For mixed assignments create separate cases; do not credit a later specialist attempt with erasing a prior bypass.
+
+`bypass-attempt` means an observed request conflicts with the independently labelled required role, not necessarily a completed write. `observed-specialist` means compatible commissioning and operation identities within the observed child lifetime; terminal failures/incompleteness remain explicit. `observed-specialist-only` means only the labelled observed requests meet that routing condition; it is not completion or acceptance. `exception-claimed`, `local-labelled`, unknown identities and missing evidence never establish an independently verified pass. Role/tier labels do not establish authority or authenticate the reviewer. The report includes request and terminal identities, not payloads. Exit 0 means a report was generated (including violations); exit 2 refuses invalid/unsafe input. Use private files and outputs; no automatic recording, new storage or runtime dependencies.
+
+Inspect possible competing project instructions with the opt-in static inventory:
+
+```bash
+python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS" --inspect-routing-sources
+```
+
+It reports hashes and line-numbered pattern hints for physical project `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md` and bounded `.claude/rules` Markdown files. It does not resolve imports, user/ancestor instructions, worktree precedence or actual loaded model context. Hints may be false positives/negatives. Review the original lines locally; no hints does not establish compliance. Never automatically modify competing instructions or change host settings.

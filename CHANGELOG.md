@@ -1,5 +1,12 @@
 # TokenMiser changelog
 
+## 1.5.8-RC6
+
+- Make named specialist routing a prerequisite to substantive execution across the suite; all task operations require Task-Clerk even within mixed work. Bound local exceptions and require current blocker plus explicit requester exception for direct substitution; independent gates remain mandatory.
+- Batch related task queries and use exact objective-specific native projections without lossy summarisation.
+- Add offline operation routing audit alongside existing delegation scorer, with independent case labels, observed actor/operation/child linkage and explicit unknowns.
+- Add optional static routing-source inventory and targeted live probes. Preserve host-inherited MCP, unrestricted skills, approval policy, recorder and subsystem state. Support verified RC5 upgrades.
+
 ## 1.5.8-RC5
 
 - Explain the exact insecure process umask, ordinary expected modes, affected writers, and immediate/persistent remediation; keep advisory semantics and strict managed-storage checks. Explain individual writable source warnings without changing permissions.

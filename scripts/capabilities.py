@@ -2,6 +2,8 @@
 """Inspect owned specialist declarations; never launch Claude or change settings."""
 import argparse
 import json
+import os
+import stat
 import re
 from pathlib import Path
 import sys
@@ -33,7 +35,86 @@ def project_registrations(root):
     return {"source": "project-.mcp.json", "present": True, "names": names, "complete_host_inventory": False}
 
 
-def status(target, registered=None, required_task=None, discover_project=False):
+# High-signal advisory hints only. Instruction semantics and actual loading are
+# not established by text matching. Keep payloads out of the status report.
+ROUTING_HINTS = {
+    'possible-direct-task-routing': re.compile(r'\b(?:use|call|invoke|query|fetch|update|search)\b.{0,100}\b(?:linear|task backend|task system|task-system|beads)\b.{0,100}\b(?:directly|yourself|without delegat)', re.I),
+    'possible-delegation-suppression': re.compile(r'\b(?:never|do not|don.t|avoid)\s+(?:use\s+)?(?:delegat\w*|sub.?agents?|specialists?)\b', re.I),
+    'possible-direct-implementation': re.compile(r'\b(?:implement|write|edit|fix|test)\b.{0,100}\b(?:yourself|without delegat|in the main thread)\b', re.I),
+}
+
+
+def routing_sources(root, owned):
+    """Bounded physical project instruction inventory, not a host loader."""
+    paths = ['CLAUDE.md', 'AGENTS.md', '.claude/CLAUDE.md']
+    rules = install.resolve_path(root, '.claude/rules', directory=True)
+    omitted = []
+    if rules.is_dir():
+        count = 0
+        for folder, dirs, files in os.walk(rules, followlinks=False):
+            dirs.sort(); files.sort()
+            count += len(dirs)
+            if count > 128:
+                raise ValueError('Too many project rule entries for routing inventory')
+            physical = Path(folder)
+            for name in list(dirs):
+                if (physical/name).is_symlink():
+                    dirs.remove(name); omitted.append('symbolic-rule-directory')
+            for name in files:
+                count += 1
+                if count > 128:
+                    raise ValueError('Too many project rule entries for routing inventory')
+                if name.endswith('.md'):
+                    paths.append((physical/name).relative_to(root).as_posix())
+    result = []
+    total = 0
+    for rel in paths:
+        try:
+            path = install.safe(root, rel)
+            try:
+                st = path.lstat()
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISREG(st.st_mode) or st.st_size > 256*1024:
+                omitted.append('unsafe-or-oversized-instruction-file'); continue
+            data = install.read(root, rel)
+            if data is None:
+                omitted.append('instruction-disappeared'); continue
+            total += len(data)
+            if total > 4*1024*1024:
+                raise ValueError('Routing inventory byte bound exceeded')
+            if len(data) > 256*1024:
+                omitted.append('oversized-instruction-file'); continue
+            decoded = data.decode('utf-8')
+        except (OSError, ValueError, UnicodeError):
+            omitted.append('unreadable-or-unsafe-instruction-file'); continue
+        managed = bool(owned and (rel == install.RULE and not owned.get('agents_md')
+                                  or rel == install.AGENTS_MD and owned.get('agents_md')))
+        inspect = decoded
+        if managed and rel == install.RULE:
+            inspect = ''
+        elif managed:
+            # The owned block is validated by plan; retain line numbering.
+            start = inspect.find(install.BEGIN.decode()); end = inspect.find(install.END.decode(), start)
+            if start >= 0 and end >= start:
+                end += len(install.END)
+                inspect = inspect[:start] + ''.join('\n' if c == '\n' else ' ' for c in inspect[start:end]) + inspect[end:]
+        hints = []
+        for number, line in enumerate(inspect.splitlines(), 1):
+            for code, pattern in ROUTING_HINTS.items():
+                if pattern.search(line):
+                    hints.append({'line': number, 'category': code})
+                    if len(hints) > 256:
+                        raise ValueError('Too many routing hints')
+        result.append({'path': rel, 'sha256': install.digest(data), 'contains_managed_policy': managed,
+                       'potential_conflict_hints': hints, 'loaded_by_host': 'unknown'})
+    return {'scope': 'physical-project-instructions-only', 'files': result, 'omissions': sorted(set(omitted)),
+            'actual_loaded_policy': 'unknown', 'semantic_conflicts_established': False,
+            'limitations': ['User/ancestor instructions, imports, conditional rules, other clients and active prompt context are not resolved.',
+                            'Hints may be false positives or false negatives; inspect original lines locally. No hints does not establish consistency.']}
+
+
+def status(target, registered=None, required_task=None, discover_project=False, inspect_routing=False):
     root = physical_root(target)
     if registered is not None:
         install.validate_server_names(registered, allow_empty=True)
@@ -104,7 +185,8 @@ def status(target, registered=None, required_task=None, discover_project=False):
         task = next((a['mcp_selection'] for a in agents if a['definition'] == 'task-clerk'), None)
         task_status = ('not-assessed' if required_task is None else
                        task['required_task_selection_status'] if task else 'task-clerk-not-installed')
-        return {'installed': True, 'version': install.VERSION, 'static_status': 'pending' if pending else 'match',
+        return {**({'routing_sources': routing_sources(root, owned)} if inspect_routing else {}),
+                'installed': True, 'version': install.VERSION, 'static_status': 'pending' if pending else 'match',
                 'pending_files': pending, 'agents': agents, 'runtime_status': 'not-run',
                 'release': install.RELEASE, 'mcp_registration_evidence': registration_evidence,
                 'required_task_servers': required_task, 'required_task_selection_status': task_status,
@@ -119,15 +201,16 @@ def main(argv=None):
     parser.add_argument('--registered-mcp-servers', nargs='*', help='Exact registration names supplied by operator after inspecting the target client; no inferred completeness')
     parser.add_argument('--required-task-servers', nargs='+', help='Exact operator-declared required task backend registrations')
     parser.add_argument('--discover-project-mcp', action='store_true', help='Explicitly inspect project .mcp.json declarations; not host runtime discovery')
+    parser.add_argument('--inspect-routing-sources', action='store_true', help='Inspect bounded project instruction files for possible routing conflicts; not actual loaded context')
     args = parser.parse_args(argv)
     try:
         if args.action == 'discover':
-            if args.registered_mcp_servers is not None or args.required_task_servers is not None:
+            if args.registered_mcp_servers is not None or args.required_task_servers is not None or args.inspect_routing_sources:
                 raise ValueError('Use status for inventory comparison')
             report = project_registrations(physical_root(args.target))
             print(json.dumps(report, indent=2))
             return 0
-        report = status(args.target, args.registered_mcp_servers, args.required_task_servers, args.discover_project_mcp)
+        report = status(args.target, args.registered_mcp_servers, args.required_task_servers, args.discover_project_mcp, args.inspect_routing_sources)
         print(json.dumps(report, indent=2))
         return 0 if (report['installed'] and report.get('static_status') == 'match' and
                      report.get('required_task_selection_status') in ('not-assessed', 'declared-only', 'inherited-policy')) else 1

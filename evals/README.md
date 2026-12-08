@@ -62,3 +62,5 @@ Final also reports unmatched delegation outcomes and child events without treati
 ## Capability observations
 
 `python3 -B evals/capability_audit.py inventory SESSION` or `score SESSION LABELS` reads existing private schema-2 exports without changing recording. See [capability validation](../docs/capability-validation.md) for labels, fixtures and manual adjudication. `--policy-version` selects known native exclusions; completion is not proof of effects, capability inventory or successful retrieval.
+
+RC6 adds [`operation_routing.py`](operation_routing.py) for independently labelled direct-operation routing duties, including parent bypass without delegation. See [direct execution audit](../docs/specialist-routing.md#direct-execution-audit-rc6). No recorder changes or additional capture are required.

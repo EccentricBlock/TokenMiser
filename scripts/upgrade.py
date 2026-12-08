@@ -26,6 +26,8 @@ RELEASES['1.5.8-RC3'] = ('1.5.8', '65a6a0a1727806888f43044432a9e7e6b04dd516ad33c
 
 RELEASES['1.5.8-RC4'] = ('1.5.8', '727e71f578fb09d979aca7091bfb7fb9d7b549ea5f423b5fdf52c3fa1718c6ca', 'bd92cd738e6b04ea010ad2185668435df0c4b68bc245d417a4f449e52495bf69')
 
+RELEASES['1.5.8-RC5'] = ('1.5.8', 'fa595aa2a162cda25018434f1cb9ba7109cb2688523461056ac1d35339c30a5f', '6b2f68214dd48991c91a5fb48bdd1f11d5c7ba1c06f0ead9fd337316d87cfb1a')
+
 @contextmanager
 def renderer(base, label):
     if label not in RELEASES:
@@ -118,7 +120,7 @@ def migrate(label, config, roles):
     """Preserve configuration; make necessary old-policy transitions explicit."""
     result = dict(config)
     notes = []
-    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4'):
+    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4', '1.5.8-RC5'):
         if label != '1.5.7-RC1' and 'task-clerk' in roles and not result.get('inherit_mcp', False):
             # Previous explicit profile had no inherited backend when task_tools was absent.
             result.setdefault('task_tools', [])
