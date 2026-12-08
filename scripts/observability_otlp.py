@@ -97,7 +97,8 @@ def log_record(e,secret,cfg):
 
 def span_record(start,end,secret):
     p,s=start['project_id'],start['session_id']; prompt=start['prompt_id']; actor=start['actor_id']; tool=start['tool_use_id']
-    if not prompt or end['prompt_id']!=prompt or end['observed_at_ns']<start['observed_at_ns']: return None
+    if (not prompt or end['prompt_id']!=prompt or not O.compatible_terminal(start,end)
+            or end['outcome'] in ('async_launched','unknown_result')): return None
     # Derived spans never claim native parents. Graph edges are separately retained.
     return {'traceId':pseudonym(secret,'trace',p,s,prompt),'spanId':pseudonym(secret,'span',p,s,actor,tool,n=16),
             'name':'delegation' if start['event_type']=='delegation.requested' else 'tool', 'kind':1,
@@ -114,10 +115,10 @@ def project(db,cfg):
         candidate=log_record(e,secret,cfg)
         if len(envelope('logs',logs+[candidate]))>MAX_BODY: break
         logs.append(candidate); last=seq
-        if e['event_type'] in ('tool.completed','tool.failed','delegation.result','delegation.failed') and e['tool_use_id'] and e['outcome']!='async_launched':
+        if e['event_type'] in ('tool.completed','tool.failed','tool.denied','delegation.result','delegation.failed') and e['tool_use_id'] and e['outcome']!='async_launched':
             matches=[json.loads(row[0]) for row in db.execute('SELECT data FROM events WHERE op_key=?',(O.operation_key(e),))]
-            starts=[x for x in matches if x['event_type'].endswith('requested')]; ends=[x for x in matches if x['event_type'] in ('tool.completed','tool.failed','delegation.result','delegation.failed')]
-            if len(starts)==len(ends)==1 and starts[0]['observed_at_ns']>=O.get(db,'remote_enabled_ns',0) and starts[0]['attributes']['tool_name']==ends[0]['attributes']['tool_name'] and starts[0]['attributes']['requested_agent_type']==ends[0]['attributes']['requested_agent_type']:
+            starts=[x for x in matches if x['event_type'].endswith('requested')]; ends=[x for x in matches if x['event_type'] in ('tool.completed','tool.failed','tool.denied','delegation.result','delegation.failed')]
+            if len(starts)==len(ends)==1 and starts[0]['observed_at_ns']>=O.get(db,'remote_enabled_ns',0) and starts[0]['attributes']['tool_name']==ends[0]['attributes']['tool_name'] and (starts[0]['attributes']['requested_agent_type']==ends[0]['attributes']['requested_agent_type'] or ends[0]['event_type']=='tool.denied' and ends[0]['attributes']['requested_agent_type'] is None):
                 sp=span_record(starts[0],ends[0],secret)
                 if sp and not db.execute('SELECT 1 FROM emitted WHERE id=?',(sp['spanId'],)).fetchone() and sp['spanId'] not in emitted:
                     spans.append(sp); emitted.append(sp['spanId'])

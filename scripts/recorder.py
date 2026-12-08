@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 
-VERSION = '1.5.0'
+VERSION = '1.5.2'
 import observability as OBS
 SCHEMA = 1
 AGENTS = ('investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
@@ -937,6 +937,8 @@ def main(argv=None):
     exporting.add_argument('--ack-sensitive', action='store_true')
     exporting.add_argument('--redact-file')
     args = parser.parse_args(argv)
+    stage = 'project'
+    project = None
     try:
         project = physical(args.project)
         if args.command == 'logging' and args.logging_command in ('flush','worker','test'):
@@ -956,15 +958,20 @@ def main(argv=None):
                     while True:
                         OT.flush_locked(project,sys.modules[__name__],10); time.sleep(2)
                 except KeyboardInterrupt: return 0
+        stage = 'lock'
         with locked(project, create=args.command == 'enable', timeout=2 if args.command == 'hook' else None) as base:
+            stage = 'configuration'
             c = config(base)
             if args.command == 'hook':
                 if c and c['mode'] != 'off':
+                    stage = 'input'
                     raw = sys.stdin.buffer.read(MAX_EVENT + 1)
                     if len(raw) > MAX_EVENT:
                         raise ValueError('event too large')
                     event = decode_json(raw)
+                    stage = 'journal'
                     ev = OBS.capture(c, sys.modules[__name__], event)
+                    stage = 'compatibility_projection'
                     # Keep v1 specialist compatibility records, not generic root/tool events.
                     if ev and ev['capture_level'] in ('basic','full') and (not OBS.restricted(c) or not c.get('agent_modes') and c.get('root_mode',c['mode'])==c['mode']) and (ev['event_type'].startswith(('delegation.','child.')) or ev['event_type']=='handback.observed'):
                         legacy = dict(c, mode=ev['capture_level'])
@@ -1061,11 +1068,14 @@ def main(argv=None):
     except Exception as exc:
         if args.command == 'hook':
             # Never return a permission decision, stdout content or a blocking exit status.
-            try:
-                reason='lock_busy' if str(exc)=='recorder lock busy' else ('invalid_event' if isinstance(exc,(ValueError,TypeError,KeyError)) else 'io_or_internal')
-                OBS.record_drop(project,sys.modules[__name__],reason)
-            except Exception: pass
-            print('TokenMiser recorder: capture unavailable (' + type(exc).__name__ + ')', file=sys.stderr)
+            reason = (exc.reason if isinstance(exc, OBS.CaptureInputError) else
+                      'lock_busy' if str(exc)=='recorder lock busy' else
+                      stage + ('_invalid' if isinstance(exc,(ValueError,TypeError,KeyError)) else '_failure'))
+            counted = False
+            if project is not None:
+                try: counted = OBS.record_drop(project,sys.modules[__name__],reason)
+                except Exception: pass
+            print('TokenMiser recorder: capture unavailable (' + reason + '; counter=' + ('recorded' if counted else 'unavailable') + ')', file=sys.stderr)
             return 0
         print('Recorder operation refused or incomplete: ' + str(exc), file=sys.stderr)
         return 2

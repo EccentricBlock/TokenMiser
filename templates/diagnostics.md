@@ -45,6 +45,7 @@ Return concise British English Markdown; include only relevant evidence. `comple
 - Escalation/handoff: reason/category, recommended model or missing decision, exact remaining scope, original requirements and evidence, attempts/results, current changes/ownership, unresolved hypotheses, prerequisites and next discriminating check. Preserve useful work; requester controls escalation and independently verifies actual diffs, traces and required checks.
 
 @RETRIEVAL_CONTRACT@
+- Bash-enabled runtimes may omit Glob/Grep/LSP despite declarations. For authorised local search, prefer one scoped read-only `find` or `grep -rnF --` command when native search is absent; verify exact matches with Read. Use explicit admitted paths in a verified cwd, quote literal arguments, do not follow symlinks outside scope or treat grep/find as exhaustive without checking exclusions. Do not probe already-known absent tools. No compound commands, redirects, pipelines or status-echo wrappers for simple search. Use observed status/stderr if supplied; otherwise unknown. Exit 1 from grep is no matches within verified coverage, not semantic absence; other errors or omitted paths are gaps. Do not bypass denial; delegate broad discovery or ask parent for authorised continuation.
 - Use graph leads for test surface, dependencies and failure paths; derive the independent oracle from original requirements, never implementation conclusions. Verify actual test sources and commands; exclusions do not narrow required gates.
 
 ## Agent/runtime incidents

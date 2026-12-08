@@ -58,16 +58,23 @@ def uniform_full(c):
             all(v=='full' for v in c.get('agent_modes',{}).values()))
 
 
+class CaptureInputError(ValueError):
+    """Fixed diagnostic category; no event values in diagnostics."""
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
 def normalize(c, e, clock=None):
-    if not isinstance(e,dict): raise ValueError('invalid hook object')
+    if not isinstance(e,dict): raise CaptureInputError('invalid_hook_object')
     hook=e.get('hook_event_name')
     if not isinstance(hook,str) or hook not in HOOK_TYPES: return None
     session=ident(e.get('session_id'))
-    if not session: raise ValueError('missing session identity')
+    if not session: raise CaptureInputError('missing_session_identity')
     cwd=e.get('cwd')
     if isinstance(cwd,str) and os.path.isabs(cwd):
         root=Path(c['project']); current=Path(os.path.realpath(cwd))
-        if current!=root and root not in current.parents: raise ValueError('hook outside configured project')
+        if current!=root and root not in current.parents: raise CaptureInputError('outside_configured_project')
     aid=ident(e.get('agent_id')); name=ident(e.get('agent_type'))
     child=hook in ('SubagentStart','SubagentStop') or aid is not None
     actor='subagent' if child else 'root'
@@ -77,9 +84,9 @@ def normalize(c, e, clock=None):
     inp=e.get('tool_input') if isinstance(e.get('tool_input'),dict) else {}
     out=e.get('tool_response'); outobj=out if isinstance(out,dict) else {}
     kind=HOOK_TYPES[hook]; target=None; requested=None
-    if tool in ('Agent','Task') and hook in ('PreToolUse','PostToolUse','PostToolUseFailure'):
-        kind={'PreToolUse':'delegation.requested','PostToolUse':'delegation.result','PostToolUseFailure':'delegation.failed'}[hook]
-        requested=ident(inp.get('subagent_type')); target=ident(outobj.get('agentId'))
+    if tool in ('Agent','Task') and hook in ('PreToolUse','PostToolUse','PostToolUseFailure','PermissionDenied'):
+        kind={'PreToolUse':'delegation.requested','PostToolUse':'delegation.result','PostToolUseFailure':'delegation.failed','PermissionDenied':'tool.denied'}[hook]
+        requested=ident(inp.get('subagent_type')); target=ident(outobj.get('agentId')) if hook!='PermissionDenied' else None
         # Both caller and target must permit payload capture. Unknown target names
         # do not bypass an explicit restricted capture configuration.
         target_level=policy(c,'subagent',requested)
@@ -225,6 +232,29 @@ def events(db,session=None):
     for seq,raw in db.execute(sql+' ORDER BY seq',params): yield seq,json.loads(raw)
 
 
+def compatible_terminal(start, end):
+    """Observed request/terminal compatibility, not semantic success or authority."""
+    if (any(start[k] != end[k] for k in ('project_id','session_id','actor_kind','actor_id','tool_use_id'))
+            or start['actor_kind']=='unknown' or (start['actor_kind']=='subagent' and not start['actor_id'])
+            or not start['tool_use_id'] or not start['attributes']['tool_name']
+            or start['attributes']['tool_name'] != end['attributes']['tool_name']
+            or (start['prompt_id'] and end['prompt_id'] and start['prompt_id'] != end['prompt_id'])
+            or end['observed_at_ns'] < start['observed_at_ns']):
+        return False
+    a,b = (x['attributes']['requested_agent_type'] for x in (start,end))
+    if a and b and a != b:
+        return False
+    if start['event_type']=='delegation.requested':
+        allowed = {'delegation.result':('completed','async_launched','unknown_result'),
+                   'delegation.failed':('observed_failure',),'tool.denied':('observed_failure',)}
+    elif start['event_type']=='tool.requested':
+        allowed = {'tool.completed':('observed_success',),'tool.failed':('observed_failure',),
+                   'tool.denied':('observed_failure',),'handback.observed':('observed_success',)}
+    else:
+        return False
+    return end['outcome'] in allowed.get(end['event_type'],())
+
+
 def graph(rows):
     """Evidence graph: tool pairing scoped by caller; child binding only unique returned ID."""
     es=sorted([e for _,e in rows],key=lambda e:e['event_id']); nodes={}; edges={}; operations={}; candidates={}
@@ -246,13 +276,18 @@ def graph(rows):
         if e['tool_use_id'] and e['attributes']['tool_name']:
             op=node('operation',p,s,e['actor_kind'],aid,e['tool_use_id'],tool_use_id=e['tool_use_id'],actor_id=aid,tool_name=e['attributes']['tool_name'])
             operations.setdefault(op,[]).append(e); edge(actor,op,'executes',eid); edge(op,observation,'contains',eid)
-            if e['target_agent_id'] and e['event_type']=='delegation.result':
+            if e['target_agent_id'] and e['event_type']=='delegation.result' and e['outcome'] in ('completed','async_launched'):
                 target=node('actor',p,s,'subagent',e['target_agent_id'],actor_id=e['target_agent_id'],actor_kind='subagent'); candidates.setdefault(target,{}).setdefault(op,[]).append(eid)
     for op,obs in operations.items():
-        starts=[e for e in obs if e['event_type'].endswith('requested')]; ends=[e for e in obs if e['event_type'] in ('tool.completed','tool.failed','delegation.result','delegation.failed','handback.observed')]
+        starts=[e for e in obs if e['event_type'].endswith('requested')]; ends=[e for e in obs if e['event_type'] in ('tool.completed','tool.failed','tool.denied','delegation.result','delegation.failed','handback.observed')]
         nodes[op]['delegation']=any(e['event_type'].startswith('delegation.') for e in obs)
-        incompatible=len({e['prompt_id'] for e in obs if e['prompt_id']})>1 or len({e['attributes']['tool_name'] for e in obs})>1 or len({e['attributes']['requested_agent_type'] for e in obs if e['attributes']['requested_agent_type']})>1
+        incompatible=any(e['actor_kind']=='unknown' or (e['actor_kind']=='subagent' and not e['actor_id']) for e in obs) or len({e['prompt_id'] for e in obs if e['prompt_id']})>1 or len({e['attributes']['tool_name'] for e in obs})>1 or len({e['attributes']['requested_agent_type'] for e in obs if e['attributes']['requested_agent_type']})>1
+        if len(starts)==len(ends)==1:
+            incompatible |= not compatible_terminal(starts[0],ends[0])
         nodes[op]['status']='paired' if len(starts)==len(ends)==1 and not incompatible else ('ambiguous' if incompatible or len(starts)>1 or len(ends)>1 else 'partial')
+        nodes[op]['terminal_outcome']=ends[0]['event_type'] if nodes[op]['status']=='paired' else 'unknown'
+        nodes[op]['host_outcome']=ends[0]['outcome'] if nodes[op]['status']=='paired' else 'unknown'
+        nodes[op]['actor_kind']=obs[0]['actor_kind']
         nodes[op]['evidence']=sorted(e['event_id'] for e in obs)
     # Actor ancestry only from unique delegation evidence; reject cycles including self-parent.
     parents={}
@@ -279,23 +314,24 @@ def record_drop(project,R,reason):
     # If the filesystem itself is unavailable this remains a lower bound.
     import fcntl
     base=R.project_state(project)
-    if not base.exists(): return
+    if not base.exists(): return False
     try:
         R.physical(base,private=True)
         lock=base/'health.lock'; fd=os.open(lock,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW|os.O_NONBLOCK,0o600)
         try:
             s=R.safe_file(lock,True); t=os.fstat(fd)
-            if (s.st_dev,s.st_ino)!=(t.st_dev,t.st_ino): return
+            if (s.st_dev,s.st_ino)!=(t.st_dev,t.st_ino): return False
             fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
             cfg=R.config(base)
-            if not cfg or cfg['mode']=='off': return
+            if not cfg or cfg['mode']=='off': return False
             path=base/'health.json'
             try: health=R.load(path,private=True)
             except FileNotFoundError: health={}
             health[reason]=min(2**63-1,int(health.get(reason,0))+1)
             R.atomic(path,R.encoded(health))
+            return True
         finally: os.close(fd)
-    except Exception: pass
+    except Exception: return False
 
 
 def refresh_legacy_bytes(c,R):
@@ -329,10 +365,10 @@ def journal_prune(c,R,args):
 def query(c,R,action,args):
     with database(c,R,False) as db:
         if db is None:
-            if action=='health': return {'journal_events':0,'coverage':'no_journal'}
+            if action=='health': return {'journal_events':0,'coverage':'no_journal','observed_denial_events':0,'actual_denials':'unknown','unavailable_tool_calls':'unknown'}
             return [] if action=='sessions' else {'nodes':[],'edges':[],'coverage':'no_journal'}
         if action=='health':
-            return {'journal_events':db.execute('SELECT count(*) FROM events').fetchone()[0],'event_bytes':get(db,'event_bytes',0),'dropped_quota':get(db,'dropped_quota',0),'dropped_payload':get(db,'dropped_payload',0),'coverage':'best_effort_lower_bound'}
+            return {'journal_events':db.execute('SELECT count(*) FROM events').fetchone()[0],'event_bytes':get(db,'event_bytes',0),'dropped_quota':get(db,'dropped_quota',0),'dropped_payload':get(db,'dropped_payload',0),'coverage':'best_effort_lower_bound','observed_denial_events':sum(e['event_type']=='tool.denied' for _,e in events(db)), 'actual_denials':'unknown','unavailable_tool_calls':'unknown'}
         if action=='sessions':
             result=[]
             for s,n in db.execute('SELECT session,count(*) FROM events GROUP BY session ORDER BY session'):

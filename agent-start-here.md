@@ -1,6 +1,6 @@
 # TokenMiser — development entry point
 
-TokenMiser v1.5.7-RC1 is a project-local Claude Code specialist suite with optional shared CBM, experimental managed OKF, opt-in recorder/observability and offline evaluation. This release separates native tools, MCP, task backend and approval policies, preserves unrestricted skill access and adds capability observation checks; no new permissions or subsystem schemas. Start with the assignment, authorised physical checkout, dirty state, exclusive write scope and acceptance criteria. Do not modify a live harness.
+TokenMiser v1.5.8-RC2 is a project-local Claude Code specialist suite with optional shared CBM, experimental managed OKF, opt-in recorder/observability and offline evaluation. This release separates native tools, MCP, task backend and approval policies, preserves unrestricted skill access and adds capability observation checks; no new permissions or subsystem schemas. Start with the assignment, authorised physical checkout, dirty state, exclusive write scope and acceptance criteria. Do not modify a live harness.
 
 ## Find the implementation
 

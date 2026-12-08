@@ -15,6 +15,10 @@ import io
 # (installer version, compatibility ZIP SHA-256, original release ZIP SHA-256)
 RELEASES = {'1.5.5': ('1.5.5', 'd374120b2afb9a0089066f306a5c38166f0c3e0ed9ccbe15b56a1266d5bee27b', '3b7169a3b040e209a1b3a3230a819344168989e868e3fd6c791c76b12577bda9'), '1.5.6-RC1': ('1.5.6', '23e6259e952be41d982b9c61031c0b31f82e027763f75b06b41cacb8a34c3a5f', '4635ac704502d187da13c4accb86c153387cb873c0c37d968ef234b17c33e46d'), '1.5.6-final': ('1.5.6', '2b5c16c555f5794dcd92e8ffe847a100b4e74af2249170f55d9dc409178accb9', '482fc20c4f1c3c0d64e0e51545d3bbd40e1051275cf4be7d93ff64ff8612f575'), '1.5.7-RC1': ('1.5.7', 'f6facd8373153cdef9f5dc96347242c0fa2fc0f6b66d0de404638c5e6d2f4af6', '638ba917384eec08d201775d015e53e126c4177326feda40672ddf2fa6d34528')}
 
+RELEASES['1.5.7-final'] = ('1.5.7', '3d12dfd3044e93f52e2f3de5de306f3f03f406ae9e0025a5da65231ce9bf9a94', '4e5f4eefac13cb2fb6e9a87ff0293f58f82ed64ce67161a795493520ee6c5a74')
+
+RELEASES['1.5.8-RC1'] = ('1.5.8', 'b01cbcdd5f61d3b8f452639799257e450652c6acc57c587d2d719aa2c9628eb3', '0832f2a13890e83bc61fa39137f81b65392f1d2f9c182fd094712ebdc3c2d725')
+
 
 @contextmanager
 def renderer(base, label):
@@ -108,7 +112,7 @@ def migrate(label, config, roles):
     """Preserve configuration; make necessary old-policy transitions explicit."""
     result = dict(config)
     notes = []
-    if label != 'current':
+    if label not in ('current', '1.5.7-final', '1.5.8-RC1'):
         if label != '1.5.7-RC1' and 'task-clerk' in roles and not result.get('inherit_mcp', False):
             # Previous explicit profile had no inherited backend when task_tools was absent.
             result.setdefault('task_tools', [])

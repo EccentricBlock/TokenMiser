@@ -1,4 +1,4 @@
-# TokenMiser v1.5.7 Final
+# TokenMiser v1.5.8-RC2
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
@@ -122,7 +122,7 @@ python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 ```
 
-Supports v1.5.5, v1.5.6 RC1/Final and v1.5.7-RC1; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
+Supports v1.5.5, v1.5.6 RC1/Final, v1.5.7 RC1/Final and v1.5.8-RC1; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
 
 ## Documentation and validation
 

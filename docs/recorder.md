@@ -94,3 +94,11 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 
 ## v1.5.0 canonical role
 Recorder component 1.5.0 retains schema 1 and adds `engineer-advanced`. Existing capture-all includes it; explicit lists do not expand automatically. Existing overrides and caller/target minimum remain. No automatic config, hook, corpus or schema migration. Disable old hooks with the owning recorder before changing release; reconfigure explicitly under the existing privacy policy, preserving logs, quotas and overrides.
+
+## Recorder 1.5.1 diagnostic update
+
+The owned hook command, configuration schema and journal schema are unchanged. At an idle harness, replacement at the exact existing physical recorder script path preserves the hooks and policy; inspect ownership/status and retain the previous source. If moving the script, reconcile hooks using the previous owning recorder as documented above. `health` reports observed denials only; capture refusals remain lower-bound counters and the hook stderr states if the counter could not be recorded. See [headless runtime reconciliation](observability.md#headless-runtime-reconciliation) for stream evidence that is outside hook coverage.
+
+## Recorder 1.5.2 correlation update
+
+RC2 retains recorder configuration schema 1, event schema 2, hook paths and capture policy. A denial or completion can pair only with a compatible observed request at the same coordinates, with consistent operation type, outcome and ordering. Unknown or conflicting outcomes cannot establish execution or delegation success. Derived OTLP spans use the same compatibility checks; successful host completion leaves semantic status unset, while observed failure is marked error. Previously projected remote spans are not retroactively changed.

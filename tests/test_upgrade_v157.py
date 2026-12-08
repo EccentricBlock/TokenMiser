@@ -82,6 +82,17 @@ class UpgradeTests(unittest.TestCase):
                     current=self.snapshot(); self.run_cli('upgrade'); self.assertEqual(current,self.snapshot())
                     self.root=root
 
+    def test_rc1_same_version_upgrade_and_rollback_preserves_profile(self):
+        self.shared()
+        self.write('AGENTS.md','# Outside policy\n')
+        self.write('.claude/settings.local.json','{"hooks":{"custom":[]}}')
+        self.old_install('1.5.8-RC1','--agents','all','--mcp-servers','graph-local','tasks','--task-mcp-servers','tasks','--update-agents-md')
+        before=self.snapshot(); modes=self.modes(); cfg=self.manifest()['config']; backup=self.backup()
+        out,_=self.run_cli('upgrade','--backup-dir',str(backup),'--dry-run'); self.assertIn('1.5.8-RC1 -> 1.5.8-RC2',out)
+        self.assertEqual(before,self.snapshot()); self.run_cli('upgrade','--backup-dir',str(backup)); self.run_cli('check')
+        self.assertEqual(cfg,self.manifest()['config']); self.assertEqual(before['.claude/settings.local.json'],self.snapshot()['.claude/settings.local.json'])
+        self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot()); self.assertEqual(modes,self.modes())
+
     def test_shared_alias_knowledge_and_exact_backup_rollback(self):
         self.shared()
         self.write('.agents/agents/custom.md','---\nname: custom\n---\nkeep')

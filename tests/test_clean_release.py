@@ -26,7 +26,7 @@ class CleanReleaseTests(unittest.TestCase):
         self.run_cli('install')
         path = self.root / I.STATE
         original = json.loads(path.read_text())
-        self.assertEqual(('TokenMiser', '1.5.7'), (original['product'], original['version']))
+        self.assertEqual(('TokenMiser', '1.5.8'), (original['product'], original['version']))
         for key, val in [('product', 'Other'), ('version', '0.9.0'), ('version', '1.5.4'), ('version', '1.5.5'), ('version', '1.5.6'), ('version', '2.0.0'), ('schema', 1)]:
             path.write_text(json.dumps(dict(original, **{key: val})))
             before = self.snapshot()
@@ -63,7 +63,7 @@ class CleanReleaseTests(unittest.TestCase):
         self.run_cli('install', *options)
         self.run_cli('check')
         new = json.loads((self.root / I.STATE).read_text())
-        self.assertEqual('1.5.7', new['version'])
+        self.assertEqual('1.5.8', new['version'])
         self.assertEqual({k:v for k,v in old.items() if k != 'version'},
                          {k:v for k,v in new.items() if k != 'version'})
         self.run_cli('uninstall')

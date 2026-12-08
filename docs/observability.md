@@ -113,3 +113,21 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 ## Optional routing evaluation (v1.5.4)
 
 The [specialist routing guide](specialist-routing.md) describes an offline evaluator for existing session exports. It does not change hooks, capture modes, event schemas, export privacy or permissions. Use separately approved metadata capture in a disposable trial, verify overrides do not exclude generic-agent attempts, and supply independent route labels. Unknown/missing observations are not passes.
+
+## Headless runtime reconciliation
+
+Recorder 1.5.2 retains the existing hook inventory and storage schemas. Capture refusals use fixed diagnostic categories and explicitly indicate whether a lower-bound health counter was recorded. A refused out-of-project cwd remains refused. Check the actual registered project and script path; multiple project/local settings sources or worktree inheritance may launch duplicate hooks. Never merge different project stores or suppress root validation to fix duplicate errors.
+
+`PermissionDenied` is a host auto-mode hook, not a general headless denial notification. A captured denial is a terminal observation, not execution; conflicting terminals remain ambiguous. `health` counts retained observed denial events but reports actual denials and unavailable-tool calls as unknown. Default-mode denials and attempts to invoke absent tools can be invisible to hooks.
+
+For an explicitly authorised, private `claude -p --output-format stream-json --verbose` capture, use:
+
+```bash
+python3 -B evals/stream_audit.py /private/attempt.stream.jsonl --tree /private/attempt.tree.json
+```
+
+The optional schema-2 tree must belong to the same session. This read-only projection reports exact frame/line and operation coordinates for structured denial notifications and the specific observed unavailable-tool error format, and preserves request and tree evidence references. It does not open transcripts, ingest observations into the recorder, prove capture completeness, reconstruct missing actor identities, authenticate evidence or generalise a failed call to permanent tool absence. Nested events and unknown response formats can remain unobservable. Host-reported cumulative cost frames are kept separately; identical values are not added and differing cumulative values are not treated as independent charges. These are not verified billing records. Use private files owned by the operator; review output before sharing.
+
+RC2 additionally records the structured denial category, only verbatim allowlisted non-payload denial messages, and their frame references. Other reason text is redacted or missing, not silently treated as a known category. Each result frame retains `is_error`, recognised subtype, reported outcome and cost separately: even a `success` subtype may have `is_error: true`. The last reported result is a coordinate, not verified total usage, billing or objective acceptance. Tree comparison requires verified actor/session membership and operation-to-observation edges; linked projection evidence is not original hook evidence. A success-like tree terminal alongside a stream failure is contradictory, not recovery. The tree's null actor ID is never proof of root identity.
+
+The RC2 report also retains structured tool-result error flags and candidate Agent/Task request/return coordinates, requested background mode and recognised returned status (`async_launched` or `completed`). A missing request flag is not foreground; an asynchronous launch is not a completed child. Matching returned child IDs are navigation leads for denial analysis, not authenticated ancestry. Monetary JSON numbers are parsed as bounded decimals to avoid binary floating-point rounding and underflow; individual result values are not additive charges.

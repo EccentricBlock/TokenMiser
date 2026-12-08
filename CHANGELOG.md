@@ -1,5 +1,21 @@
 # TokenMiser changelog
 
+## 1.5.8-RC2
+
+- Verify and upgrade the exact RC1 renderer without uninstalling or altering recorder, CBM or knowledge data.
+- Preserve denial reason categories, safe known messages, hook failure references, and host result error flags separately from cumulative cost observations.
+- Validate operation-to-observation and actor/session graph bindings; distinguish contradictory terminals, ambiguous coordinates and unknown actor identity.
+- Align local graph and optional OTLP terminal compatibility; retain observed failure versus unknown semantic success without new capture or storage schema.
+- Tighten shell search scope and foreground coordination; preserve all existing tool grants and unrestricted user skills.
+- Expand regression controls; live retests remain required.
+
+## 1.5.8-RC1
+
+- Address observed headless search and approval failures with scoped single-command alternatives and explicit foreground coordination.
+- Preserve exact handback provenance, scope and host usage basis.
+- Fix Git-tracked probe fixture and add redacted recorder diagnostics, explicit denial pairing and offline stream reconciliation.
+- Support verified in-place upgrade from 1.5.7 Final. Live qualification pending.
+
 ## 1.5.7 — Final
 
 - Add explicit in-place agent upgrade from v1.5.5, v1.5.6 RC1/Final and v1.5.7-RC1; validate exact predecessor renderer, ownership, layout and complete managed bytes. Preserve selection, rule destination, configuration and unrelated data.
