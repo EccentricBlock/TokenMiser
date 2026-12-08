@@ -15,3 +15,7 @@ v1.5.6 adds retrieval instructions and offline evaluators, not runtime enforceme
 | P1 evaluation | Offline labels/observations are not authenticated ground truth, actual execution, complete capture or billing. No measured non-inferiority/cost savings. | `evals/recorded.py`, `evals/knowledge.py`, `evals/routing.py`; [evaluation](evaluation.md), [routing](specialist-routing.md). |
 
 The [design register](specifications/README.md) retains full acceptance requirements: A01–A43, K01–K36 (K29/K30 live/empirical), OBS-01–30 and T01–T50. Earlier matrices are historical coverage assessments and do not establish closure. The original 27 knowledge critique findings remain traceable; complete-scenario acceptance is outstanding. Never infer live acceptance from a successful unit test, valid schema or graph response.
+
+## Capability reliability
+
+Final requests explicit role-native tools and unrestricted on-demand skills; named MCP selectors are the default, global selector opt-in only. Supported agent ownership upgrades require exact previous bytes and do not migrate subsystem data. Global MCP selector support, effective permissions, deferred discovery, nested routing, actual model/effort, search completeness and skill execution remain live validation gates. See [capability validation](capability-validation.md). The legacy pool is not a native allowlist or a sandbox. No cost savings are established.

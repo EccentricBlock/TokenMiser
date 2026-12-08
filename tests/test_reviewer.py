@@ -45,9 +45,9 @@ class ReviewerTests(unittest.TestCase):
             self.assertIn(f'name: {name}\n', front)
             self.assertIn(f'model: {model}\n', front)
             self.assertIn('effort: high\n', front)
-            self.assertIn('permissionMode: dontAsk\n', front)
+            self.assertIn('permissionMode: default\n', front)
             tools = re.search(r'^tools: (.*)$', front, re.M)[1].split(', ')
-            self.assertEqual(['Read','Grep','Glob','LSP','Agent'] + I.names(self.manifest()['config']) + ['Skill','ToolSearch'], tools)
+            self.assertEqual(['Read','Grep','Glob','LSP','Agent'] + I.names(self.manifest()['config']) + ['Skill','ToolSearch','ListSkills','SearchSkills'], tools)
             for token in ('maxTurns:', 'hooks:', 'memory:', 'isolation:', 'skills:', 'mcpServers:'):
                 self.assertNotIn(token, front)
             self.assertNotIn('@REVIEWER_', text)
@@ -68,7 +68,7 @@ class ReviewerTests(unittest.TestCase):
             self.assertIn(prefix, rule)
         for prefix in ('- Engineering.', '- Diagnostics.'):
             self.assertNotIn(prefix, rule)
-        self.assertIn('tools: Read, Grep, Glob, LSP, Agent, Skill, ToolSearch\n', (self.root / I.REVIEWER).read_text())
+        self.assertIn('tools: Read, Grep, Glob, LSP, Agent, Skill, ToolSearch, ListSkills, SearchSkills\n', (self.root / I.REVIEWER).read_text())
         out, _ = self.run_cli('permissions')
         self.assertEqual({'permissions': {'allow': []}}, json.loads(out))
         before = self.snapshot()

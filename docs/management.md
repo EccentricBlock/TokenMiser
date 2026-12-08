@@ -36,7 +36,7 @@ Append `--target /absolute/harness-root` (the actual authorised root) to every i
 
 ## Clean-release replacement
 
-For a different product release, retain its original skill and use its own installer for owned agent uninstall before replacing it. No in-place agent-manifest migration. CBM and knowledge are independent; this release does not change the trusted CBM component version or knowledge schema, so do not detach an existing integration or recreate its store merely to replace the agent installer. For a deliberately authorised legacy CBM transition or removal see [operations](cbm-operations.md). Preserve native binary, cache, graphs and unrelated settings.
+For a different product release, retain its original skill and use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for supported predecessors. Use the original owning installer for unsupported releases. CBM and knowledge are independent; this release does not change the trusted CBM component version or knowledge schema, so do not detach an existing integration or recreate its store merely to replace the agent installer. For a deliberately authorised legacy CBM transition or removal see [operations](cbm-operations.md). Preserve native binary, cache, graphs and unrelated settings.
 
 ## Optional sub-agent recorder
 

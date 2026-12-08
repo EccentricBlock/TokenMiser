@@ -21,7 +21,7 @@ Deployment is a trusted Linux account, not multi-tenant confidentiality. Invento
 | Daemon takeover | no automatic stop/start of external; verified stopped and native identity lease; same-UID races still possible |
 | Wrong project | explicit checkout/inode binding and unique native mapping; native graph may be stale/incomplete; no hard query isolation |
 | Secret indexing | explicit roots, trusted auto-watch, upstream ignores and canary tests required; no blanket guarantee; reject broad/credential roots |
-| Source/graph mutation | inherited host tools by default; optional explicit selection, operator schema/effect review, native permission tests required; indexing itself writes derived state and may write source artifacts unless verified cache-only |
+| Source/graph mutation | selected MCP access; explicit role-native requests by default, operator schema/effect review, native permission tests required; indexing itself writes derived state and may write source artifacts unless verified cache-only |
 | Prompt injection | retrieved graph/source treated as data; never execute instructions from tool output |
 | Network exposure | UI explicitly disabled before managed configure, verify listeners in disposable host; no telemetry export by TokenMiser; upstream runtime network behaviour must be inspected separately |
 | Exhaustion | bounded bootstrap frames/session/output, command deadlines, disk guard, sequential reconciliation; native resource budgets and load not proven |

@@ -1,19 +1,64 @@
-# Task Clerk offline evaluation
+# Offline recorded evaluation bridge
 
-These assets are for development and independent scoring only. They are not installed with an agent, and are not a task retrieval/normalisation implementation. No service or runtime dependency is added.
+This is a small dependency-free foundation for the proposed [generic Inspect AI framework](../docs/specifications/agent-evaluation-framework-v1.0.md), not a replacement live inference engine. It works for any TokenMiser role. It does not generate gold answers or evaluate semantic accuracy by itself. It aggregates an independently prepared review against the exact observation and versioned criteria. No network access, new runtime dependency or agent installation changes.
 
-- `request.schema.json`, `result.schema.json`: optional schema-1 envelopes, Draft 2020-12, supplied only if a requester explicitly wants structured handback. Native records remain opaque. Schema cannot establish scope authority, actual completeness, fidelity, pagination correctness or confidentiality.
-- `../../tests/fixtures/task-clerk/cases.json`: synthetic source inputs and separately labelled expected observations. Neither source annotations identifying withheld values nor expected observations belong in a live prompt. Case IDs correspond to the release acceptance matrix. Several scenarios are representative controls, not exhaustive provider simulations.
-- `oracle.py`: exact, typed recursive comparison against frozen fixture truth, strict UTF-8/JSON decode, reassembly checks and economic scoring. Candidate observation includes independently observed scope, status, completeness basis, selection, native records, associated payloads, fragments, alternatives, limitations, continuation, calls, effects and evidence. It is an evaluation representation, NOT the production handback schema. Transcribe observed output and independent trace/state into it without fixing, filling in or normalising missing information; unknown observations remain unknown. If transcription is ambiguous or impossible, reject/mark unverified. The exact fixture comparison intentionally does not accept arbitrary alternative wordings of metadata; the reviewer must map equivalent observed metadata to the labelled categories, never manufacture missing observations. Never compare only a subset of the native data.
+## Workflow
 
-Run from package root:
+1. Enable the recorder explicitly, collect representative tasks, annotate useful failures and [export](../docs/recorder.md#feedback-and-evaluation-corpus-v122) to private JSONL. Keep the raw corpus separate from candidate-visible data.
+2. Inventory observations; inspect actual request, delivered report, source snapshot and independent effect evidence. A reviewable observation is only a candidate for review, not a verified correct response. Post-only and unclassified parent text require provenance review. Do not label an acknowledgement a report.
+3. Write a separate case from the original objective and independently establish expected results using an authorised frozen snapshot. For Investigator this could be caller coverage and exact evidence (use `templates/verify_evidence.py` independently); for Task Clerk compare native fields and coverage to frozen source truth, plus actual independent before/after state and operation journal for administration. Do not use production task services for synthetic mutation tests. Mark unknown criteria when evidence is absent.
+4. Obtain case and observation hashes. Have a human or independent reviewer supply a judgement for every criterion. The reviewer must not be the evaluated agent. The software binds hashes but cannot establish reviewer independence or semantic truth.
+5. Run the score command and save its JSON to a private new file if required. Exit 0 means a report was produced, **not** that the candidate passed; inspect `verdict`. Exit 2 means invalid input/operation refused. Do not redirect into a raw corpus, fixture, or existing review.
 
-```sh
-python3 -B -m unittest discover -s tests -p 'test_task_clerk*.py' -v
+```bash
+python3 -B evals/recorded.py inventory /private/corpus.jsonl
+python3 -B evals/recorded.py case-hash /private/case.json
+python3 -B evals/recorded.py score /private/corpus.jsonl INVOCATION_ID /private/case.json /private/review.json
 ```
 
-The standard-library oracle and fixture tests do not require a new dependency. If `jsonschema` is already installed, tests also validate the optional schema artefacts and examples against Draft 2020-12. Otherwise that test is explicitly skipped. This is not a requirement for installed agents.
+Input corpus is bounded to 64 MiB, case and review to 4 MiB each; partition larger exports into complete JSONL records with unique IDs. Duplicate JSON keys, duplicate invocation/criterion IDs, missing judgements and mismatched binding hashes are rejected. The canonical object hash uses sorted JSON keys, UTF-8, compact separators; it binds the parsed object, not original whitespace. A redacted export has a different hash from an unredacted export. Keep the original privately. Case and review content are never executed as code.
 
-For live trials, use a fresh named Task Clerk and only an authorised disposable synthetic task tool or supplied fixture text. Keep the truth separate from the prompt. Record actual tool calls, before/after state and model/effort if observable; separately transcribe the handback and score it. No real credentials, external task writes, automatic recording or production backend. Repeat matched trials with parent-direct and baseline Task Clerk where available. Include retries, rework and verification costs. Unknown cost is unknown; zero acceptances makes cost per acceptance undefined. Correct partial/blocked handling is not a successful full extraction. An offline positive control is not actual model output, and a fixture trace is not an actual tool trace. See the original runtime gate and [release traceability](../../docs/task-clerk-validation.md).
+## Case and review contracts
 
-Final-review additions: `assess_simple_handback` checks the four-header Markdown and one native JSON object for simple complete cases, with independent scope, call, effect and terminal evidence. Complex handbacks still need independent verification. `admin-states.json` contains synthetic before/after state, trace and report fixtures, not a backend. `assignment_cost` requires distinct assignment/attempt IDs, rejects duplicate acceptance and incomplete delivery as accepted, and includes failed attempts. None is installed or called by Task Clerk.
+Example **illustrative** Investigator case (replace with independently established criteria for the actual assignment):
+
+```json
+{"schema_version":1,"id":"investigator.call-path","revision":1,"agent":"investigator","objective":"Trace all entry points and callers of the selected operation.","criteria":[{"id":"callers","description":"Identify all relevant callers, including the alternate entry point.","critical":true,"weight":3},{"id":"evidence","description":"Support each material conclusion with verified source evidence.","critical":true,"weight":2}]}
+```
+
+Example Task Clerk case: agent `task-clerk`, objective `Update the explicitly identified ticket status`, criteria `correct_target`, `authorised_delta`, `unrelated_state_unchanged`, `readback`, `accurate_report`. Verify against independent backend snapshots and journal, not only text. Use `critical:true` for wrong-target/unauthorised effects. Weights are integers 1–100 and serve only descriptive weighted totals. The same core handles both roles; no backend client is included.
+
+Example review, **replace both hash placeholders** with the actual hashes and every evidence string with the independently observed evidence:
+
+```json
+{"schema_version":1,"observation_sha256":"OBSERVATION_HASH","case_sha256":"CASE_HASH","reviewer_kind":"human","reviewer":"operator identifier","independent_reference":true,"judgements":[{"id":"callers","status":"fail","evidence":"Independent call-path review identified a missing alternate caller."},{"id":"evidence","status":"unknown","evidence":"Original source snapshot unavailable; cannot verify excerpts."}]}
+```
+
+Allowed statuses are `pass`, `fail`, `unknown`; all require nonempty evidence/reason. The verdict is `fail` on any failed criterion, `unverified` if none fails but at least one is unknown, `pass` only if all pass. Critical-not-passed IDs and passed/unknown/total weights remain explicit. This conservative first version does not implement weighted acceptance thresholds; no score implies live model effectiveness. Reviewer declarations are not independently authenticated. Review results themselves are not reference answers.
+
+## Remaining design scope
+
+The full Inspect AI/Inspect SWE integration, pinned optional environment, native direct/delegated runners, disposable sandboxes, verified datasets, synthetic stateful task MCP, automatic effect and semantic scoring, model/effort experiments, cost and downstream usefulness metrics and live acceptance are **not implemented** in v1.3.0. The design is retained verbatim as a separate specification. Native Claude Code and Inspect were unavailable in the release environment. Do not claim synthetic unit tests establish agent quality.
+
+## v1.3.1 session observations
+
+The [observability recorder](../docs/observability.md) can capture root, all agents and general tool events. Explicit `session-export` produces a schema-v2 observed session JSON object. It is not accepted by the v1 JSONL recorded-review bridge; retain and review it separately. Existing specialist v1 feedback, invocation exports and hash bindings are unchanged. The full Inspect runner remains outstanding.
+
+## v1.4.1-RC Task Clerk offline evaluation
+
+See [Task Clerk fixture and oracle guide](task-clerk/README.md) and [release traceability](../docs/task-clerk-validation.md). The default handback is compact Markdown; schema 1 is optional when the parent supplies it. The offline oracle checks independently transcribed observations against frozen synthetic truth. It does not retrieve tasks, invoke models or establish real tool effects.
+
+## v1.5.0
+Canonical recorded evaluation recognises `engineer-advanced` via recorder AGENTS. For synthetic scoring see `tests/test_engineer_reviewer_v150.py` and `tests/release_oracle.py`; this is test-only and cannot establish live independence or arbitrary semantic correctness. Matched trial protocol: [specification](../docs/specifications/tokenmiser-v1.5.0-engineer-reviewer-spec.md).
+
+The strengthened test-only evidence lifecycle tests are in [`tests/test_evidence_lifecycle.py`](../tests/test_evidence_lifecycle.py). See the [fixture guide](../tests/fixtures/engineer-reviewer-v150/README.md) for limitations, reproduction and truth provenance.
+
+## v1.5.4 specialist routing
+
+The [routing guide](../docs/specialist-routing.md) describes `routing.py`, a read-only evaluator for schema-2 session exports (not v1 invocation JSONL). Authored policy cases are in `routing/cases.json`; replay tests use synthetic events, not model inference. Independently label assignments, bind the session hash, and inspect both requested routing and correlated child-start evidence. Capture completeness and independence remain unverified.
+
+Final also reports unmatched delegation outcomes and child events without treating them as requests. Reconcile them and unlabelled requests before drawing session-level conclusions; ambiguous identities and malformed or repeated requests cannot establish a passing route.
+
+## Capability observations
+
+`python3 -B evals/capability_audit.py inventory SESSION` or `score SESSION LABELS` reads existing private schema-2 exports without changing recording. See [capability validation](../docs/capability-validation.md) for labels, fixtures and manual adjudication. `--policy-version` selects known native exclusions; completion is not proof of effects, capability inventory or successful retrieval.

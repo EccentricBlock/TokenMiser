@@ -53,7 +53,7 @@ python3 -B "$INSTALLER" install --target "$HARNESS" --mcp-server codebase-memory
 python3 -B "$INSTALLER" permissions --target "$HARNESS"
 ```
 
-Check `/mcp`, `/agents` and actual tool calls in each eligible specialist, including blocked `index_repository`, graph mutation/ADR writes, deletion, unknown tools and shell bypass. The default inherits host tools; use the host permission policy if hard restrictions are required. If the client cannot enforce the boundary, keep restricted agents native-only. Parent orchestrator and unit-of-work may require their own explicitly reviewed tool configuration. Never approve wildcard MCP permissions. Pass `route ROOT` output as explicit native project binding to the task; use actual schema's `project` parameter when present and verify scope. If binding is unavailable, stale or ambiguous, fall back to source.
+Check `/mcp`, `/agents` and actual tool calls in each eligible specialist, including blocked `index_repository`, graph mutation/ADR writes, deletion, unknown tools and shell bypass. The default requests explicit native tools and an experimental inherited MCP selector; verify actual named-server exposure and use host permission policy if hard restrictions are required. If the client cannot enforce the boundary, keep restricted agents native-only. Parent orchestrator and unit-of-work may require their own explicitly reviewed tool configuration. Never approve wildcard MCP permissions. Pass `route ROOT` output as explicit native project binding to the task; use actual schema's `project` parameter when present and verify scope. If binding is unavailable, stale or ambiguous, fall back to source.
 
 ### Exact reviewed agent configuration
 

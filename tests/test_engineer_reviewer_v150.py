@@ -34,7 +34,16 @@ class RenderTests(unittest.TestCase):
                     dict(base, inherit_mcp=False, tools=['search_graph','trace_path']),
                     dict(base, inherit_mcp=False, tools=[]),
                     dict(base, inherit_mcp=False, server='graph-local', tools=list(I.MCP)),
-                    dict(base, inherit_mcp=False, task_tools=['mcp__tasks__read_issue'])]
+                    dict(base, inherit_mcp=False, task_tools=['mcp__tasks__read_issue']),
+                    dict(base, inherit_mcp=True, task_tools=['mcp__tasks__read_issue'], permission_mode='dontAsk'),
+                    dict(base, inherit_mcp=True, mcp_servers=['graph-local','tasks']),
+                    dict(base, inherit_mcp=True, legacy_inherit=True),
+                    dict(base, inherit_mcp=False, tools=[], task_tools=[]),
+                    dict(base, inherit_mcp=True, global_mcp=True, task_mcp_mode='named', task_mcp_servers=['tasks']),
+                    dict(base, inherit_mcp=True, mcp_servers=['graph-local'], task_mcp_mode='global'),
+                    dict(base, inherit_mcp=False, tools=[], task_mcp_mode='legacy'),
+                    dict(base, inherit_mcp=True, legacy_inherit=True, task_mcp_mode='named', task_mcp_servers=['tasks']),
+                    dict(base, inherit_mcp=True, mcp_servers=['graph-local'], task_mcp_mode='named', task_mcp_servers=['tasks'])]
         count=0
         for n in range(1,7):
             for selection in itertools.combinations(groups,n):
@@ -68,25 +77,33 @@ class RenderTests(unittest.TestCase):
                                 self.assertEqual('claude-'+model+'-5-5',front['model'])
                                 self.assertEqual('medium' if name=='Task-Clerk' else 'high',front['effort'])
                                 self.assertNotIn('maxTurns',front)
-                                if config['inherit_mcp']:
-                                    denied=['NotebookEdit']
-                                    if name in ('Investigator','Task-Clerk'): denied=['Edit','Write','Bash','Agent','NotebookEdit']
-                                    elif name.startswith('Reviewer'): denied=['Edit','Write','Bash','NotebookEdit']
-                                    elif name=='Documentarian': denied=['Bash','Agent','NotebookEdit']
-                                    self.assertEqual('default',front['permissionMode']); self.assertNotIn('tools',front)
-                                    self.assertEqual(', '.join(denied),front['disallowedTools'])
+                                inherited = 'task_tools' not in config if name=='Task-Clerk' else config['inherit_mcp']
+                                native=['Read','Grep','Glob'] + ([] if name=='Task-Clerk' else ['LSP'])
+                                if name.startswith('Reviewer'): native+=['Agent']
+                                elif name=='Documentarian': native+=['Edit','Write']
+                                elif name.startswith(('Engineer','Diagnostics')): native+=['Edit','Write','Bash','Agent']
+                                task_mode=config.get('task_mcp_mode') if name=='Task-Clerk' else None
+                                legacy=task_mode=='legacy' if task_mode else bool(config.get('legacy_inherit'))
+                                if inherited and legacy:
+                                    denied=set(front['disallowedTools'].split(', '))
+                                    self.assertNotIn('tools',front)
+                                    self.assertTrue({'NotebookEdit','Monitor','PowerShell','REPL','EnterWorktree','SendMessage'} <= denied)
+                                    self.assertFalse(set(native)&denied)
+                                    for t in ('Bash','Agent','Edit','Write'):
+                                        self.assertEqual(t not in native,t in denied)
                                 else:
-                                    readonly=name=='Investigator' or name.startswith('Reviewer')
-                                    native=['Read','Grep','Glob'] if name=='Investigator' else ['Read'] if name=='Task-Clerk' else ['Read','Grep','Glob','LSP','Agent'] if name.startswith('Reviewer') else ['Read','Grep','Glob','LSP','Edit','Write'] + ([] if name=='Documentarian' else ['Bash','Agent'])
-                                    tools=native+[f'mcp__{config["server"]}__{t}' for t in config['tools']]+(config.get('task_tools',[]) if name=='Task-Clerk' else [])+['Skill','ToolSearch']
+                                    selectors=[f'mcp__{n}__*' for n in config.get('mcp_servers',[config['server']])] if inherited else (config.get('task_tools',[]) if name=='Task-Clerk' else [f'mcp__{config["server"]}__{t}' for t in config['tools']])
+                                    if inherited and (task_mode=='global' or (name!='Task-Clerk' and config.get('global_mcp'))): selectors=['mcp__*']
+                                    elif inherited and task_mode=='named': selectors=[f'mcp__{n}__*' for n in config['task_mcp_servers']]
+                                    tools=native+selectors+['Skill','ToolSearch','ListSkills','SearchSkills']
                                     self.assertEqual(', '.join(tools),front['tools']); self.assertNotIn('disallowedTools',front)
-                                    self.assertEqual('dontAsk' if readonly else 'default',front['permissionMode'])
-                                fields={'name','description','model','effort','permissionMode', 'disallowedTools' if config['inherit_mcp'] else 'tools'}
+                                self.assertEqual(config.get('permission_mode','default'),front['permissionMode'])
+                                fields={'name','description','model','effort','permissionMode', 'disallowedTools' if inherited and legacy else 'tools'}
                                 if name=='Investigator':
                                     fields.add('omitClaudeMd'); self.assertEqual('true',front['omitClaudeMd'])
                                 self.assertEqual(fields,set(front))
                             count+=1
-        self.assertEqual(756,count)
+        self.assertEqual(1890,count)
 
 
 class AdvancedLifecycleTests(unittest.TestCase):

@@ -35,7 +35,7 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 
 ## Natural-language management
 
-Use `/tokenmiser` in a loaded Claude Code session; see [management guide](management.md) for examples and the exact command mapping. Single-agent installation is additive. Repository collection discovery is read-only; explicitly approve the discovered paths before registration or indexing. Host CBM provisioning is separately authorised, with trusted native integration by default and strict certification only in opt-in hardened mode. Delegate task retrieval/extraction to the installed Task Clerk; use [Task Clerk](task-clerk.md) for its lossless handback and tool configuration. The default inherits all host MCP and skills. Optional `--native-only` switches to explicit mode without CBM, retaining any explicitly configured task tools; `--no-task-tools` clears those.
+Use `/tokenmiser` in a loaded Claude Code session; see [management guide](management.md) for examples and the exact command mapping. Single-agent installation is additive. Repository collection discovery is read-only; explicitly approve the discovered paths before registration or indexing. Host CBM provisioning is separately authorised, with trusted native integration by default and strict certification only in opt-in hardened mode. Delegate task retrieval/extraction to the installed Task Clerk; use [Task Clerk](task-clerk.md) for its lossless handback and tool configuration. Native tools are role-specific; MCP and Task-Clerk selection are independent. All skills remain unrestricted on demand. `--native-only` excludes direct MCP for code/document roles; `--no-task-tools` separately clears exact task backend selection. See [extension policy](extensions.md).
 
 ## CLI reference
 
@@ -46,9 +46,17 @@ All operations accept `--target PATH` (an existing authorised harness directory;
 | `list` | Report manifest-owned selection, dependencies, logical/physical owned-file paths and expected hashes; not observed file integrity or live verification |
 | `add --agents NAME ...` | Add groups and dependencies without removing others |
 | `remove --agents NAME ...` | Remove groups; reject required dependency or last group removal |
-| `--inherit-mcp` | Restore default host tool inheritance (all agents) |
-| `--task-tools NAME ...` / `--no-task-tools` | Switch to optional explicit mode; set/clear exact Task Clerk MCP names |
-| `install` | Create or reconcile same-version owned state; omitted action defaults to install |
+| `--inherit-mcp` | Restore inherited MCP selection for code/document roles |
+| `--mcp-servers NAME ...` / `--all-mcp-servers` | Named whole-server selectors / experimental global selector |
+| `--legacy-inherit-mcp` | Compatibility host pool inheritance with native exclusions |
+| `--inherit-task-mcp` | Independently restore Task-Clerk inherited MCP selection |
+| `--permission-mode default` / `dontAsk` | Independent requested approval policy |
+| `--task-tools NAME ...` / `--no-task-tools` | Set/clear exact Task-Clerk MCP names independently |
+| `install` | Create or reconcile exact current-release owned state; omitted action defaults to install |
+| `upgrade` / `--backup-dir PATH` | Verify supported previous ownership and update in place; optionally create private recovery bundle |
+| `rollback --backup-dir PATH` | Restore the verified previous managed state from a recovery bundle; supports `--dry-run` |
+| `--task-mcp-servers NAME ...` | Independent named Task-Clerk server selectors |
+| `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Independent legacy pool / experimental global selector |
 | `install --dry-run` | Print exact file actions and resolved selection without writing |
 | `check` | Static integrity/desired-state comparison; optional install configuration flags select expected state |
 | `uninstall --dry-run` / `uninstall` | Preview/remove unchanged owned files and marked block; leave unrelated files/settings and empty directories |
@@ -57,7 +65,7 @@ All operations accept `--target PATH` (an existing authorised harness directory;
 | `--update-agents-md` / `--claude-rule` | Mutually exclusive delegation locations; omission retains installed location |
 | `--mcp-server NAME` | Exact existing simple MCP registration name |
 | `--mcp-tools NAME ...` | Explicit subset of fixed query tools, no repeats |
-| `--native-only` | Select explicit mode without CBM; retains configured task tools |
+| `--native-only` | Exclude direct MCP for code/document roles; task selection unchanged |
 | `--all-mcp-tools` | Select optional 13 CBM query names; verify server support first |
 | `--max-turns N` / `--unlimited-turns` | Set Investigator cap (1–100) or omit it; fresh default no cap |
 | `--version` / `--help` | Display release and CLI reference |
@@ -83,11 +91,11 @@ harness/
     └── tokenmiser-install.json
 ```
 
-Installer source and existing unit-of-work agents are not managed outputs. No global configuration, `.mcp.json`, settings, hook changes, project index creation, dependencies, or Beads state changes. The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. For another version, uninstall using its exact release first, then clean-install the new one with reviewed desired configuration. There is no in-place migration. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
+Installer source and existing unit-of-work agents are not managed outputs. No global configuration, `.mcp.json`, settings, hook changes, project index creation, dependencies, or Beads state changes. The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. Use explicit `upgrade` for supported predecessors; other releases require the exact owning installer and clean replacement. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
 
 ## MCP and LSP
 
-Inspect `claude mcp list` and `/mcp`; ensure server is trusted, indexes are correct and server-side authorisation covers only intended projects. See [MCP guide](codebase-memory-mcp.md). All agents inherit host-available MCP tools and invoke skills on demand. Targeted queries avoid delegation overhead; optional explicit selection remains available. See [extension policy](extensions.md). `permissions` prints a fragment for explicit review; merge only authorised entries with existing settings, do not replace deny/ask policies. Approvals are session-wide and not revoked by uninstall. LSP is optional and language-specific, requires a configured active server and correct checkout. Fallback to native source search; no auto-installation.
+Inspect `claude mcp list` and `/mcp`; ensure server is trusted, indexes are correct and server-side authorisation covers only intended projects. See [MCP guide](codebase-memory-mcp.md). All agents can invoke host-available skills on demand; inherited MCP selectors require target-client validation. Targeted queries avoid delegation overhead; optional explicit selection remains available. See [extension policy](extensions.md). `permissions` prints a fragment for explicit review; merge only authorised entries with existing settings, do not replace deny/ask policies. Approvals are session-wide and not revoked by uninstall. LSP is optional and language-specific, requires a configured active server and correct checkout. Fallback to native source search; no auto-installation.
 
 ## Routine usage examples
 
@@ -105,56 +113,42 @@ A good handoff is self-contained, proportionate and scoped: objective, measurabl
 
 ## Clean replacement and recovery
 
-A new installer version is a different ownership identity, even if rendered hashes match. v1.5.6 refuses v1.5.5 and earlier manifests. Use the actual v1.5.5 owning installer for replacement. The owning release must also match the exact rendered hashes: the v1.5.6 RC1 and Final installers are not interchangeable. No direct manifest edits, force, adoption or migration.
+### In-place upgrade (preferred)
 
-**Preflight:** stop active sessions and the recorder exporter. Keep immutable copies of the original source and new archive outside the target. Use the actual owning paths, original interpreter/environment and authorised physical harness. Back up relevant files, aliases, settings, recorder configuration and private state; keep the backup outside the harness. Record pre-existing edits and check ownership before touching source. `list` is an inventory, not integrity verification. Record the verified manifest's `roles`, `config`, `schema` and `layout` before uninstall; `list` does not include all configuration fields. Preserve unrelated files and separate Git repositories.
+The Final installer accepts these exact predecessor ownership contracts: v1.5.5, v1.5.6-RC1, v1.5.6 Final and v1.5.7-RC1. The bundled hash-verified renderer snapshots distinguish same-version candidates. No previous executable path is taken from the manifest. Every prior managed file, the owned rule/block, layout and role closure must match; missing, modified or foreign files stop the upgrade. The ordinary `install`, `check` and `uninstall` still require current exact ownership. Current-release `upgrade` is idempotent when no changes are requested.
 
-```bash
-# Set OLD, NEW and HARNESS to the actual absolute paths (OLD/NEW are package roots).
-python3 -B "$OLD/scripts/install.py" --version
-python3 -B "$OLD/scripts/install.py" list --target "$HARNESS"
-python3 -B "$OLD/scripts/install.py" check --target "$HARNESS"
-python3 -B "$NEW/scripts/install.py" --version
-python3 -B "$OLD/scripts/recorder.py" --project "$HARNESS" status
-```
-
-If the recorder is enabled or a hook transition is pending, follow the [recorder lifecycle](recorder.md) using its owning source and environment. Stop the worker before disabling, retain private configuration and corpus, and confirm hooks are removed; an `off` status alone is not proof that no stale hooks exist. If ownership is uncertain, stop. The installer never manages recorder hooks.
+1. Close active sessions and pause cooperating writers. Retain the exact old source and back up unrelated files separately. Extract Final into a separate trusted location. Set `HARNESS` and `NEW` to their actual absolute paths.
+2. Choose a **new** recovery directory outside the harness and source, with an existing private, operator-owned parent. Optional but recommended; a dry-run creates nothing. The bundle contains the original and intended managed bytes/modes, including the complete `AGENTS.md` if changed. Treat it as confidential; do not commit or upload it. No corpus, graphs, registry or hooks are copied.
+3. Preview and apply the same configuration. Omit flags to retain the stored selection, dependency closure, rule destination, knowledge opt-in, turn cap, server/query settings and explicit approval policy.
 
 ```bash
-# Only after successful original check and approved recorder handling:
-python3 -B "$OLD/scripts/install.py" uninstall --target "$HARNESS" --dry-run
-# Review the complete removal plan; apply only on approval:
-python3 -B "$OLD/scripts/install.py" uninstall --target "$HARNESS"
-```
-
-Keep the original source available. If the management skill is installed in a discovered skill directory, replace that source separately after checking for local changes and path/alias ownership. Do not overwrite unrelated content. Reconstruct the intended configuration from the saved manifest, rather than relying on fresh defaults:
-
-| Saved field | New install arguments |
-|---|---|
-| `roles` | `--agents` followed by saved group names |
-| `schema` | 3: `--update-agents-md`; 2: `--claude-rule` |
-| `config.server` | `--mcp-server NAME` |
-| `config.turns` | `--max-turns N` or `--unlimited-turns` when null |
-| `config.inherit_mcp` | true: `--inherit-mcp`; false/absent: explicit profile below |
-| `config.tools` (explicit profile) | `--native-only` for empty; `--mcp-tools NAME ...` for nonempty |
-| `config.task_tools` | `--task-tools NAME ...` only for saved nonempty exact tools in explicit mode with Task Clerk selected |
-| `config.knowledge` | `--knowledge` if true and prerequisites still met; otherwise `--no-knowledge` |
-
-For inherited MCP, saved exact query names are dormant; preserve the intended effective inherited profile, and record any intentional change in dormant settings. Do not combine inherited access with explicit task tools. Review actual tool permissions, not only their names. If configuration cannot be reconstructed or knowledge prerequisites fail, stop and resolve; do not broaden defaults to make install succeed.
-
-Example for a deliberately chosen full selection, inherited MCP, default rule destination, unlimited Investigator and knowledge disabled (not a universal upgrade command):
-
-```bash
-python3 -B "$NEW/scripts/install.py" install --target "$HARNESS" --agents all --inherit-mcp --claude-rule --unlimited-turns --no-knowledge --dry-run
-# Apply the exact reviewed configuration without --dry-run:
-python3 -B "$NEW/scripts/install.py" install --target "$HARNESS" --agents all --inherit-mcp --claude-rule --unlimited-turns --no-knowledge
+mkdir -p -m 700 "$HOME/.local/state/tokenmiser-upgrades"
+BACKUP="$HOME/.local/state/tokenmiser-upgrades/$(date -u +%Y%m%dT%H%M%SZ)"
+python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP" --dry-run
+python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP"
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 python3 -B "$NEW/scripts/install.py" list --target "$HARNESS"
+python3 -B "$NEW/scripts/capabilities.py" status --target "$HARNESS"
 ```
 
-If source was copied to a different final skill path, use that final package root for `NEW`, especially before re-enabling recorder hooks. Compare roles, configuration, physical paths and expected hashes against the intended selection; restart and inspect the actual loaded agents and policy. Re-enable recorder only if previously enabled and explicitly approved. Pass its saved `--mode` explicitly (a disabled recorder otherwise defaults to `basic`); preserve and review root/agent capture overrides, tool/transcript policy, storage and export configuration. Resume the exporter separately only on approval. Do not detach CBM, recreate knowledge, delete graphs or migrate subsystem data merely to replace agents.
+Review all `NOTICE` messages: an RC1 implicit global selector becomes named CBM selection; RC1 did not record whether the implicit wildcard was deliberately chosen. Preserve explicit named selections and choose other required servers using `--mcp-servers` and `--task-mcp-servers` on the preview and apply. Pre-RC1 exact task tools are retained and now independent; previously dormant task tools may become active. Pre-RC1 installations without a saved approval mode use `default`, replacing old implicit `dontAsk` in some explicit profiles. No host permission grants are made. Existing knowledge opt-in is retained without re-admitting the registry; verify its operational state separately. `--knowledge` on a newly enabled selection still checks prerequisites.
 
-If any step fails, stop and preserve evidence. Restore the prior installation with its exact source and saved configuration only after removing any newly owned state with its own installer; do not overwrite a partial or conflicting installation. See [troubleshooting](troubleshooting.md). Do not restore backups over new corpus data without separately preserving it.
+4. Replace the management skill source separately at its intended location after successful validation. Do not copy on top of an active source tree; keep the old package available. Recorder hooks are separately owned and contain script paths. If the physical recorder path and recorder implementation remain identical, the agent upgrade requires no hook changes. If either changes, use the old recorder to disable and the new recorder to re-enable on approval, preserving its capture/retention/export policy and data. Do not delete old source while hooks still reference it. Restart Claude Code and perform the [capability checks](capability-validation.md). Static matching is not runtime acceptance.
+
+### Rollback and interrupted upgrade
+
+Use the **Final** installer and the same recovery bundle:
+
+```bash
+python3 -B "$NEW/scripts/install.py" rollback --target "$HARNESS" --backup-dir "$BACKUP" --dry-run
+python3 -B "$NEW/scripts/install.py" rollback --target "$HARNESS" --backup-dir "$BACKUP"
+```
+
+The bundle is bound to the original harness identity/layout. Recovery reconstructs the forward ownership transition from the trusted renderers and accepts only exact original or intended file bytes/modes, including partial application. Unrelated edits, foreign ownership, changed aliases or altered managed bytes cause refusal. The old manifest is restored last; use its owning release for subsequent checks. Recovery does not revert the separately replaced management source or subsystems. The bundle is retained for review. No automatic crash recovery, multi-file ACID guarantee, ACL/xattr restoration or repair of arbitrary power-loss damage; the harness must remain idle. If no bundle was requested, caught errors use in-memory rollback, not durable recovery.
+
+### Unsupported release or drift
+
+Use the exact owning installer to check and preview uninstall, back up existing configuration, and reconstruct the desired new configuration deliberately before clean installation. For v1.5.4 and earlier (not in the supported snapshot set), use the actual original release. If ownership or files have drifted, reconcile against the original authoritative bytes before proceeding; do not delete/edit the manifest, adopt unmanaged files or force overwrite. Separate recorder, CBM and knowledge data remain untouched. See [troubleshooting](troubleshooting.md).
 
 ## Uninstall and recovery
 
@@ -165,7 +159,7 @@ python3 -B "$INSTALLER" uninstall --target "$HARNESS" --dry-run
 python3 -B "$INSTALLER" uninstall --target "$HARNESS"
 ```
 
-This does not remove the installer skill itself, existing permissions or indexes. Restart Claude Code and inspect active definitions. For modified managed state, layout drift, interrupted writes or foreign ownership, follow [troubleshooting](troubleshooting.md); do not delete the manifest or use recursive removal. Empty managed parent directories may remain. No in-place upgrade support.
+This does not remove the installer skill itself, existing permissions or indexes. Restart Claude Code and inspect active definitions. For modified managed state, layout drift, interrupted writes or foreign ownership, follow [troubleshooting](troubleshooting.md); do not delete the manifest or use recursive removal. Empty managed parent directories may remain. Supported in-place upgrades are separate from uninstall.
 
 ## Optional host CBM integration
 

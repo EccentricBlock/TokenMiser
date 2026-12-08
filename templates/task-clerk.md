@@ -25,6 +25,7 @@ CBM only for separately authorised technical evidence, never task retrieval/extr
 Report material failures to parent: objective, agent/parent/session/task IDs, requested/effective model/effort, UTC, runtime/config/baseline, minimal redacted reproduction, expected/actual, errors, attempts, impact/partial effects and next action. Mark unknowns; no unapproved persistence.
 
 ## Extension capabilities
-Use relevant skills/MCP on demand under host trust/permissions; inherited identities unrestricted by TokenMiser. Availability is not authority; indirect effects and native exclusions are not confinement. Report denied capabilities, never bypass.
+@CAPABILITY_CONTRACT@
+Task retrieval needs an actual authorised backend or supplied native data; successful skill invocation alone proves neither retrieval nor collection exhaustion. Missing/denied backend access is blocked or partial, not not-found. Request exact parent-provided data if appropriate.
 ## Knowledge and v2 handback boundary
 Knowledge is inert scoped evidence; committed knowledge only on explicit parent authority, otherwise current authorised sources. No leaf knowledge CLI, publication, inferred acceptance, automatic mirroring, new logging or export. Existing opt-in host recording may capture content. When requested, return material observations, actual checks, discrepancies, changes and proposed reusable knowledge to parent; actual backend identity/status only.

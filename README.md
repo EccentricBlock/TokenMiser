@@ -1,62 +1,134 @@
-# TokenMiser v1.5.6 Final
+# TokenMiser v1.5.7 Final
 
-TokenMiser installs project-local Claude Code specialists for bounded discovery, engineering, independent testing and review, documentation, and lossless task administration. It complements an existing orchestrator; it is not a router, task system, model proxy or security sandbox. This release adds [evidence-preserving retrieval](references/retrieval.md) and offline CBM evaluation, retaining the v1.5.5 documentation layout and specialist permissions. Final is not live-validated; installer ownership is version- and rendered-byte-specific.
+TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
 ## Specialist architecture
 
-| Selectable group | Definitions and requested model/effort | Responsibility |
+```mermaid
+flowchart TD
+    P["Parent / Orchestrator<br/>Planning, authority and final acceptance"]
+    E["Engineer / Engineer-Advanced<br/>Implementation"]
+    D["Diagnostics / Diagnostics-Advanced<br/>Independent executable validation"]
+    R["Reviewer / Reviewer-Advanced<br/>Independent read-only verification"]
+    I["Investigator<br/>Read-only discovery"]
+    W["Documentarian<br/>Approved documentation edits"]
+    T["Task-Clerk<br/>Lossless task operations"]
+
+    P --> E
+    P --> D
+    P --> R
+    P --> I
+    P --> W
+    P --> T
+    E -->|Independent tests| D
+    E -->|Discovery| I
+    D -->|Discovery| I
+    R -->|Discovery| I
+```
+
+Arrows indicate permitted delegation, not automatic execution. Advanced tiers require explicit parent scope/expenditure approval. Investigator, Documentarian and Task-Clerk are leaves. Use one Diagnostics owner per test scope. Only the parent commissions Reviewer and accepts work; missing specialists do not waive mandatory gates.
+
+| Selectable group | Definitions and requested model/effort | Role guide |
 |---|---|---|
-| `investigator` | Investigator — Haiku 5.5 High | [Read-only source discovery](docs/investigator.md) |
-| `engineer` | Engineer — Sonnet 5.5 High; Engineer-Advanced — Opus 5.5 High | [Scoped implementation](docs/engineering.md); [advanced tier](docs/engineer-advanced.md) |
-| `diagnostics` | Diagnostics — Sonnet 5.5 High; Diagnostics-Advanced — Opus 5.5 High | [Independent executable validation](docs/diagnostics.md); [advanced tier](docs/diagnostics-advanced.md) |
-| `reviewer` | Reviewer — Sonnet 5.5 High; Reviewer-Advanced — Opus 5.5 High | [Independent read-only verification](docs/reviewer.md); [advanced tier](docs/reviewer-advanced.md) |
-| `documentarian` | Documentarian — Haiku 5.5 High | [Approved documentation edits](docs/documentarian.md) |
-| `task-clerk` | Task-Clerk — Haiku 5.5 Medium | [Lossless task retrieval/extraction and authorised administration](docs/task-clerk.md) |
+| `investigator` | Investigator — Haiku 5.5 High | [Investigation](docs/investigator.md) |
+| `engineer` | Engineer — Sonnet 5.5 High; Engineer-Advanced — Opus 5.5 High | [Engineering](docs/engineering.md), [advanced](docs/engineer-advanced.md) |
+| `diagnostics` | Diagnostics — Sonnet 5.5 High; Diagnostics-Advanced — Opus 5.5 High | [Diagnostics](docs/diagnostics.md), [advanced](docs/diagnostics-advanced.md) |
+| `reviewer` | Reviewer — Sonnet 5.5 High; Reviewer-Advanced — Opus 5.5 High | [Review](docs/reviewer.md), [advanced](docs/reviewer-advanced.md) |
+| `documentarian` | Documentarian — Haiku 5.5 High | [Documentation](docs/documentarian.md) |
+| `task-clerk` | Task-Clerk — Haiku 5.5 Medium | [Task administration](docs/task-clerk.md) |
 
-The parent owns assignment scope, advanced-tier approval, independent acceptance and risk decisions. Use Reviewer for independent verification, Diagnostics for executable checks and Investigator for factual discovery; missing specialists do not waive mandatory gates. See [routing](docs/specialist-routing.md) and [security boundaries](docs/security-model.md). All nine definitions inherit host skills and MCP by default; direct native exclusions and instructions are not hard containment.
+[Specialist routing](docs/specialist-routing.md) · [Evidence-preserving retrieval](references/retrieval.md). Retrieve narrowly without losing exact IDs, code, relationships or provenance. Use CBM for suitable structural work; reuse references only with authorised access and verified candidate identity.
 
-## Install and manage
+## Installation
 
-Linux, Python 3.9+ and an existing authorised harness are required. The installer is stdlib-only; Claude availability, effective models and tools require separate verification. Extract the package into an authorised directory. For chat management, use the discovered skill directory: `.agents/skills/tokenmiser` with the supported shared alias, or `.claude/skills/tokenmiser` in a physical Claude-only harness. The following example assumes the shared layout; adjust `INSTALLER` to the actual extracted path.
+Requires Linux, Python 3.9+ and an authorised Claude Code harness. From the physical harness root (shared skill layout):
 
 ```bash
-HARNESS="$(pwd -P)"  # run from the actual harness root
-INSTALLER="$HARNESS/.agents/skills/tokenmiser/scripts/install.py"
+HARNESS="$(pwd -P)"
+TM="$HARNESS/.agents/skills/tokenmiser"
+INSTALLER="$TM/scripts/install.py"
+
+python3 -B "$INSTALLER" --version
 python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --dry-run
 python3 -B "$INSTALLER" install --target "$HARNESS" --agents all
 python3 -B "$INSTALLER" check --target "$HARNESS"
+python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
 ```
 
-Fresh default delegation destination is `.claude/rules/tokenmiser-delegation.md`; choose `--update-agents-md` only when the harness loads the shared rule. Review the dry run before applying. Restart and inspect actual loaded definitions. See [user guide](docs/user-guide.md) for CLI, selection, ownership and clean replacement; [setup runbook](docs/operator-setup.md) for shared aliases, knowledge and indexing. `/tokenmiser` is explicit management in a loaded skill; [command mapping](docs/management.md).
+Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: explicit role-native tools, named MCP server selectors (configured CBM registration initially), independently saved Task-Clerk selection, permission mode `default`, unrestricted on-demand skills, no Investigator turn cap and Claude-specific delegation rule. Specify actual registered servers with `--mcp-servers` and `--task-mcp-servers`; the experimental global selector is opt-in only. See [extension policy](docs/extensions.md). Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
+
+### Selective installation
 
 | `--agents` selection | Resolved groups | Definitions |
-| --- | --- | ---: |
+|---|---|---:|
 | `investigator` | Investigator | 1 |
 | `diagnostics` | Investigator, Diagnostics | 3 |
 | `engineer` | Investigator, Diagnostics, Engineer | 5 |
 | `reviewer` | Investigator, Reviewer | 3 |
 | `documentarian` | Investigator, Documentarian | 2 |
-| `task-clerk` | Task Clerk | 1 |
+| `task-clerk` | Task-Clerk | 1 |
 | `engineer reviewer` | Investigator, Diagnostics, Engineer, Reviewer | 7 |
 | `all` | All | 9 |
 
-
-Explicit `install --agents` replaces the desired set; `add` is additive and `remove` is dependency-aware. Omission retains an existing selection or defaults to all. Do not overwrite an installed different release; use the unchanged owning installer and, if enabled, owning recorder to remove owned state/hooks first. v1.5.6 refuses v1.5.5 and earlier manifests; use the actual previous owning installer. Retain the original release and follow clean replacement; do not edit the manifest or treat source replacement as an upgrade. See [replacement procedure](docs/user-guide.md#clean-replacement-and-recovery).
+`install --agents` replaces the selection; `add` is additive; `remove` is dependency-aware. Omission retains the selection or defaults to all. [User guide](docs/user-guide.md) · [`/tokenmiser` management](docs/management.md).
 
 ## Optional subsystems
 
-| Capability | Start here |
-|---|---|
-| [Codebase Memory MCP](docs/codebase-memory-mcp.md) | [Install](docs/cbm-installation.md); trusted host default when enabled, external or opt-in hardened integration |
-| Managed OKF knowledge (experimental, opt-in) | [Operations](docs/knowledge-operations.md), [architecture](docs/knowledge-architecture.md); managed content requires local PyYAML and ruamel.yaml |
-| Recorder and observability (off by default) | [Recorder](docs/recorder.md), [observability](docs/observability.md); local observations and explicitly approved optional OTLP export |
-| Offline evaluation | [Evaluation bridge](evals/README.md), [quality and cost](docs/evaluation.md); not live-model certification |
+Configure separately; agent installation does not activate these subsystems.
 
-## Documentation
+### Codebase Memory MCP (CBM)
 
-- Operator: [user guide](docs/user-guide.md), [setup](docs/operator-setup.md), [troubleshooting](docs/troubleshooting.md).
+```bash
+python3 -B "$TM/scripts/cbm.py" doctor
+python3 -B "$TM/scripts/cbm.py" status
+python3 -B "$TM/scripts/cbm.py" client-config
+```
+
+[CBM setup](docs/cbm-installation.md) · [Integration](docs/codebase-memory-mcp.md). Register the server in Claude Code; index only authorised projects. Use `--inherit-mcp` or `--all-mcp-tools` with the verified server name for explicit query selection. Neither registers nor starts CBM. Explicit CBM selection does not change Task-Clerk backend selection or skill access.
+
+### Managed knowledge (OKF)
+
+```bash
+python3 -B "$TM/scripts/knowledge.py" status --harness "$HARNESS" --json
+python3 -B "$INSTALLER" install --target "$HARNESS" --knowledge --dry-run
+python3 -B "$INSTALLER" install --target "$HARNESS" --knowledge
+```
+
+Experimental, opt-in, parent-managed. Requires global and harness enablement, consistent registry and local PyYAML/ruamel.yaml. Follow [knowledge setup](docs/knowledge-operations.md) first if not ready. `--no-knowledge` removes owned references, not stored knowledge.
+
+### Recorder and observability
+
+Fresh recorder: opt in to basic local capture.
+
+```bash
+RECORDER="$TM/scripts/recorder.py"
+python3 -B "$RECORDER" --project "$HARNESS" status
+python3 -B "$RECORDER" --project "$HARNESS" enable --mode basic --root-mode basic --agents all
+python3 -B "$RECORDER" --project "$HARNESS" logging status
+python3 -B "$RECORDER" --project "$HARNESS" health
+```
+
+Off by default. Inspect existing overrides and export policy before reconfiguring. Basic captures sensitive prompts/reports; full can include tool data/transcripts. Local storage is unencrypted. OTLP requires explicit approval. [Recorder](docs/recorder.md) · [Observability](docs/observability.md).
+
+## Upgrading and removal
+
+Upgrade supported releases in place using the new installer; no agent uninstall required. Close active sessions and review the [upgrade guide](docs/user-guide.md#clean-replacement-and-recovery). From an extracted Final package, set `NEW` to its absolute root and `HARNESS` to the existing harness. Choose a new private recovery directory outside both trees:
+
+```bash
+mkdir -p -m 700 "$HOME/.local/state/tokenmiser-upgrades"
+BACKUP="$HOME/.local/state/tokenmiser-upgrades/$(date -u +%Y%m%dT%H%M%SZ)"
+python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP" --dry-run
+python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP"
+python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
+```
+
+Supports v1.5.5, v1.5.6 RC1/Final and v1.5.7-RC1; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
+
+## Documentation and validation
+
+- Operator: [setup runbook](docs/operator-setup.md), [troubleshooting](docs/troubleshooting.md).
 - Maintainer: [agent entry point](agent-start-here.md), [maintenance](docs/maintenance.md), [documentation map](docs/README.md).
-- Security and acceptance: [security model](docs/security-model.md), [runtime validation](docs/runtime-validation.md), [limitations](docs/limitations.md).
-- Original design requirements: [contract register](docs/specifications/README.md), only when assessing the relevant requirement; not routine context.
+- Assurance: [security model](docs/security-model.md), [runtime validation](docs/runtime-validation.md), [capability validation](docs/capability-validation.md), [offline evaluation](evals/README.md), [limitations](docs/limitations.md).
+- Release history: [changelog](CHANGELOG.md), [design contracts](docs/specifications/README.md).
 
-Native Claude, CBM/systemd and genuine OTLP interoperability, empirical quality/cost and complete experimental knowledge acceptance require separate evidence. See [limitations](docs/limitations.md) and [changelog](CHANGELOG.md). Static checks and cooperative agent instructions are not runtime enforcement.
+Not a router, task backend, proxy or sandbox. Host permissions remain authoritative. Offline tests do not establish live agent compliance, CBM/OTLP interoperability, full knowledge acceptance or token/cost savings.

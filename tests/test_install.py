@@ -74,10 +74,10 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('name: Investigator\n', front)
         self.assertIn('model: claude-haiku-5-5\n', front)
         self.assertIn('effort: high\n', front)
-        self.assertIn('permissionMode: dontAsk\n', front)
+        self.assertIn('permissionMode: default\n', front)
         tools = re.search(r'^tools: (.*)$', front, re.M).group(1).split(', ')
-        self.assertEqual(['Read', 'Grep', 'Glob'] + ['mcp__codebase-memory-mcp__' + x for x in I.MCP] + ['Skill','ToolSearch'], tools)
-        self.assertEqual(18, len(tools))
+        self.assertEqual(['Read', 'Grep', 'Glob', 'LSP'] + ['mcp__codebase-memory-mcp__' + x for x in I.MCP] + ['Skill','ToolSearch','ListSkills','SearchSkills'], tools)
+        self.assertEqual(21, len(tools))
         self.assertNotIn('*', ''.join(tools))
         for field in ('memory:', 'hooks:', 'isolation:', 'skills:'):
             self.assertNotIn(field, front)
@@ -91,11 +91,11 @@ class InstallerTests(unittest.TestCase):
         self.run_cli('check')
         text = (self.root / AGENT).read_text()
         self.assertIn('maxTurns: 42', text)
-        self.assertIn('tools: Read, Grep, Glob, mcp__graph-local__search_graph, mcp__graph-local__trace_path, Skill, ToolSearch\n', text)
+        self.assertIn('tools: Read, Grep, Glob, LSP, mcp__graph-local__search_graph, mcp__graph-local__trace_path, Skill, ToolSearch, ListSkills, SearchSkills\n', text)
         self.run_cli('install')
         self.assertEqual(text, (self.root / AGENT).read_text())
         self.run_cli('install', '--native-only')
-        self.assertIn('tools: Read, Grep, Glob, Skill, ToolSearch\n', (self.root / AGENT).read_text())
+        self.assertIn('tools: Read, Grep, Glob, LSP, Skill, ToolSearch, ListSkills, SearchSkills\n', (self.root / AGENT).read_text())
         self.run_cli('check')
 
     def test_permissions_print_only(self):

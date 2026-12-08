@@ -19,18 +19,18 @@ class ExtensionsTests(unittest.TestCase):
         self.assertEqual(9, len(paths))
         for path in paths:
             front = (self.root / path).read_text().split('---')[1]
-            self.assertNotRegex(front, r'(?m)^tools:')
             self.assertNotRegex(front, r'(?m)^skills:')
+            self.assertNotRegex(front, r'(?m)^disallowedTools:')
             self.assertIn('permissionMode: default', front)
-            denied = set(re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', '))
-            expected = {'NotebookEdit'}
+            tools = re.search(r'(?m)^tools: (.*)$', front)[1].split(', ')
+            self.assertTrue({'Read','Grep','Glob','Skill','ToolSearch','ListSkills','SearchSkills','mcp__codebase-memory-mcp__*'} <= set(tools))
+            self.assertFalse({'NotebookEdit','PowerShell','Monitor','REPL','EnterWorktree','TaskStop'} & set(tools))
             if path in (I.DOCUMENTARIAN, I.TASK_CLERK, I.REVIEWER, I.REVIEWER_ADVANCED, '.claude/agents/investigator.md'):
-                expected |= {'Bash'}
+                self.assertNotIn('Bash', tools)
             if path in (I.DOCUMENTARIAN, I.TASK_CLERK, '.claude/agents/investigator.md'):
-                expected |= {'Agent'}
+                self.assertNotIn('Agent', tools)
             if path in (I.TASK_CLERK, I.REVIEWER, I.REVIEWER_ADVANCED, '.claude/agents/investigator.md'):
-                expected |= {'Edit', 'Write'}
-            self.assertEqual(expected, denied)
+                self.assertFalse({'Edit','Write'} & set(tools))
         self.assertIn('effort: medium', (self.root / I.TASK_CLERK).read_text())
         self.run_cli('check')
         before = self.snapshot()
@@ -49,12 +49,14 @@ class ExtensionsTests(unittest.TestCase):
         state = json.loads((self.root / I.STATE).read_text())
         self.assertEqual(['investigator', 'reviewer', 'task-clerk'], state['roles'])
         self.assertTrue(state['config']['inherit_mcp'])
-        self.assertNotIn('task_tools', state['config'])
+        self.assertEqual(['mcp__linear__update_issue'], state['config']['task_tools'])
+        self.run_cli('install', '--inherit-task-mcp')
+        self.assertNotIn('task_tools', json.loads((self.root / I.STATE).read_text())['config'])
         self.run_cli('check')
         before = self.snapshot()
         self.run_cli('install')
         self.assertEqual(before, self.snapshot())
-        self.run_cli('install', '--inherit-mcp', '--task-tools', 'mcp__linear__update_issue', expected=2)
+        self.run_cli('install', '--inherit-mcp', '--task-tools', 'mcp__linear__update_issue', '--no-task-tools', expected=2)
         self.assertEqual(before, self.snapshot())
 
     def test_all_role_selections_inherited(self):
@@ -66,5 +68,6 @@ class ExtensionsTests(unittest.TestCase):
                 for path, content in result.items():
                     if path.startswith('.claude/agents/'):
                         front = content.decode().split('---')[1]
-                        self.assertNotRegex(front, r'(?m)^tools:')
-                        self.assertIn('disallowedTools:', front)
+                        self.assertRegex(front, r'(?m)^tools: .*mcp__codebase-memory-mcp__\*')
+                        self.assertNotIn('disallowedTools:', front)
+                        self.assertNotRegex(front, r'(?m)^skills:')

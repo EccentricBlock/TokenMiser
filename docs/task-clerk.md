@@ -33,7 +33,7 @@ python3 -B "$INSTALLER" add --target "$HARNESS" --agents task-clerk
 python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
-If a previous same-release installation used explicit tool selection, use `--inherit-mcp` to restore the default for every installed agent. Optional `--task-tools NAME ...` switches the whole suite to explicit mode and adds exact task tools to Task Clerk only. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no direct shell fallback. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
+Use `--inherit-task-mcp` to restore Task-Clerk inherited access independently. `--task-tools NAME ...` selects exact task tools without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no direct shell fallback. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
 
 ## Compact handback
 

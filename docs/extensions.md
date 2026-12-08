@@ -1,47 +1,43 @@
-# Skills and MCP extensibility — v1.2.0
+# Native capabilities, skills and MCP extensions
 
-[Home](../README.md) · [Task Clerk](task-clerk.md) · [Security model](security-model.md)
+[Home](../README.md) · [Capability validation](capability-validation.md) · [Security model](security-model.md)
 
-The default suite is a trusted extensible foundation, not a sandbox. No TokenMiser-specific skill identity or MCP server allowlist applies to default installations. Claude Code supplies the available tools, approval policy, settings and server credentials. The installer neither registers arbitrary services nor grants permissions. New host tools may appear without regenerating an agent definition. Native `Skill` invocation is on demand; nothing is preloaded by a `skills:` field. Skills or services can execute commands, delegate, disclose information or mutate durable state, including from agents described as read-only. The operator explicitly accepts this exposure; scope instructions and native exclusions are not enforceable indirect-effect boundaries. See [Claude Code subagent tool controls](https://code.claude.com/docs/en/sub-agents).
+TokenMiser uses explicit role-specific native requests, independent MCP selection and independent approval mode. All nine specialists can discover and invoke any host-available skill on demand: no skill identity allowlist, denylist, extra approval requirement or mandatory `skills:` preload. Personal, project, plugin and runtime-exposed skills are supported subject to actual discovery and host policy. Trusted extensions may execute commands, delegate, disclose data or mutate state indirectly. Native exclusions are not a sandbox; assignment scope and independent acceptance remain binding. The installer does not register services or grant permissions.
 
-| Roles | Requested default direct native exclusions |
+| Roles | Requested native tools (in addition to Read, Glob, Grep) |
 |---|---|
-| Investigator, Task Clerk | Edit, Write, Bash, Agent, NotebookEdit |
-| Reviewer tiers | Edit, Write, Bash, NotebookEdit |
-| Documentarian | Bash, Agent, NotebookEdit |
-| Engineer and Diagnostics tiers | NotebookEdit |
+| Investigator | LSP |
+| Engineer and Diagnostics tiers | LSP, Bash, Edit, Write, Agent |
+| Reviewer tiers | LSP, Agent |
+| Documentarian | LSP, Edit, Write |
+| Task-Clerk | None; local search is optional for its objective |
 
-All use inherited tool availability (`tools` omitted, `disallowedTools` names only above), permission mode `default`, no skill preloads. Other host tools may be inherited as well. Exact availability varies by client/runtime. No direct leaf Agent tool is intended, but skills may fork and MCP may delegate indirectly. Parent scope and independent acceptance remain unchanged.
+Every explicit profile also requests Skill, ToolSearch, ListSkills and SearchSkills. Unsupported tools are not assumed available. Actual LSP requires the relevant configured server. On Linux/macOS/WSL, Claude Code may omit Glob/Grep when Bash is present; use authorised shell search only where the role permits and verify coverage. A read-only specialist explicitly requesting Glob/Grep without Bash follows the documented restoration mechanism. Confirm actual availability. See [subagents](https://code.claude.com/docs/en/sub-agents), [tools reference](https://code.claude.com/docs/en/tools-reference) and [skills](https://code.claude.com/docs/en/skills).
 
-```mermaid
-flowchart TD
-    A[Specialist assignment] --> B[Host available tool pool]
-    B --> S[On-demand Skill]
-    B --> M[MCP discovery and invocation]
-    B --> N[Native tools minus direct exclusions]
-    S --> V[Actual effects under host policy]
-    M --> V
-    N --> V
-    V --> P[Requester verifies outcomes]
-```
+## Independent configuration
 
-## Commands
+| Option | Effect |
+|---|---|
+| `--inherit-mcp` | Explicit native requests plus named MCP selection for code/document roles (default: configured CBM registration). |
+| `--mcp-servers NAME ...` | Select actual registered servers using documented whole-server selectors. |
+| `--all-mcp-servers` | Explicitly opt into experimental positive global selector; not the default. |
+| `--legacy-inherit-mcp` | Compatibility fallback: broad host pool with native exclusions; search and newly exposed tools remain unverified. |
+| `--all-mcp-tools` / `--mcp-tools NAME ...` | Exact supported CBM queries for code/document roles. |
+| `--native-only` | Remove direct MCP requests for code/document roles, not skills or independent task access. |
+| `--inherit-task-mcp` | Reset Task-Clerk to a named selection using the current code server list or CBM registration. |
+| `--task-mcp-servers NAME ...` | Independently select named Task-Clerk servers. |
+| `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Independently select legacy host pool / experimental global selector for Task-Clerk. |
+| `--task-tools NAME ...` | Exact task backend names only; no automatic addition of code-role CBM queries. |
+| `--no-task-tools` | No direct Task-Clerk MCP selectors. Combine with `--native-only` for no direct MCP requests in any role. |
+| `--permission-mode default` / `dontAsk` | Independent requested approval policy, subject to host/parent precedence. |
 
-Set `HARNESS` to the actual authorised physical harness root before running installer commands.
+Fresh Task-Clerk named selection initially follows the code server names (or CBM registration); it is then stored independently. Changing code roles cannot silently change an existing task selection. Name all required registrations using `claude mcp list`; no guessing of task services. Neither named selection nor the native-only profile restricts skill identities or provides an indirect execution sandbox. Host-added tools (e.g. eligible automatic handback) may not be listed in front matter. Effective tools remain unknown until observed. The positive all-server wildcard is not established by the documented whole-server syntax. Legacy broad inheritance remains available but can lose Glob/Grep; the operator may choose `claude --allowedTools "Glob,Grep"` (preapproves them for that session). Do not change host settings or disable deferred discovery automatically.
 
 ```bash
-python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --dry-run
-python3 -B "$INSTALLER" install --target "$HARNESS" --agents all
-python3 -B "$INSTALLER" list --target "$HARNESS"
-python3 -B "$INSTALLER" install --target "$HARNESS" --inherit-mcp
+# Replace task-backend with the actual registered name.
+python3 -B "$INSTALLER" install --target "$HARNESS" --mcp-servers codebase-memory-mcp task-backend --task-mcp-servers task-backend --dry-run
+# Apply only after reviewing the exact names and preview.
+python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
 ```
 
-Fresh install inherits by default. Same-release reruns preserve recorded mode; `--inherit-mcp` restores inheritance and clears the optional exact task list. `--all-mcp-tools`, `--mcp-tools`, `--native-only`, `--task-tools` or `--no-task-tools` switch to explicit selection; the last two set/clear Task Clerk's list only, but selection mode applies across the suite. Optional explicit mode uses existing exact CBM names, native role-specific tools, Skill and ToolSearch; ToolSearch/Skill effects require live verification. `--native-only` excludes direct CBM, not explicit Task Clerk tools, which are cleared with `--no-task-tools`. These are not hard containment modes. Never assume a tool description is proof of effect. Permissions preview emits only optional exact CBM entries; no task-write approvals or inherited wildcard grants. `--mcp-server` names the optional explicit CBM registration. Default host inheritance does not need it.
-
-For lossless task retrieval/extraction and routine task administration, use `/tokenmiser install Task Clerk`, then request an exact ticket operation through the applicable project-management skill and actual MCP backend. No task API adapter or server-name catalogue is needed. Test with synthetic tickets. Use direct graph retrieval and source verification as before. The optional trusted CBM host controller uses direct native clients with no compatibility or admission gate; the hardened mode retains its prior gates. Neither limits agents' use of other host services. See [runtime validation](runtime-validation.md).
-
-## Experimental knowledge
-
-See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md); publication and acceptance remain parent-controlled.
-
-Reviewer explicit mode retains `dontAsk`: Read, Grep, Glob, LSP, Agent, exact configured MCP queries, Skill, ToolSearch. Inherited mode remains `default`. The Agent grant is intentional, not target enforcement. Only Investigator is authorised; no other direct or indirect child. Denied/unavailable/unknown routing falls back to permitted reads or parent-managed discovery. Use independently verified host least privilege, read-only backends, filesystem and egress restrictions for hard confinement. No invented selectors or settings changes.
+`permissions` prints reviewed exact CBM approval suggestions, never wildcard or task mutation grants. `status` checks owned bytes and declared native requests (not expected native capabilities in legacy mode) only. Missing, denied, failed, truncated or unexecuted search is a coverage gap, not negative evidence. Route to an authorised alternative or parent; return partial/blocked if needed. Verify skills through actual invocation, supporting references, completed work and effective tools, not listing or self-report. See the [capability runbook](capability-validation.md).

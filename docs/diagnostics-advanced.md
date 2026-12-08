@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Diagnostics methodology](diagnostics.md)
 
-Opus 5.5 High, bundled by `--agents diagnostics` or `engineer`. Parent-authorised advanced diagnosis/test engineering, not an independently selected default. Same inherited tools and test-only instruction boundary as Sonnet; direct [Codebase Memory MCP](codebase-memory-mcp.md) queries; no graph mutation or CLI bypass. May delegate scoped discovery only to Investigator by instruction. No production edits or further escalation; shell/test execution is not a sandbox.
+Opus 5.5 High, bundled by `--agents diagnostics` or `engineer`. Parent-authorised advanced diagnosis/test engineering, not an independently selected default. Same native requests, MCP selection and test-only instruction boundary as Sonnet; direct [Codebase Memory MCP](codebase-memory-mcp.md) queries; no graph mutation or CLI bypass. May delegate scoped discovery only to Investigator by instruction. No production edits or further escalation; shell/test execution is not a sandbox.
 
 ```mermaid
 flowchart TD

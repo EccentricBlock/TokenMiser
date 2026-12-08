@@ -1,0 +1,6 @@
+{
+  "positive": {"path": "source/known.txt", "literal": "CAPABILITY_POSITIVE_7D2A", "line": 2, "line_text": "CAPABILITY_POSITIVE_7D2A = exact-known-value"},
+  "negative": {"literal": "CAPABILITY_ABSENT_6A17", "scope": "source/**/*.txt"},
+  "ignored": {"path": "source/ignored/hidden.txt", "literal": "CAPABILITY_IGNORED_C9F1"},
+  "skill": {"literal": "CAPABILITY_SKILL_REFERENCE_B83E = exact-skill-value"}
+}

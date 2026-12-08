@@ -1,0 +1,3 @@
+# Synthetic source only
+CAPABILITY_POSITIVE_7D2A = exact-known-value
+CAPABILITY_NEGATIVE_CONTROL = unrelated

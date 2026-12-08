@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Reviewer methodology](reviewer.md) · [Codebase Memory MCP](codebase-memory-mcp.md)
 
-Opus 5.5 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Same inherited tools and direct native exclusions as Reviewer. Agent may request Investigator only; no Bash, Edit, Write, tests or recursive/indirect delegation. Native/parent fallback if denied or unavailable. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
+Opus 5.5 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Same native requests, MCP selection and direct native exclusions as Reviewer. Agent may request Investigator only; no Bash, Edit, Write, tests or recursive/indirect delegation. Native/parent fallback if denied or unavailable. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
 
 ```mermaid
 flowchart TD

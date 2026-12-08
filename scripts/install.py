@@ -3,7 +3,7 @@
 import argparse
 import hashlib
 import fcntl
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import json
 import os
 from pathlib import Path
@@ -13,7 +13,8 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.6'
+VERSION = '1.5.7'
+RELEASE = '1.5.7-final'
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -192,7 +193,7 @@ def state(root):
     if (not isinstance(obj, dict) or type(obj.get('schema')) is not int
             or obj.get('product') != PRODUCT or obj.get('version') != VERSION
             or obj['schema'] not in (2, 3)):
-        raise ValueError('Unsupported TokenMiser manifest; use its original installer to uninstall before a clean installation')
+        raise ValueError('Unsupported TokenMiser manifest; use upgrade for a supported predecessor or its original installer for removal')
     schema = obj['schema']
     fields = {'product', 'schema', 'version', 'config', 'files', 'layout', 'roles'}
     if schema == 3:
@@ -205,7 +206,7 @@ def state(root):
     if obj['layout'] != layout(root):
         raise ValueError('Managed directory layout changed; restore original layout before proceeding')
     config = obj['config']
-    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge'}:
+    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit', 'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode'}:
         raise ValueError('Invalid manifest config')
     validate(config)
     if schema == 3:
@@ -231,8 +232,28 @@ def validate(config):
         raise ValueError('Invalid knowledge skill installation flag')
     if type(config.get('inherit_mcp', False)) is not bool:
         raise ValueError('Invalid MCP inheritance flag')
-    if config.get('inherit_mcp') and config.get('task_tools'):
-        raise ValueError('Exact task tools cannot be combined with inherited MCP access')
+    if config.get('permission_mode', 'default') not in ('default', 'dontAsk'):
+        raise ValueError('Invalid permission mode')
+    if type(config.get('legacy_inherit', False)) is not bool:
+        raise ValueError('Invalid legacy inheritance flag')
+    task_mode = config.get('task_mcp_mode')
+    if 'task_mcp_mode' in config and (task_mode not in ('named', 'legacy', 'global') or 'task_tools' in config
+            or (task_mode == 'named') != ('task_mcp_servers' in config)):
+        raise ValueError('Invalid independent Task-Clerk selector mode')
+    if 'task_tools' in config and 'task_mcp_servers' in config:
+        raise ValueError('Exact and named Task-Clerk selections are mutually exclusive')
+    if type(config.get('global_mcp', False)) is not bool:
+        raise ValueError('Invalid global MCP selector flag')
+    if config.get('global_mcp') and ('mcp_servers' in config or config.get('legacy_inherit')):
+        raise ValueError('Global and named MCP selectors are mutually exclusive')
+    for field in ('mcp_servers', 'task_mcp_servers'):
+        if field not in config:
+            continue
+        servers = config[field]
+        if (not isinstance(servers, list) or not 1 <= len(servers) <= 64
+                or any(not isinstance(n, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,99}', n) for n in servers)
+                or len(set(servers)) != len(servers) or (field == 'mcp_servers' and config.get('legacy_inherit'))):
+            raise ValueError('Named MCP server selection requires unique exact names and non-legacy rendering')
     task_tools = config.get('task_tools', [])
     if (not isinstance(task_tools, list) or len(task_tools) > 64
             or any(not isinstance(t, str) or not re.fullmatch(r'mcp__[A-Za-z0-9][A-Za-z0-9_-]{0,99}__[A-Za-z0-9][A-Za-z0-9_-]{0,99}', t)
@@ -243,6 +264,63 @@ def validate(config):
 
 def names(config):
     return [f'mcp__{config["server"]}__{t}' for t in config['tools']]
+
+
+# Native capability selection is independent of extension and approval policy.
+NATIVE = {
+    'investigator': ('Read', 'Grep', 'Glob', 'LSP'),
+    'engineer': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+    'diagnostics': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+    'reviewer': ('Read', 'Grep', 'Glob', 'LSP', 'Agent'),
+    'documentarian': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write'),
+    'task-clerk': ('Read', 'Grep', 'Glob'),
+}
+EXTENSIONS = ('Skill', 'ToolSearch', 'ListSkills', 'SearchSkills')
+# Compatibility mode only. Inheritance remains an open-ended native pool;
+# these exclusions are not an isolation guarantee, nor do they restore search.
+LEGACY_EXTRA = ('EnterWorktree', 'ExitWorktree', 'SendMessage', 'TaskStop',
+                'WebFetch', 'WebSearch', 'Artifact', 'SearchPlugins', 'ListPlugins',
+                'AskUserQuestion', 'EnterPlanMode', 'ExitPlanMode', 'ScheduleWakeup',
+                'Workflow', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate',
+                'CronCreate', 'CronDelete', 'CronList', 'Monitor', 'REPL', 'PowerShell',
+                'EndConversation', 'WaitForMcpServers', 'propose_skills', 'ListAgents', 'MultiEdit', 'TodoWrite',
+                'SuggestPluginInstall', 'SuggestSkills', 'ShareOnboardingGuide')
+
+
+def role_name(rel):
+    return Path(rel).stem.removesuffix('-advanced')
+
+
+def tool_policy(rel, config):
+    role = role_name(rel)
+    task = role == 'task-clerk'
+    inherited = 'task_tools' not in config if task else config.get('inherit_mcp', False)
+    native = list(NATIVE[role])
+    mode = config.get('permission_mode', 'default')
+    task_mode = config.get('task_mcp_mode') if task else None
+    legacy = task_mode == 'legacy' if task_mode else config.get('legacy_inherit') and (not task or 'task_mcp_servers' not in config)
+    if inherited and legacy:
+        denied = ['NotebookEdit', *LEGACY_EXTRA]
+        if 'Bash' not in native:
+            denied += ['Bash']
+        if 'Edit' not in native:
+            denied += ['Edit', 'Write']
+        if 'Agent' not in native:
+            denied += ['Agent', 'Task']
+        return {'permissionMode': mode, 'disallowedTools': denied}
+    if inherited:
+        # Named server selectors are documented. Never silently rely on an
+        # undocumented positive all-server wildcard. Shared names are a fallback
+        # only; Task-Clerk can select its own named servers independently.
+        servers = config.get('task_mcp_servers') if task else None
+        if servers is None:
+            servers = config.get('mcp_servers')
+        global_selector = task_mode == 'global' if task_mode else servers is None and config.get('global_mcp')
+        selectors = (['mcp__*'] if global_selector else
+                     [f'mcp__{n}__*' for n in (servers or [config['server']])])
+    else:
+        selectors = config.get('task_tools', []) if task else names(config)
+    return {'permissionMode': mode, 'tools': native + selectors + list(EXTENSIONS)}
 
 
 RETRIEVAL_TEMPLATES = frozenset({'investigator.md', 'engineer.md', 'diagnostics.md',
@@ -262,6 +340,19 @@ def render_retrieval(template, content):
     return content
 
 
+def render_capability(template, content):
+    marker = '@CAPABILITY_CONTRACT@'
+    expected = int(template in RETRIEVAL_TEMPLATES or template == 'task-clerk.md')
+    if content.count(marker) != expected:
+        raise ValueError('Invalid capability fragment marker count')
+    if expected:
+        fragment = (BASE / 'templates/capability.md').read_text(encoding='utf-8').rstrip('\n')
+        if not fragment or marker in fragment or RETRIEVAL_MARKER in fragment:
+            raise ValueError('Invalid capability fragment')
+        content = content.replace(marker, fragment)
+    return content
+
+
 def render(config, agents_md=False, roles=None):
     validate(config)
     result = {}
@@ -269,12 +360,12 @@ def render(config, agents_md=False, roles=None):
         if rel not in selected_files(roles, agents_md):
             continue
         content = (BASE / 'templates' / template).read_text(encoding='utf-8')
-        content = render_retrieval(template, content)
+        content = render_capability(template, render_retrieval(template, content))
         if template == 'delegation.md':
             content = delegation_text(roles)
         if template == 'investigator.md':
             content = (content.replace('@MODEL@', MODEL).replace('maxTurns: @TURNS@\n', '' if config['turns'] is None else f"maxTurns: {config['turns']}\n")
-                       .replace('@TOOLS@', ', '.join(['Read', 'Grep', 'Glob'] + names(config))))
+                       )
         if template == 'engineer.md':
             advanced = rel == ENGINEER_ADVANCED
             content = (content.replace('@ENGINEER_NAME@', 'Engineer-Advanced' if advanced else 'Engineer')
@@ -293,25 +384,19 @@ def render(config, agents_md=False, roles=None):
                        .replace('@REVIEWER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
                        .replace('@REVIEWER_DESCRIPTION@', 'Explicit parent-authorised advanced independent read-only verification and audit for complex, high-risk or model-limited work; never auto-select for routine work.' if advanced else 'Default for delegated independent read-only verification (including "Verify X" against known criteria), review and audit of implementations, agent claims, findings, controls, architecture, documentation and test evidence. No test execution or changes; parent commissions and accepts.')
                        .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: request parent-managed Reviewer-Advanced for model-limited or high-risk review.')
-                       .replace('@REVIEWER_TOOLS@', ', '.join(['Read', 'Grep', 'Glob', 'LSP', 'Agent'] + names(config))))
-        if template in ('engineer.md', 'diagnostics.md', 'documentarian.md'):
-            native = ['Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write']
-            if template != 'documentarian.md':
-                native += ['Bash', 'Agent']
-            content = content.replace('@WORKER_TOOLS@', ', '.join(native + names(config)))
-        if template == 'task-clerk.md':
-            content = content.replace('@TASK_TOOLS@', ', '.join(['Read'] + names(config) + config.get('task_tools', [])))
+                       )
         if template == 'runtime-skill.md':
             content = content.replace('@SKILL_NAME@', Path(rel).parent.name)
         if rel.startswith('.claude/agents/'):
-            if config.get('inherit_mcp', False):
-                denied = (['Edit', 'Write', 'Bash', 'Agent', 'NotebookEdit'] if rel in ('.claude/agents/investigator.md', TASK_CLERK)
-                          else ['Edit', 'Write', 'Bash', 'NotebookEdit'] if rel in (REVIEWER, REVIEWER_ADVANCED)
-                          else ['Bash', 'Agent', 'NotebookEdit'] if rel == DOCUMENTARIAN else ['NotebookEdit'])
-                content = re.sub(r'^tools: .*$', 'disallowedTools: ' + ', '.join(denied), content, count=1, flags=re.M)
-                content = content.replace('permissionMode: dontAsk', 'permissionMode: default')
-            else:
-                content = re.sub(r'^tools: (.*)$', lambda m: 'tools: ' + m.group(1) + ', Skill, ToolSearch', content, count=1, flags=re.M)
+            policy = tool_policy(rel, config)
+            # Restrict replacements to the unique front matter fields, never body text.
+            opening, front, body = content.split('---', 2)
+            if opening or len(re.findall(r'^tools: @(?:TOOLS|REVIEWER_TOOLS|WORKER_TOOLS|TASK_TOOLS)@$', front, re.M)) != 1 or len(re.findall(r'^permissionMode: .*$', front, re.M)) != 1:
+                raise ValueError('Invalid agent front matter tool policy markers')
+            key = 'tools' if 'tools' in policy else 'disallowedTools'
+            front = re.sub(r'^tools: .*$', lambda m: key + ': ' + ', '.join(policy[key]), front, count=1, flags=re.M)
+            front = re.sub(r'^permissionMode: .*$', lambda m: 'permissionMode: ' + policy['permissionMode'], front, count=1, flags=re.M)
+            content = '---' + front + '---' + body
         result[rel] = content.encode('utf-8')
     if config.get('knowledge'):
         result.update({rel: (BASE / source).read_bytes() for rel,source in KNOWLEDGE_FILES.items()})
@@ -462,8 +547,10 @@ def conflicts(root, roles=None):
             raise ValueError(f'Competing manual command: {command}')
 
 
-def plan(root, action, config, raw, owned, agents_md=None, roles=None):
+def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=None):
     old_block = owned.get('agents_md') if owned else None
+    prior_block = previous.block_bytes if previous is not None else block_bytes
+    prior_remove = previous.remove_block if previous is not None else remove_block
     previous_roles = owned_roles(owned)
     roles = resolve_roles(previous_roles if roles is None else roles)
     use_agents_md = old_block is not None if agents_md is None else agents_md
@@ -481,11 +568,13 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None):
         changes = [(p, data, None) for p, data in before.items()]
         if old_block is not None:
             original = read(root, AGENTS_MD)
-            changes.append((AGENTS_MD, original, remove_block(original, old_block, previous_roles)))
+            changes.append((AGENTS_MD, original, prior_remove(original, old_block, previous_roles)))
         return changes + [(STATE, raw, None)]
     desired = render(config, use_agents_md, roles)
     # Inspect only desired destinations and previously owned files; never adopt/delete unselected files.
     relevant = set(desired) | (set(owned['files']) if owned else set()) | {RULE}
+    if not relevant <= ALL_FILES:
+        raise ValueError('Predecessor contains unsupported managed paths; refusing upgrade')
     before = {p: read(root, p) for p in sorted(ALL_FILES) if p in relevant}
     if owned:
         for p, data in before.items():
@@ -506,11 +595,11 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None):
     if use_agents_md or old_block is not None:
         original = read(root, AGENTS_MD)
         if old_block is not None:
-            outside = remove_block(original, old_block, previous_roles)
+            outside = prior_remove(original, old_block, previous_roles)
             reject_duplicate(outside or b'', roles)
             if use_agents_md:
                 # Ensure the block has not been enclosed by later edits above it.
-                old_bytes = block_bytes(old_block, previous_roles)
+                old_bytes = prior_block(old_block, previous_roles)
                 check_append_context(original[:original.index(old_bytes)])
                 updated, meta = original.replace(old_bytes, block_bytes(old_block, roles=roles), 1), old_block
             else:
@@ -544,8 +633,9 @@ def put(root, rel, data, mode=None):
         Path(temp).unlink(missing_ok=True)
 
 
-def apply(root, changes, expected_layout=None):
+def apply(root, changes, expected_layout=None, desired_modes=None):
     expected_layout = layout(root) if expected_layout is None else expected_layout
+    desired_modes = {} if desired_modes is None else desired_modes
     def check_layout():
         if layout(root) != expected_layout:
             raise ValueError('Managed directory layout changed during installation')
@@ -567,11 +657,11 @@ def apply(root, changes, expected_layout=None):
                 raise ValueError(f'Concurrent change: {p}')
             # Register intent before the call: replace/unlink may commit and then raise.
             attempted.append((p, old, new))
-            put(root, p, new, modes[p])
+            put(root, p, new, desired_modes.get(p, modes[p]))
         # Verify the entire planned state, including unchanged files, before success.
         check_layout()
         for p, _, new in changes:
-            if read(root, p) != new:
+            if read(root, p) != new or (p in desired_modes and new is not None and stat.S_IMODE(safe(root, p).lstat().st_mode) != desired_modes[p]):
                 raise ValueError(f'Post-apply verification failed: {p}')
     except (OSError, ValueError, KeyboardInterrupt) as exc:
         failures = []
@@ -616,18 +706,27 @@ def workspace_lock(root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('install', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove'), nargs='?', default='install')
+    parser.add_argument('action', choices=('install', 'upgrade', 'rollback', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove'), nargs='?', default='install')
     parser.add_argument('--agents', nargs='+', choices=('all', *ROLES), help='Desired capability groups, including dependencies; omitted retains current selection or defaults to all')
     parser.add_argument('--task-tools', nargs='+', help='Exact reviewed task MCP names for Task Clerk only')
-    parser.add_argument('--no-task-tools', action='store_true', help='Remove Task Clerk task MCP tools')
+    parser.add_argument('--no-task-tools', action='store_true', help='Remove all direct Task-Clerk MCP selectors')
+    parser.add_argument('--inherit-task-mcp', action='store_true', help='Reset Task-Clerk to named MCP selection (current code server list or CBM registration)')
+    parser.add_argument('--permission-mode', choices=('default', 'dontAsk'), help='Explicit specialist approval mode, independent of tool selection')
+    servers = parser.add_mutually_exclusive_group()
+    servers.add_argument('--mcp-servers', nargs='+', help='Use documented whole-server selectors for inherited roles instead of the global wildcard')
+    servers.add_argument('--all-mcp-servers', action='store_true', help='Opt into experimental global MCP wildcard (validate runtime)')
+    parser.add_argument('--task-mcp-servers', nargs='+', help='Independent named server selection for Task-Clerk')
+    parser.add_argument('--legacy-inherit-task-mcp', action='store_true', help='Independent legacy host pool for Task-Clerk')
+    parser.add_argument('--all-task-mcp-servers', action='store_true', help='Independent experimental global MCP selector for Task-Clerk')
     parser.add_argument('--target', type=Path, help='Existing harness root; defaults to cwd outside skill/provider directories')
     parser.add_argument('--mcp-server')
     turns = parser.add_mutually_exclusive_group()
     turns.add_argument('--max-turns', type=int)
     turns.add_argument('--unlimited-turns', action='store_true', help='Omit Investigator maxTurns (no explicit cap)')
     group = parser.add_mutually_exclusive_group()
-    group.add_argument('--inherit-mcp', action='store_true', help='Inherit all host-available MCP tools (fresh-install default)')
-    group.add_argument('--native-only', action='store_true', help='Use explicit native tools without CBM; configured Task Clerk MCP tools are retained')
+    group.add_argument('--inherit-mcp', action='store_true', help='Request named MCP server tools with explicit native capability selection (default: configured CBM name)')
+    group.add_argument('--legacy-inherit-mcp', action='store_true', help='Compatibility fallback: inherit host tool pool with native exclusions; search needs host validation')
+    group.add_argument('--native-only', action='store_true', help='Remove direct CBM from code roles; Task Clerk backend policy is independent')
     group.add_argument('--all-mcp-tools', action='store_true', help='Restore all exact default query names, retaining the registered server name')
     group.add_argument('--mcp-tools', nargs='+', choices=MCP)
     delegation = parser.add_mutually_exclusive_group()
@@ -640,6 +739,7 @@ def main(argv=None):
                            help='Install restricted knowledge skill only for an explicitly enabled registered harness')
     knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
                            help='Remove owned knowledge skill files; retain global knowledge')
+    parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--version', action='version', version=VERSION)
     args = parser.parse_args(argv)
@@ -652,18 +752,63 @@ def main(argv=None):
         inside_source = root == BASE or BASE in root.parents
         if args.target is None and (inside_source or {'.agents', '.claude'} & set(root.parts)):
             raise ValueError(f'Current directory is inside a skill/provider directory: {root}; specify --target /absolute/harness-root')
-        if inside_source and args.action in ('install', 'add', 'remove'):
+        if inside_source and args.action in ('install', 'upgrade', 'rollback', 'add', 'remove'):
             raise ValueError(f'Target is inside the TokenMiser source: {root}; specify --target /absolute/harness-root')
         # Explicit targets do not make a provider subtree a harness. Keep
         # explicit inspection/uninstall available for recovery of old mistakes.
-        if args.action in ('install', 'add', 'remove') and ({'.agents', '.claude'} & (set(root.parts) | set(target.absolute().parts))):
+        if args.action in ('install', 'upgrade', 'rollback', 'add', 'remove') and ({'.agents', '.claude'} & (set(root.parts) | set(target.absolute().parts))):
             raise ValueError(f'Target is inside a skill/provider directory: {root}; specify --target /absolute/harness-root')
         if not root.is_dir() or root in (Path.home().resolve(), Path(root.anchor)):
             raise ValueError('Target must be an existing harness directory, not home or filesystem root')
-        with workspace_lock(root):
+        if args.backup_dir is not None and args.action not in ('upgrade', 'rollback'):
+            raise ValueError('--backup-dir is valid only for upgrade or rollback')
+        if args.action == 'rollback':
+            if args.backup_dir is None or any(v is not None and v is not False for k, v in vars(args).items() if k not in ('action','target','backup_dir','dry_run')):
+                raise ValueError('Rollback requires --backup-dir and accepts only target/dry-run')
+        with workspace_lock(root), ExitStack() as stack:
             current_layout = layout(root)
-            raw, owned = state(root)
-            config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True}
+            upgrading = args.action == 'upgrade'
+            previous = None
+            if upgrading or args.action == 'rollback':
+                # Local import keeps normal install/check independent of the upgrade snapshots.
+                from types import SimpleNamespace
+                # Tests and direct library callers may load install.py without adding scripts/ to sys.path.
+                from importlib.util import spec_from_file_location, module_from_spec
+                spec = spec_from_file_location('tokenmiser_upgrade', BASE / 'scripts/upgrade.py')
+                upgrade = module_from_spec(spec)
+                spec.loader.exec_module(upgrade)
+                api = SimpleNamespace(state=state, read=read, digest=digest, plan=plan, STATE=STATE,
+                                      PRODUCT=PRODUCT, VERSION=VERSION, RELEASE=RELEASE, ALL_FILES=ALL_FILES,
+                                      AGENTS_MD=AGENTS_MD, unique=unique, reject_constant=reject_constant,
+                                      block_bytes=block_bytes, remove_block=remove_block, safe=safe, layout=layout,
+                                      conflicts=conflicts, valid_document=valid_document, reject_duplicate=reject_duplicate)
+                if args.action == 'rollback':
+                    changes, modes, label = upgrade.rollback_plan(args.backup_dir, root, BASE, api, stack)
+                    for rel, before, after in changes:
+                        print(f'{"OK" if before == after else "RESTORE"}: {rel}')
+                    if args.dry_run:
+                        print('Dry run: no files changed.')
+                        return 0
+                    count = apply(root, changes, current_layout, desired_modes=modes)
+                    print(f'Rollback to {label}: {count} file(s) changed. Recovery bundle retained. Use the restored owning release.')
+                    return 0
+                if args.backup_dir is not None:
+                    upgrade.backup_path(args.backup_dir, root, BASE)
+                raw = read(root, STATE)
+                label, previous, owned = upgrade.match(BASE, root, raw, api, stack)
+                config, notes = upgrade.migrate(label, owned['config'], owned['roles'])
+                print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
+                for note in notes:
+                    print('NOTICE: ' + note)
+                # Reuse exactly the normal install configuration and plan machinery.
+                args.action = 'install'
+            else:
+                raw, owned = state(root)
+                config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True}
+            new_options = any((args.permission_mode is not None, args.mcp_servers is not None, args.all_mcp_servers,
+                               args.legacy_inherit_mcp, args.inherit_task_mcp, args.task_mcp_servers is not None, args.legacy_inherit_task_mcp, args.all_task_mcp_servers))
+            if new_options and args.action not in ('install', 'check', 'add', 'remove'):
+                raise ValueError('Capability options are valid only for install/check/add/remove')
             if args.action == 'list':
                 if any((args.agents is not None, args.agents_md is not None, args.dry_run, args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None, args.task_tools is not None, args.no_task_tools, args.knowledge is not None)):
                     raise ValueError('List accepts only target')
@@ -680,6 +825,12 @@ def main(argv=None):
                                   'definitions': selected_agent_names(owned['roles']) if owned else [],
                                   'task_tools': config.get('task_tools', []),
                                   'mcp_access': 'inherited' if config.get('inherit_mcp') else 'explicit',
+                                  'task_mcp_access': 'inherited' if 'task_tools' not in config else 'explicit',
+                                  'task_mcp_mode': config.get('task_mcp_mode', 'exact' if 'task_tools' in config else 'named'),
+                                  'task_mcp_servers': config.get('task_mcp_servers', []),
+                                  'native_policy': 'legacy-for-inherited-roles' if config.get('legacy_inherit') else 'explicit',
+                                  'permission_mode': config.get('permission_mode', 'default'),
+                                  'inherited_server_selectors': config.get('mcp_servers'),
                                   'target': str(root), 'manifest': STATE, 'owned_files': inventory,
                                   'owns_agents_md_block': bool(owned and 'agents_md' in owned),
                                   'status': 'owned manifest only; run check for file integrity'}, indent=2))
@@ -708,41 +859,91 @@ def main(argv=None):
                 raise ValueError('Check does not accept dry-run')
             if args.action == 'permissions' and (args.max_turns is not None or args.unlimited_turns or args.dry_run):
                 raise ValueError('Permissions does not accept turn limits or dry-run')
-            if args.action == 'uninstall' and any((args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None)):
+            if args.action == 'uninstall' and any((args.mcp_server is not None, args.max_turns is not None, args.unlimited_turns, args.inherit_mcp, args.native_only, args.all_mcp_tools, args.mcp_tools is not None, args.task_tools is not None, args.no_task_tools)):
                 raise ValueError('Uninstall does not accept configuration overrides')
+            if owned and 'task-clerk' in owned['roles'] and 'task_tools' not in config and 'task_mcp_mode' not in config:
+                if config.get('legacy_inherit'):
+                    config['task_mcp_mode'] = 'legacy'
+                elif config.get('global_mcp'):
+                    config['task_mcp_mode'] = 'global'
+                else:
+                    config['task_mcp_mode'] = 'named'
+                    config['task_mcp_servers'] = list(config.get('task_mcp_servers', config.get('mcp_servers', [config['server']])))
             if args.mcp_server is not None:
                 config['server'] = args.mcp_server
             if args.max_turns is not None:
                 config['turns'] = args.max_turns
             elif args.unlimited_turns:
                 config['turns'] = None
-            if args.inherit_mcp:
-                if args.task_tools is not None or args.no_task_tools:
-                    raise ValueError('Inherited MCP access conflicts with exact task tool options')
+            if args.inherit_mcp or args.legacy_inherit_mcp:
                 config['inherit_mcp'] = True
-                config.pop('task_tools', None)
-            elif args.native_only or args.all_mcp_tools or args.mcp_tools is not None or args.task_tools is not None or args.no_task_tools:
+                if args.legacy_inherit_mcp:
+                    config.pop('global_mcp', None)
+                    config.pop('mcp_servers', None)
+                    config['legacy_inherit'] = True
+                else:
+                    config.pop('legacy_inherit', None)
+                    config.pop('global_mcp', None)
+            elif args.native_only or args.all_mcp_tools or args.mcp_tools is not None:
                 config['inherit_mcp'] = False
+            if args.mcp_servers is not None and (args.native_only or args.all_mcp_tools or args.mcp_tools is not None or args.legacy_inherit_mcp):
+                raise ValueError('Named code MCP servers require inherited code MCP selection')
+            if args.mcp_servers is not None:
+                config['mcp_servers'] = args.mcp_servers
+                config.pop('global_mcp', None)
+                config.pop('legacy_inherit', None)
+                config['inherit_mcp'] = True
+            elif args.all_mcp_servers:
+                if args.native_only or args.all_mcp_tools or args.mcp_tools is not None or args.legacy_inherit_mcp:
+                    raise ValueError('Global MCP selector requires explicit native tools and inherited code MCP selection')
+                config.pop('mcp_servers', None)
+                config.pop('legacy_inherit', None)
+                config['global_mcp'] = True
+                config['inherit_mcp'] = True
+            if args.permission_mode is not None:
+                config['permission_mode'] = args.permission_mode
             if args.native_only:
                 config['tools'] = []
             elif args.all_mcp_tools:
                 config['tools'] = list(MCP)
             elif args.mcp_tools is not None:
                 config['tools'] = args.mcp_tools
-            if args.task_tools is not None or args.no_task_tools:
-                if args.action not in ('install', 'check', 'permissions') or (args.task_tools is not None and args.no_task_tools):
+            task_options = (args.task_tools is not None, args.no_task_tools, args.inherit_task_mcp,
+                            args.task_mcp_servers is not None, args.legacy_inherit_task_mcp, args.all_task_mcp_servers)
+            if sum(task_options) > 1:
+                raise ValueError('Task MCP options are mutually exclusive')
+            if any(task_options):
+                if args.action not in ('install', 'check', 'permissions'):
                     raise ValueError('Invalid task tool options')
-                config['task_tools'] = [] if args.no_task_tools else args.task_tools
-                if args.action != 'permissions' and 'task-clerk' not in roles and config['task_tools']:
-                    raise ValueError('Select Task Clerk before granting task tools')
-            if args.action in ('install', 'check') and 'task-clerk' not in roles:
-                config.pop('task_tools', None)
+                if args.action != 'permissions' and 'task-clerk' not in roles:
+                    raise ValueError('Select Task Clerk before configuring task tools')
+                for field in ('task_tools', 'task_mcp_servers', 'task_mcp_mode'):
+                    config.pop(field, None)
+                if args.task_tools is not None or args.no_task_tools:
+                    config['task_tools'] = [] if args.no_task_tools else args.task_tools
+                elif args.legacy_inherit_task_mcp:
+                    config['task_mcp_mode'] = 'legacy'
+                elif args.all_task_mcp_servers:
+                    config['task_mcp_mode'] = 'global'
+                else:
+                    config['task_mcp_mode'] = 'named'
+                    config['task_mcp_servers'] = list(args.task_mcp_servers if args.task_mcp_servers is not None else config.get('mcp_servers', [config['server']]))
+            if args.action in ('install', 'check'):
+                if 'task-clerk' not in roles:
+                    for field in ('task_tools', 'task_mcp_servers', 'task_mcp_mode'):
+                        config.pop(field, None)
+                elif 'task_tools' not in config and 'task_mcp_mode' not in config:
+                    # A new Task-Clerk selection starts with the currently selected named
+                    # servers, then persists its own selection. Code-role changes cannot
+                    # silently remove or expand the task backend on future reruns.
+                    config['task_mcp_mode'] = 'named'
+                    config['task_mcp_servers'] = list(config.get('mcp_servers', [config['server']]))
             if args.knowledge is not None:
                 if args.action not in ('install','check'):
                     raise ValueError('Knowledge installation options are valid only for install/check')
                 if args.knowledge: config['knowledge'] = True
                 else: config.pop('knowledge', None)
-            if args.action == 'install' and config.get('knowledge'):
+            if args.action == 'install' and config.get('knowledge') and not (upgrading and owned['config'].get('knowledge') and args.knowledge is None):
                 # Stdlib-only on default install. Explicit opt-in reads, never creates,
                 # the separate global metadata store; native validation is optional at runtime.
                 from knowledge import roots
@@ -766,7 +967,13 @@ def main(argv=None):
                 # Never recommend session-wide task mutation approvals or wildcard grants.
                 print(json.dumps({'permissions': {'allow': [] if config.get('inherit_mcp') else names(config)}}, indent=2))
                 return 0
-            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles)
+            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles, previous=previous)
+            if upgrading:
+                planned_before = {rel: before for rel, before, _ in changes}
+                for rel, expected in owned['files'].items():
+                    before = planned_before.get(rel)
+                    if before is None or digest(before) != expected:
+                        raise ValueError(f'Predecessor changed during upgrade planning: {rel}')
             for p, old, new in changes:
                 print(f'{"OK" if old == new else "REMOVE" if new is None else "CREATE" if old is None else "UPDATE"}: {p}')
             print(f'Target: {root}')
@@ -778,7 +985,16 @@ def main(argv=None):
                         print('Required dependencies added: ' + ', '.join(added))
                 print('Agent definitions: ' + ', '.join(selected_agent_names(roles)))
                 if config.get('knowledge'): print('Knowledge: restricted references only; no automatic capture or permissions granted.')
-                print('MCP access: ' + ('inherited from host; no automatic permission grants' if config.get('inherit_mcp') else 'explicit opt-in selection'))
+                print('MCP access: ' + ('legacy host pool' if config.get('legacy_inherit') and config.get('inherit_mcp') else 'named or explicitly experimental selectors; no automatic permission grants' if config.get('inherit_mcp') else 'explicit query selection'))
+                if 'task-clerk' in roles:
+                    print('Task MCP access: ' + (config.get('task_mcp_mode', 'named') if 'task_tools' not in config else 'exact task selection'))
+                print('Permission mode: ' + config.get('permission_mode', 'default') + ' (requested only)')
+                if (config.get('legacy_inherit') and config.get('inherit_mcp')) or config.get('task_mcp_mode') == 'legacy':
+                    print('WARNING: legacy native inheritance does not guarantee Glob/Grep; validate actual search capabilities.')
+                if (config.get('global_mcp') and config.get('inherit_mcp')) or config.get('task_mcp_mode') == 'global':
+                    print('WARNING: experimental global MCP wildcard requires target-client validation; see docs/capability-validation.md.')
+                if 'mcp_servers' not in config and config.get('inherit_mcp') and not config.get('legacy_inherit') and not config.get('global_mcp'):
+                    print('NOTICE: default named MCP selection uses the configured CBM registration only; list actual additional servers with --mcp-servers or --task-mcp-servers.')
                 use_agents_md = bool(owned and 'agents_md' in owned) if args.agents_md is None else args.agents_md
                 print(f'Delegation: {AGENTS_MD if use_agents_md else RULE}')
                 if use_agents_md:
@@ -792,15 +1008,22 @@ def main(argv=None):
                 print('Static file check only; runtime behaviour is not verified.')
                 return int(any(a != b for _, a, b in changes))
             if args.dry_run:
+                if args.backup_dir is not None:
+                    print(f'Recovery bundle will be created at {args.backup_dir} before writes.')
                 print('Dry run: no files changed.')
                 return 0
-            count = apply(root, changes, current_layout)
-            print(f'{args.action}: {count} file(s) changed. Settings and global files untouched. Restart harness session.')
+            if upgrading and args.backup_dir is not None:
+                modes = upgrade.create_backup(args.backup_dir, root, BASE, api, label, changes)
+                print(f'Private recovery bundle saved: {args.backup_dir}')
+                count = apply(root, changes, current_layout, desired_modes=modes)
+            else:
+                count = apply(root, changes, current_layout)
+            print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. Settings and global files untouched. Restart harness session.')
             return 0
     except KeyboardInterrupt:
         print('ERROR: interrupted; inspect installation state', file=sys.stderr)
         return 130
-    except (OSError, ValueError, UnicodeError, RecursionError) as exc:
+    except (OSError, ValueError, UnicodeError, RecursionError, TypeError, KeyError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 2
 

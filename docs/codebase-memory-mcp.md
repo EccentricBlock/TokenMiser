@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Investigator](investigator.md) · [Reviewer](reviewer.md)
 
-Codebase Memory MCP (CBM) is an optional external server providing structural, text and relationship discovery for indexed repositories. The agent installer inherits available MCP tools by default; it does not ship, install, update, launch, index or grant permissions to the server. Use the optional trusted-host native integration (or explicitly select hardened mode) in [CBM installation](cbm-installation.md), or maintain a trusted local version separately using [upstream documentation](https://github.com/DeusData/codebase-memory-mcp). Review upstream installer side effects (hooks, instructions, permissions and background indexing) before running it. Do not assume a shared index is restricted to this harness.
+Codebase Memory MCP (CBM) is an optional external server providing structural, text and relationship discovery for indexed repositories. The agent installer requests inherited MCP selection by default; it does not ship, install, update, launch, index or grant permissions to the server. Use the optional trusted-host native integration (or explicitly select hardened mode) in [CBM installation](cbm-installation.md), or maintain a trusted local version separately using [upstream documentation](https://github.com/DeusData/codebase-memory-mcp). Review upstream installer side effects (hooks, instructions, permissions and background indexing) before running it. Do not assume a shared index is restricted to this harness.
 
 ## Architecture and responsibility
 
@@ -29,7 +29,7 @@ flowchart TD
     R --> N
 ```
 
-All nine definitions inherit the host MCP tool pool and can invoke skills. Investigator excludes direct native shell, writes and Agent; Reviewer tiers exclude shell and writes but may request Investigator; their read-only assignment is instruction-based because extensions may mutate indirectly. Engineer and Diagnostics have direct shell/write tools for authorised work. Documentarian has Edit/Write for authorised documentation only and no shell or delegation. The graph is a discovery aid, not write authority. The operator, not these agents, manages indexes. A tool name is not proof of side-effect freedom: the server and daemon may update caches or background indexes independently. OS/server authorisation and effective tool exposure must be verified. Do not use an untrusted server.
+All nine definitions can invoke unrestricted host-available skills; native requests and MCP selection are separate. Investigator excludes direct native shell, writes and Agent; Reviewer tiers exclude shell and writes but may request Investigator; their read-only assignment is instruction-based because extensions may mutate indirectly. Engineer and Diagnostics have direct shell/write tools for authorised work. Documentarian has Edit/Write for authorised documentation only and no shell or delegation. The graph is a discovery aid, not write authority. The operator, not these agents, manages indexes. A tool name is not proof of side-effect freedom: the server and daemon may update caches or background indexes independently. OS/server authorisation and effective tool exposure must be verified. Do not use an untrusted server.
 
 ## Registration and permissions
 
@@ -77,7 +77,7 @@ python3 -B "$INSTALLER" install --target "$HARNESS" --all-mcp-tools
 python3 -B "$INSTALLER" permissions --target "$HARNESS"
 ```
 
-The configured server name and selected agent groups are retained. Supply `--mcp-server NAME` only to deliberately change registration. `--inherit-mcp`, `--all-mcp-tools`, `--native-only` and `--mcp-tools` are mutually exclusive. `--inherit-mcp` restores the default; `--native-only` excludes direct CBM tools, retaining explicitly configured Task Clerk tools unless cleared. Neither mode revokes host permissions or sandboxes skills. Effective tool filtering must be verified in the live client.
+The configured server name and selected agent groups are retained. Supply `--mcp-server NAME` only to deliberately change registration. `--inherit-mcp`, `--all-mcp-tools`, `--native-only` and `--mcp-tools` are mutually exclusive. `--inherit-mcp` restores inherited code/document MCP selection; `--native-only` excludes direct MCP in those roles. Task-Clerk selection is independent. See [extension policy](extensions.md) for experimental global and documented named-server selectors. Neither mode revokes host permissions or sandboxes skills. Effective tool filtering must be verified in the live client.
 
 ## Retrieval and acceptance
 
@@ -93,4 +93,4 @@ References: [upstream tool and pagination documentation](https://github.com/Deus
 
 ## Managed host integration
 
-See [architecture](cbm-architecture.md), [compatibility](cbm-compatibility.md), [project routing](cbm-project-management.md), [harness integration](cbm-harness-integration.md) and [native acceptance](cbm-validation.md). The host control plane is operator-only, not an agent capability. All nine inherit host MCP access by default. The optional managed CBM controller requires actual native compatibility; independently verify the host permission policy. Project route is supplied by parent; native scope and source verified. Do not administer the daemon, register/refresh indexes, or change host config from an agent assignment.
+See [architecture](cbm-architecture.md), [compatibility](cbm-compatibility.md), [project routing](cbm-project-management.md), [harness integration](cbm-harness-integration.md) and [native acceptance](cbm-validation.md). The host control plane is operator-only, not an agent capability. All nine request inherited MCP by default, subject to actual selector support. The optional managed CBM controller requires actual native compatibility; independently verify the host permission policy. Project route is supplied by parent; native scope and source verified. Do not administer the daemon, register/refresh indexes, or change host config from an agent assignment.

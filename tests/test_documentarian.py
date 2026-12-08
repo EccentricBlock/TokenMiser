@@ -24,7 +24,7 @@ class DocumentarianTests(unittest.TestCase):
     def check_mcp(self):
         for path in self.manifest()['files']:
             if path.startswith('.claude/agents/'):
-                self.assertEqual(I.names(self.manifest()['config']), [t for t in self.tools(path) if t.startswith('mcp__')], path)
+                self.assertEqual(['mcp__codebase-memory-mcp__*'] if path == I.TASK_CLERK else I.names(self.manifest()['config']), [t for t in self.tools(path) if t.startswith('mcp__')], path)
 
     def test_all_agents_direct_mcp_and_native_only(self):
         self.run_cli('install', '--all-mcp-tools')
@@ -39,7 +39,7 @@ class DocumentarianTests(unittest.TestCase):
     def test_documentarian_leaf_and_exact_native_tools(self):
         self.run_cli('install', '--agents', 'documentarian', '--native-only')
         self.assertEqual(['investigator', 'documentarian'], self.manifest()['roles'])
-        self.assertEqual(['Read','Grep','Glob','LSP','Edit','Write','Skill','ToolSearch'], self.tools(I.DOCUMENTARIAN))
+        self.assertEqual(['Read','Grep','Glob','LSP','Edit','Write','Skill','ToolSearch','ListSkills','SearchSkills'], self.tools(I.DOCUMENTARIAN))
         text = (self.root / I.DOCUMENTARIAN).read_text()
         for term in ('model: claude-haiku-5-5', 'effort: high', 'permissionMode: default', 'AGENTS.md/CLAUDE.md', 'minimal redacted reproduction', 'no Bash', 'Never invent tested results'):
             self.assertIn(term, text)

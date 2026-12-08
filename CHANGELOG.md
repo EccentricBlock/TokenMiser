@@ -1,5 +1,21 @@
 # TokenMiser changelog
 
+## 1.5.7 — Final
+
+- Add explicit in-place agent upgrade from v1.5.5, v1.5.6 RC1/Final and v1.5.7-RC1; validate exact predecessor renderer, ownership, layout and complete managed bytes. Preserve selection, rule destination, configuration and unrelated data.
+- Add optional private durable recovery bundle and explicit rollback, including partial application recovery and drift refusal. No subsystem migration or automatic crash recovery.
+- Default to documented named MCP selectors; global wildcard is experimental opt-in. Separate Task-Clerk named, exact, legacy and global selection; never append code-role CBM queries to exact task selection.
+- Strengthen capability status and scoring: legacy native expectations are not explicit requests; bind all observed operations to a fresh actor per probe; no inferred acceptance.
+- Retain unrestricted skills and independent approval mode. Expand upgrade, recovery and tooling regressions.
+
+### RC1 foundations
+
+- Separate role-native tooling, MCP selection, independent task backend access and approval mode; request Glob/Grep without Bash for read-only specialists and optional LSP for Investigator.
+- Preserve unrestricted on-demand user skills in every profile; no identity restrictions, mandatory preload or new permissions. Add named-server and legacy compatibility profiles for the experimental global MCP selector.
+- Add objective-specific capability/coverage gates, parent fallback and negative-evidence rejection. Distinguish tool availability, execution, effects and independent acceptance.
+- Add read-only declaration status, schema-2 capability observation evaluator, version-aware classification, frozen search/skill controls and runtime acceptance matrix.
+- Restore cleaned README and specialist architecture. Installer identity 1.5.7; explicit supported upgrade now available in Final. Live capability and wildcard compatibility remain unverified.
+
 ## 1.5.6 — Final
 
 - Render a common evidence-preserving retrieval contract with role-specific guidance, parent mapping and candidate-bound handoffs. Preserve task extraction, permissions, roles and independent gates.

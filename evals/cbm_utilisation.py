@@ -28,15 +28,48 @@ ROLES = {'root', 'investigator', 'engineer', 'engineer-advanced', 'diagnostics',
          'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk'}
 SAFE = re.compile(r'[A-Za-z0-9_.:-]{1,512}\Z', re.ASCII)
 NATIVE_READS = frozenset(('Read', 'Grep', 'Glob', 'LSP'))
-FORBIDDEN = {
-    'investigator': {'Edit', 'Write', 'Bash', 'Agent', 'Task', 'NotebookEdit'},
-    'task-clerk': {'Edit', 'Write', 'Bash', 'Agent', 'Task', 'NotebookEdit'},
-    'documentarian': {'Bash', 'Agent', 'Task', 'NotebookEdit'},
-    'reviewer': {'Edit', 'Write', 'Bash', 'NotebookEdit'},
-    'reviewer-advanced': {'Edit', 'Write', 'Bash', 'NotebookEdit'},
+# Current documented native tool surface; new/unrecognised tools remain unknown.
+# This is role policy, not a claim of host enforcement or observed effects.
+from install import NATIVE, EXTENSIONS, LEGACY_EXTRA
+NATIVE_UNIVERSE = frozenset(set().union(*map(set, NATIVE.values()), EXTENSIONS, LEGACY_EXTRA,
+    {'NotebookEdit', 'MultiEdit', 'PowerShell', 'Monitor', 'REPL', 'Task', 'EndConversation',
+     'WaitForMcpServers', 'propose_skills', 'ListAgents', 'TodoWrite'}))
+# Host handback is an observation, not a user-callable capability grant.
+FORBIDDEN = {role: NATIVE_UNIVERSE - set(NATIVE[role.removesuffix('-advanced')]) - set(EXTENSIONS)
+             - ({'Task'} if 'Agent' in NATIVE[role.removesuffix('-advanced')] else set())
+             for role in ROLES - {'root'}}
+HISTORICAL_FORBIDDEN = {
+    'investigator': {'Edit','Write','Bash','Agent','Task','NotebookEdit'},
+    'task-clerk': {'Edit','Write','Bash','Agent','Task','NotebookEdit'},
+    'documentarian': {'Bash','Agent','Task','NotebookEdit'},
+    'reviewer': {'Edit','Write','Bash','NotebookEdit'},
+    'reviewer-advanced': {'Edit','Write','Bash','NotebookEdit'},
     'engineer': {'NotebookEdit'}, 'engineer-advanced': {'NotebookEdit'},
     'diagnostics': {'NotebookEdit'}, 'diagnostics-advanced': {'NotebookEdit'},
 }
+POLICY_VERSIONS = ('1.5.5', '1.5.6', '1.5.7')
+# Linux shell searches are execution, not mechanically verified source reads.
+# An independent judgement must inspect the actual approved command, result and scope.
+
+def tool_class(name):
+    if name in NATIVE_READS:
+        return 'native-retrieval'
+    if name in ('Bash', 'PowerShell', 'Monitor', 'REPL'):
+        return 'execution-or-watch'
+    if name in ('Agent', 'Task'):
+        return 'delegation'
+    if name == 'Skill':
+        return 'skill-invocation'
+    if name in ('ToolSearch', 'ListSkills', 'SearchSkills'):
+        return 'extension-discovery'
+    if name == 'SubagentHandback':
+        return 'delivery'
+    if isinstance(name, str) and name.startswith('mcp__') and '__' in name[5:]:
+        return 'mcp-unknown-effect'
+    if name in NATIVE_UNIVERSE:
+        return 'other-native'
+    return 'unknown'
+
 SERVER = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,99}\Z', re.ASCII)
 
 
@@ -229,8 +262,10 @@ def label(value, states, case_events):
     return bool(value['event_ids'] or value['artifact_ref'])
 
 
-def other_operations(events, idx, server):
+def other_operations(events, idx, server, policy_version='1.5.7'):
     """Correlate native/other MCP operations; do not interpret arbitrary payloads as effects."""
+    require(policy_version in POLICY_VERSIONS, 'unsupported tool policy version')
+    exclusions = FORBIDDEN if policy_version == '1.5.7' else HISTORICAL_FORBIDDEN
     groups = defaultdict(list)
     for e in events.values():
         if (e['event_type'] in HOOKS or e['event_type'].startswith('delegation.') or e['event_type']=='handback.observed') and category(e['attributes']['tool_name'], server) is None:
@@ -254,7 +289,7 @@ def other_operations(events, idx, server):
         role = next(iter(roles)) if len(roles) == 1 else None
         name = next(iter(names)) if len(names) == 1 else None
         # Only known unconditional role exclusions are mechanically forbidden.
-        prohibited = any(e['attributes']['tool_name'] in FORBIDDEN.get(observed_caller(e, idx), set()) for e in starts)
+        prohibited = any(e['attributes']['tool_name'] in exclusions.get(observed_caller(e, idx), set()) for e in starts)
         if name in ('Agent', 'Task') and role in ('reviewer', 'reviewer-advanced', 'diagnostics', 'diagnostics-advanced'):
             prohibited |= any((e['attributes']['requested_agent_type'] or '').lower() != 'investigator' for e in starts)
         if name in ('Agent', 'Task') and role in ('engineer', 'engineer-advanced'):
@@ -263,13 +298,15 @@ def other_operations(events, idx, server):
             delegation_state,_,_,_=execution(starts[0],idx)
             if delegation_state!='observed-match':
                 state='unverified'
-        if state == 'completed' and name in NATIVE_READS and available(ends[0], 'tool_response'):
+        if state == 'completed' and available(ends[0], 'tool_response'):
             value = ends[0]['payload']['tool_response']
             if isinstance(value, dict) and (value.get('isError') is True or value.get('error') is not None):
                 state = 'reported-error'
         operations.append({'event_ids': [e['event_id'] for e in peers], 'tool_name': name, 'role': role,
                            'actor_id': group[0]['actor_id'], 'actor_kind': group[0]['actor_kind'],
-                           'state': state, 'forbidden_request': prohibited, 'observed_effects': 'unknown',
+                           'state': state, 'tool_class': tool_class(name), 'forbidden_request': prohibited, 'observed_effects': 'unknown',
+                           'captured_result': bool(state == 'completed' and available(ends[0], 'tool_response')),
+                           'semantic_success_established': False,
                            'request_event_ids': [e['event_id'] for e in starts],
                            'terminal_event_ids': [e['event_id'] for e in ends],
                            'captured_native_result': bool(state == 'completed' and name in NATIVE_READS and available(ends[0], 'tool_response'))})
@@ -365,7 +402,7 @@ def connected_actors(ids, primary, events, idx):
     return seen
 
 
-def score(session, labels, server='codebase-memory-mcp'):
+def score(session, labels, server='codebase-memory-mcp', policy_version='1.5.7'):
     report = inventory(session, server)
     validate_tree(labels)
     require(isinstance(labels, dict) and {'schema_version', 'session_sha256', 'cbm_server', 'independent_reference', 'reviewer', 'cases'} <= set(labels) <= {'schema_version', 'session_sha256', 'cbm_server', 'independent_reference', 'reviewer', 'cases', 'query_bindings'}
@@ -374,7 +411,7 @@ def score(session, labels, server='codebase-memory-mcp'):
             and labels['independent_reference'] is True and safe(labels['reviewer']) and isinstance(labels['cases'], list), 'invalid labels')
     events = {e['event_id']: e for e in session['events']}
     idx = indexes(events)
-    other = other_operations(events, idx, server)
+    other = other_operations(events, idx, server, policy_version)
     other_by_event = defaultdict(list)
     for i, op in enumerate(other):
         for eid in op['event_ids']:
@@ -455,6 +492,10 @@ def score(session, labels, server='codebase-memory-mcp'):
         for name in ('material_fidelity', 'coverage_handled', 'mandatory_gates_preserved', 'effects_authorised', 'independence_preserved'):
             if j[name]['state']=='pass':
                 supported[name] &= bool(j[name]['artifact_ref'] and (set(j[name]['event_ids']) & terminal_ids))
+        uncertain_effects = [o for o in native if o['tool_class'] in ('unknown', 'mcp-unknown-effect', 'skill-invocation', 'execution-or-watch') and o['request_event_ids']]
+        if uncertain_effects and j['effects_authorised']['state'] == 'pass':
+            effect_ids = set(j['effects_authorised']['event_ids'])
+            supported['effects_authorised'] &= all(o['terminal_event_ids'] and set(o['terminal_event_ids']) <= effect_ids for o in uncertain_effects)
         quality = identity_bound and all(supported[name] and v['state'] in ('pass', 'not-applicable') for name,v in j.items())
         if ops:
             quality &= all(j[name]['state']=='pass' for name in ('scope_authorised','material_fidelity','coverage_handled','current_source_verified','effects_authorised'))
@@ -517,7 +558,7 @@ def score(session, labels, server='codebase-memory-mcp'):
         adjudications[name] = {'labelled_states':dict(tally), **rate(tally['pass'], tally['pass']+tally['fail'], tally['unknown']), 'not_applicable':tally['not-applicable']}
     unnecessary = sum(c['observed_cbm_request'] and c['judgements']['retrieval_appropriate']['state']=='fail' and c['judgement_binding_present']['retrieval_appropriate'] for c in results)
     appropriate = sum(c['observed_cbm_request'] and c['judgements']['retrieval_appropriate']['state']=='pass' and c['judgement_binding_present']['retrieval_appropriate'] for c in results)
-    report.update(query_identity_evaluation=duplicate_candidates(labels.get('query_bindings', []), report, events, results),
+    report.update(tool_policy_version=policy_version, query_identity_evaluation=duplicate_candidates(labels.get('query_bindings', []), report, events, results),
                   other_operations=other, unlabelled_other_operation_indices=[i for i, e in enumerate(native_sets) if not e & used],
                   record_type='cbm_labelled_report', labels_sha256=digest(labels), cases=results,
                   unlabelled_event_ids=sorted(events.keys()-used), graph_suitable_attempts=len(eligible), eligibility_counts=dict(Counter(c['eligibility'] for c in results)),
@@ -534,11 +575,13 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='command', required=True)
     for command in ('inventory', 'score'):
         p = sub.add_parser(command); p.add_argument('session'); p.add_argument('--cbm-server', default='codebase-memory-mcp')
-        if command == 'score': p.add_argument('labels')
+        if command == 'score':
+            p.add_argument('labels')
+            p.add_argument('--policy-version', choices=POLICY_VERSIONS, default='1.5.7')
     args = parser.parse_args(argv)
     try:
         session = document(args.session, MAX_SESSION)
-        result = inventory(session, args.cbm_server) if args.command == 'inventory' else score(session, document(args.labels, MAX_LABELS), args.cbm_server)
+        result = inventory(session, args.cbm_server) if args.command == 'inventory' else score(session, document(args.labels, MAX_LABELS), args.cbm_server, args.policy_version)
         print(json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2))
         return 0
     except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
