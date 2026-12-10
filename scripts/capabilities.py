@@ -202,16 +202,59 @@ def main(argv=None):
     parser.add_argument('--required-task-servers', nargs='+', help='Exact operator-declared required task backend registrations')
     parser.add_argument('--discover-project-mcp', action='store_true', help='Explicitly inspect project .mcp.json declarations; not host runtime discovery')
     parser.add_argument('--inspect-routing-sources', action='store_true', help='Inspect bounded project instruction files for possible routing conflicts; not actual loaded context')
+    parser.add_argument('--plan-explicit-profile', action='store_true', help='Plan reviewed explicit named code and task profiles; no apply')
+    parser.add_argument('--inventory-complete', action='store_true', help='Operator attests complete effective server inventory for this explicit profile')
+    parser.add_argument('--inspect-mcp-scopes', action='store_true', help='Passive declared user/local/project inventory; no connection')
+    parser.add_argument('--require-role', action='append', default=[])
+    parser.add_argument('--require-capability', action='append', default=[])
+    parser.add_argument('--observation', type=Path, help='Runtime evidence import (not yet qualified)')
+    parser.add_argument('--probe-mcp', action='store_true', help='Explicit selected native stdio probe, not Claude actor proof')
+    parser.add_argument('--probe-server',help='Exact reviewed native declaration name')
+    parser.add_argument('--probe-binary-sha256',help='Independently reviewed executable digest')
+    parser.add_argument('--probe-registration-sha256',help='Digest of independently reviewed scope, name, physical command and arguments')
+    parser.add_argument('--allow-probe-network',action='store_true')
+    parser.add_argument('--allow-probe-auth',action='store_true')
+    parser.add_argument('--allow-probe-auto-index',action='store_true')
+    parser.add_argument('--observation-scope',choices=('native','evaluation'),default='native',help='Evaluation-only gates do not certify the live target')
     args = parser.parse_args(argv)
     try:
+        if args.plan_explicit_profile:
+            if args.action!='status' or not args.inventory_complete or args.registered_mcp_servers is None or args.required_task_servers is None: raise ValueError('complete reviewed code/task inventory required')
+            install.validate_server_names(args.registered_mcp_servers, allow_empty=True);install.validate_server_names(args.required_task_servers, allow_empty=True)
+            if set(args.required_task_servers)-set(args.registered_mcp_servers):raise ValueError('task registration absent from inventory')
+            root=physical_root(args.target)
+            code=['--mcp-servers',*args.registered_mcp_servers] if args.registered_mcp_servers else ['--native-only']
+            task=['--task-mcp-servers',*args.required_task_servers] if args.required_task_servers else ['--no-task-tools']
+            print(json.dumps({'argv':[sys.executable,'-B',str(Path(install.__file__).resolve()),'install','--target',str(root),*code,*task,'--dry-run'],'inventory':'operator-attested, not independently verified','native_tools':{k:list(v) for k,v in install.NATIVE.items()},'new_registration_requires_refresh':True,'unrestricted_inheritance':False,'applied':False},indent=2));return 0
+        if args.inventory_complete:raise ValueError('inventory attestation requires explicit profile planning')
+        if not args.probe_mcp and any((args.probe_server,args.probe_binary_sha256,args.probe_registration_sha256,args.allow_probe_network,args.allow_probe_auth,args.allow_probe_auto_index)):raise ValueError('probe options require explicit active probe')
+        if args.observation_scope=='evaluation' and not args.observation:raise ValueError('evaluation gate requires observation')
         if args.action == 'discover':
-            if args.registered_mcp_servers is not None or args.required_task_servers is not None or args.inspect_routing_sources:
+            if args.registered_mcp_servers is not None or args.required_task_servers is not None or args.inspect_routing_sources or args.inspect_mcp_scopes or args.require_role or args.require_capability or args.probe_mcp or args.observation:
                 raise ValueError('Use status for inventory comparison')
             report = project_registrations(physical_root(args.target))
             print(json.dumps(report, indent=2))
             return 0
         report = status(args.target, args.registered_mcp_servers, args.required_task_servers, args.discover_project_mcp, args.inspect_routing_sources)
+        if args.inspect_mcp_scopes:
+            from claude_scopes import inventory
+            cfg = os.environ.get('CLAUDE_CONFIG_DIR')
+            report['scope_inventory'] = inventory(physical_root(args.target), Path.home().resolve(), Path(cfg).absolute() if cfg else None)
+        if args.probe_mcp:
+            from capability_runtime import probe
+            cfg=os.environ.get('CLAUDE_CONFIG_DIR')
+            report['active_probe']=probe(physical_root(args.target),Path.home().resolve(),args.probe_server,Path(cfg).absolute() if cfg else None,args.probe_binary_sha256,args.allow_probe_network,args.allow_probe_auth,args.allow_probe_auto_index,args.probe_registration_sha256)
+        if args.observation:
+            from capability_runtime import observed_run
+            report['runtime_observation']=observed_run(args.observation,physical_root(args.target))
+        if args.require_role or args.require_capability:
+            roles = set(install.selected_agent_names())
+            if set(args.require_role)-roles or any(not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',v) for v in args.require_capability): raise ValueError('invalid runtime requirement')
+            from capability_runtime import requirements
+            report['required_runtime_gates']=requirements(report.get('runtime_observation',{}),args.require_role,args.require_capability,args.observation_scope=='evaluation')
+            print(json.dumps(report,indent=2));return 0 if report['required_runtime_gates']['status']=='verified-evaluation-only' else 1
         print(json.dumps(report, indent=2))
+        if args.probe_mcp and report['active_probe']['connection']!='native-stdio-handshake-observed':return 1
         return 0 if (report['installed'] and report.get('static_status') == 'match' and
                      report.get('required_task_selection_status') in ('not-assessed', 'declared-only', 'inherited-policy')) else 1
     except (OSError, ValueError, TypeError, KeyError, RecursionError):

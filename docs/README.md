@@ -18,3 +18,7 @@ The operator CLI and current source take precedence for descriptions of implemen
 For retrieval changes see [optional retrieval recipes](../references/retrieval.md) and [offline evaluation](evaluation.md).
 
 - [Capability validation](capability-validation.md): effective tooling, MCP, skills, known-positive fixtures and live probes.
+
+- [Experimental runtime harness and release identity](evaluation-harness.md): implemented subset, safety boundary and commands. See also [evaluation security](evaluation-security.md).
+
+- [Experimental runtime-harness management](runtime-harness-management.md): passive inventory, CBM reconciliation, native installer preview and routing observation.

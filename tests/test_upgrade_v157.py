@@ -69,7 +69,7 @@ class UpgradeTests(unittest.TestCase):
                     self.assertEqual(I.VERSION,new['version'])
                     self.assertEqual(old['roles'],new['roles'])
                     self.assertEqual(old['layout'],new['layout'])
-                    self.assertEqual(old['schema'],new['schema'])
+                    self.assertEqual(4,new['schema']); self.assertEqual(I.RELEASE,new['release_id'])
                     for key in ('turns','server','tools','task_tools'):
                         self.assertEqual(old['config'][key],new['config'][key])
                     for rel in ('.claude/settings.local.json','.claude/agents/custom.md'):

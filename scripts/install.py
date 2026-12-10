@@ -13,8 +13,10 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.8'
-RELEASE = '1.5.8-RC6'
+VERSION = '1.5.7'
+DISPLAY_RELEASE = '1.5.7-RC1'
+RELEASE_ID = '1.5.7-RC1+runtime-harness'
+RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -192,12 +194,9 @@ def state(root):
     obj = json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
     if (not isinstance(obj, dict) or type(obj.get('schema')) is not int
             or obj.get('product') != PRODUCT or obj.get('version') != VERSION
-            or obj['schema'] not in (2, 3)):
+            or obj['schema'] != 4 or obj.get('release_id') != RELEASE_ID):
         raise ValueError('Unsupported TokenMiser manifest; use upgrade for a supported predecessor or its original installer for removal')
-    schema = obj['schema']
-    fields = {'product', 'schema', 'version', 'config', 'files', 'layout', 'roles'}
-    if schema == 3:
-        fields.add('agents_md')
+    fields = {'product', 'schema', 'version', 'release_id', 'config', 'files', 'layout', 'roles', 'agents_md'}
     if set(obj) != fields or not isinstance(obj['files'], dict):
         raise ValueError('Invalid ownership manifest')
     roles = obj['roles']
@@ -209,9 +208,9 @@ def state(root):
     if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit', 'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode'}:
         raise ValueError('Invalid manifest config')
     validate(config)
-    if schema == 3:
+    if obj['agents_md'] is not None:
         validate_block_metadata(obj['agents_md'])
-    expected = {p: digest(v) for p, v in render(config, schema == 3, roles).items()}
+    expected = {p: digest(v) for p, v in render(config, obj['agents_md'] is not None, roles).items()}
     if obj['files'] != expected:
         raise ValueError('Manifest does not match current release configuration')
     return raw, obj
@@ -473,11 +472,9 @@ def render(config, agents_md=False, roles=None):
 
 
 def manifest(root, config, desired, block=None, roles=None):
-    obj = {'product': PRODUCT, 'schema': 3 if block is not None else 2, 'version': VERSION,
+    obj = {'product': PRODUCT, 'schema': 4, 'version': VERSION, 'release_id': RELEASE_ID, 'agents_md': block,
            'config': config, 'layout': layout(root), 'roles': resolve_roles(roles),
            'files': {p: digest(v) for p, v in desired.items()}}
-    if block is not None:
-        obj['agents_md'] = block
     return (json.dumps(obj, indent=2, sort_keys=True) + '\n').encode()
 
 
@@ -774,6 +771,10 @@ def workspace_lock(root):
 
 
 def main(argv=None):
+    actual = list(sys.argv[1:] if argv is None else argv)
+    if actual and actual[0] == 'routing-policy':
+        from routing_policy import main as routing_main
+        return routing_main(actual[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('install', 'upgrade', 'rollback', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove', 'global-search'), nargs='?', default='install')
     parser.add_argument('--agents', nargs='+', choices=('all', *ROLES), help='Desired capability groups, including dependencies; omitted retains current selection or defaults to all')
@@ -815,7 +816,7 @@ def main(argv=None):
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
     parser.add_argument('--allow-global-search', action='store_true', help='With global-search only: add exact Glob/Grep to user-scope permissions.allow (does not restore omitted tools)')
     parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--version', action='version', version=VERSION)
+    parser.add_argument('--version', action='version', version=RELEASE_ID)
     args = parser.parse_args(argv)
     try:
         if args.action == 'global-search':
@@ -929,7 +930,7 @@ def main(argv=None):
                                   'permission_mode': config.get('permission_mode', 'default'),
                                   'inherited_server_selectors': config.get('mcp_servers'),
                                   'target': str(root), 'manifest': STATE, 'owned_files': inventory,
-                                  'owns_agents_md_block': bool(owned and 'agents_md' in owned),
+                                  'owns_agents_md_block': bool(owned and owned.get('agents_md') is not None),
                                   'status': 'owned manifest only; run check for file integrity'}, indent=2))
                 return 0
             if args.action in ('add', 'remove'):
@@ -1104,7 +1105,7 @@ def main(argv=None):
                     print('WARNING: experimental global MCP wildcard requires target-client validation; see docs/capability-validation.md.')
                 if 'mcp_servers' not in config and config.get('inherit_mcp') and not config.get('legacy_inherit') and not config.get('global_mcp'):
                     print('NOTICE: code/document MCP selection uses the configured CBM registration only; list actual additional code servers with --mcp-servers.')
-                use_agents_md = bool(owned and 'agents_md' in owned) if args.agents_md is None else args.agents_md
+                use_agents_md = bool(owned and owned.get('agents_md') is not None) if args.agents_md is None else args.agents_md
                 print(f'Delegation: {AGENTS_MD if use_agents_md else RULE}')
                 if use_agents_md:
                     print('Verify AGENTS.md is loaded by your Claude session and nested agents; no CLAUDE.md changes made.')

@@ -1,6 +1,6 @@
 # TokenMiser — development entry point
 
-TokenMiser v1.5.8-RC5 is a project-local Claude Code specialist suite with optional shared CBM, experimental managed OKF, opt-in recorder/observability and offline evaluation. Host MCP and skills are inherited by default across all roles; explicit native/named/CBM profiles and independent task/approval policies remain available. No automatic permission grants or subsystem schemas. Separate explicitly authorised global search approval only. Start with the assignment, authorised physical checkout, dirty state, exclusive write scope and acceptance criteria. Do not modify a live harness.
+TokenMiser v1.5.7-RC1 (runtime-harness edition; revision 5, incomplete candidate) is a project-local Claude Code specialist suite with optional shared CBM, experimental managed OKF, opt-in recorder/observability and offline evaluation plus an experimental local runtime harness. See [runtime-harness guide](docs/evaluation-harness.md) and [management interfaces](docs/runtime-harness-management.md); no native qualification or full acceptance yet. Host MCP and skills are inherited by default across all roles; explicit native/named/CBM profiles and independent task/approval policies remain available. No automatic permission grants or subsystem schemas. Separate explicitly authorised global search approval only. Start with the assignment, authorised physical checkout, dirty state, exclusive write scope and acceptance criteria. Do not modify a live harness.
 
 ## Find the implementation
 
@@ -13,7 +13,7 @@ TokenMiser v1.5.8-RC5 is a project-local Claude Code specialist suite with optio
 | CBM | `scripts/cbm.py`, `cbm_trusted.py`, `cbm_protocol.py`, `cbm_state.py`, `cbm_preflight.py`, `tests/test_cbm*.py` | [Architecture](docs/cbm-architecture.md), [security](docs/cbm-security.md), mode-specific [installation](docs/cbm-installation.md) |
 | Knowledge | `scripts/knowledge.py`, `knowledge_*.py`, `schemas/`, `skills/tokenmiser-knowledge/`, `vendor/okf/`, `tests/test_knowledge*.py` | [Architecture](docs/knowledge-architecture.md), [operations](docs/knowledge-operations.md), [schema](docs/knowledge-schema.md) |
 | Capture/export | `scripts/recorder.py`, `observability.py`, `observability_otlp.py`, `tests/test_recorder*.py`, `test_observability.py` | [Recorder](docs/recorder.md), [observability](docs/observability.md) |
-| Evaluation | `evals/`, `tests/*oracle.py`, `tests/fixtures/`, `tests/test_evidence_lifecycle.py` | [Evaluation](docs/evaluation.md), [runtime gates](docs/runtime-validation.md) |
+| Evaluation | `evals/run.py`, `evals/harness/`, `tests/*oracle.py`, `tests/fixtures/`, `tests/test_evidence_lifecycle.py` | [Evaluation](docs/evaluation.md), [runtime gates](docs/runtime-validation.md) |
 
 Paths abbreviated within each row refer to the same directory as the preceding full path. Source, renderer, actual CLI and reproducible tests establish implemented behaviour. Original design requirements are separate: use the [contract register](docs/specifications/README.md) only when relevant; report deviations, do not silently redefine them.
 
@@ -34,3 +34,5 @@ Paths abbreviated within each row refer to the same directory as the preceding f
 4. Follow [release checklist](docs/maintenance.md#release-checklist): verify archive and clean extraction, record exact commands/results/limitations. Retain the owning prior package. Do not change version without authority or commit/push without instruction.
 
 See [documentation map](docs/README.md) for targeted reading and [limitations](docs/limitations.md) for unresolved gates. No need to preload the operator manual or historical contracts for routine development.
+
+For the experimental headless evaluator, start with `evals/run.py`, `evals/harness/`, `tests/test_runtime_harness.py` and [evaluation harness](docs/evaluation-harness.md). Do not treat mock output as native qualification.

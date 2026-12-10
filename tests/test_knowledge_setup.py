@@ -110,7 +110,7 @@ class SetupCliTests(unittest.TestCase):
             self.assertEqual('committed',json.loads(intent.read_text())['state'])
         self.assertEqual(0o775,stat.S_IMODE(self.harness.stat().st_mode))
         proc=subprocess.run([sys.executable,'-B',str(BASE/'scripts/install.py'),'install','--target',str(self.harness),'--knowledge','--dry-run'],env=self.env,umask=0o002,capture_output=True,text=True,timeout=20)
-        self.assertEqual(0,proc.returncode,(proc.stdout,proc.stderr)); self.assertIn('Process umask 0002',proc.stderr); self.assertIn('Source path',proc.stderr)
+        self.assertEqual(0,proc.returncode,(proc.stdout,proc.stderr)); self.assertIn('Current process umask 0002 permits group write',proc.stderr); self.assertIn('Source path',proc.stderr)
         self.assertFalse((self.harness/'.claude/skills/tokenmiser-knowledge/SKILL.md').exists())
         # A registry transaction really pending must suppress aggregate readiness.
         store=OperatorStore(self.loc); row={'id':str(uuid4()),'slug':'next','title':'Next','description':'Next','project_ids':[str(uuid4())],'classification':'internal','enabled':True}

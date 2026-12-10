@@ -71,3 +71,5 @@ python3 -B "$CBM" --hardened reconcile
 ```
 
 The confirmation is an operator attestation, not automatic job cancellation. Clearing it does not validate an index. Managed stop, removal and root revocation refuse unresolved index intents. Do not remove intent files manually. Reconciliation holds the cooperating lock, so new TokenMiser frontend launches fail closed during that operation and must use source fallback; existing native clients are not terminated.
+
+See also [experimental runtime-harness management interfaces](runtime-harness-management.md) for the reviewed candidate; native qualification remains outstanding.

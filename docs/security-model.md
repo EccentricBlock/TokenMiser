@@ -66,3 +66,5 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 ## Specialist routing (v1.5.4)
 
 [Specialist-first policy](specialist-routing.md) is instruction-based, not a host target restriction. Generic-agent substitution is prohibited for specialist duties, but generic agents are not globally disabled. The routing policy introduces no permission grant, Agent target enforcement, runtime hook or delegation authority. v1.5.7 changes native requests independently. Missing or denied specialists leave independent gates unresolved; use only authorised fallback and report actual attempted calls/effects.
+
+Revision 5 defaults to a tested Linux namespace adapter with an outer synthetic effect service. Native client compatibility, complete resource containment and external egress remain unqualified; the legacy read-only attested mode is not OS confinement. Use a disposable account/VM. See [evaluation security](evaluation-security.md).

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Runtime acceptance](runtime-validation.md) · [Maintenance](maintenance.md)
 
-TokenMiser aims to reduce cost per accepted assignment, not simply per-token price. Use deterministic parsers, compilers, Git, formatters and test runners before spending inference on mechanical work. Haiku handles scoped evidence and documentation; Sonnet handles bounded engineering, diagnostics and review; Opus handles authorised high-risk/model-limited work. Keep small lookups local, isolate large contexts, and avoid routing every task through every agent. Cost savings are not yet measured.
+TokenMiser aims to reduce cost per accepted assignment, not simply per-token price. Use deterministic parsers, compilers, Git, formatters and test runners before spending inference on mechanical work. Haiku handles scoped evidence and documentation; Sonnet handles bounded engineering, diagnostics and review; Opus handles authorised high-risk/model-limited work. Keep small lookups local, isolate large contexts, and avoid routing every task through every agent. Cost savings are not yet measured. The experimental [runtime harness](evaluation-harness.md) now runs distinct ordinary-parent and specialist treatments on matched synthetic objectives, independently grades shared correctness and records host usage; native qualification and full scenario coverage are outstanding.
 
 ## Evaluation plan
 
@@ -54,3 +54,5 @@ Use the [routing evaluation protocol](specialist-routing.md) and `evals/routing.
 ## Evidence-preserving retrieval (v1.5.6)
 
 Use the [optional retrieval recipes](../references/retrieval.md) and [pilot protocol](../evals/cbm-pilot/README.md). The read-only `evals/cbm_utilisation.py` inventories existing private schema-2 session exports and scores independently labelled attempts; `evals/cbm_benchmark.py` aggregates a predeclared matched manifest. Captured response bytes are canonical recorded JSON bytes, not actual model tokens or wire usage. Missing capture, independent judgement, attribution or price stays unknown. No native/live results or savings are claimed.
+
+The new experimental `evals/run.py` supports a limited headless execution path. See [evaluation harness](evaluation-harness.md); all existing offline commands remain unchanged.

@@ -1,5 +1,18 @@
 # TokenMiser changelog
 
+## 1.5.7-RC1+runtime-harness
+
+- Revision 5 (unpublished): add credential-free executable candidate-bound red/green/truth assurance and independent Reviewer return validation; actual ordinary-parent comparison and disposable model/effort/role treatments; nested delegation and Advanced authority checks; protected synthetic graph, real disposable Git worktree and RC6 rollback cases; independent downstream exact-reference consumer; active admitted doctor and selected native MCP probe, validated evaluation observation import and native CBM project inventory; protected operator-authorised narrow routing denial hook; schema-3 attempt seals and indexed evidence with explicit migration, owned workspace ledger and cleanup; concise objective-led capability recovery. Catalogue: 59 cases (53 inference, six offline). Complete mandatory scenario set, native freshness, existing-harness admission, strong resource/egress controls and full acceptance remain incomplete.
+
+- Revision 4 (unpublished): introduce default Linux namespace evaluator, runner-owned task backend and effect journal, exact hook/stream/operation correlation, restricted deterministic mutation oracles, exact source/task answer checks, nine-role late-added skill cases, strict non-secret config and explicitly admitted inherited environment authentication. Expand to 46 cases. Native host contract, complete scenario coverage, assurance and other mandatory acceptance remain incomplete.
+
+- Revision 3 (unpublished): authenticate pagination cursors, bound excerpt scans, preserve actual tool/terminal coordinates and host usage without inferring actor identity; add evaluation schema-2 metadata integrity and atomic evidence publication, verify artefacts before resume, reject invalid comparison cohorts and conflicting credential/endpoint mapping. Tighten CBM environment identity and rollback fingerprint checks; distinguish native process completion from verified update. All native and incomplete acceptance gates remain open.
+
+- Introduce unique installer release identity and schema 4, with RC6 compatibility renderer. This is an incomplete runtime-harness candidate, not a qualified release.
+- Add experimental local runner, private SQLite attempt store, named authentication mapping, bounded process capture, optional launcher and bounded search MCP.
+- Reviewed candidate: correct duplicate-terminal handling, full fixture drift detection, failed-attempt budget accounting, search byte and line accounting and secret scanning; add bounded concurrent scheduling and read-only timeout retries.
+- Add 25 partial cases spanning 15 suites, four credential-free offline oracles, strict task-field equality and stateful synthetic backend unit tests. Add passive capability inventory, CBM scoped reconciliation/rollback, reviewed native installer plans, passive worktree fingerprints and opt-in routing observation. Native enforcement, independent actor/effect qualification and complete suite coverage remain outstanding.
+
 ## 1.5.8-RC6
 
 - Make named specialist routing a prerequisite to substantive execution across the suite; all task operations require Task-Clerk even within mixed work. Bound local exceptions and require current blocker plus explicit requester exception for direct substitution; independent gates remain mandatory.

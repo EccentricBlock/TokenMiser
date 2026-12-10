@@ -64,3 +64,7 @@ The synthetic positive response contract in `evals/capability_audit.py` is not a
 ## Current assurance
 
 RC6 retains RC4 defaults for documented host-pool inheritance, not an unverified positive global selector. Add a harmless authorised MCP registration in the disposable client after installation and confirm a fresh instance of each role can invoke it and a new skill without reinstalling; verify actual tool observations, no mutations and the original definition hash. Repeat positive native search for read-only roles. Explicit named selectors remain the alternative if inherited native search is unavailable. No actual Claude Code, VS Code, CBM, task-backend, gateway, provider billing or independent reviewer trials are established by the release tests. All live probes remain open. Consult [limitations](limitations.md).
+
+Optional `scripts/claude_launch.py` and `scripts/search_mcp.py` are experimental, operator-enabled only. See [evaluation harness](evaluation-harness.md).
+
+See also [experimental runtime-harness management interfaces](runtime-harness-management.md) for the reviewed candidate; native qualification remains outstanding.

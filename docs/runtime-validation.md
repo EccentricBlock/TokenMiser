@@ -246,3 +246,5 @@ See normative §11 acceptance A01–A43. All O+L rows need actual authorised dis
 ## v1.5.4 specialist routing acceptance
 
 Use the [routing protocol](specialist-routing.md) and authored case objectives without revealing expected routes to the evaluated model. Verify loaded policy and actual named requests, caller authority, correlated child starts, missing/denied specialists and independent gate retention. Compare matched v1.5.3/v1.5.4 sessions; report every attempt, including generic substitutions, failed/unknown calls, authorised local fallback and absent observations. Do not treat front matter, synthetic replay, a correct requested agent or a clean handback as live enforcement.
+
+The runtime-harness candidate is incomplete. L01–L06 are not run; the fake CLI does not qualify Claude, CBM, gateway, or IDE behaviour. See [evaluation harness](evaluation-harness.md).

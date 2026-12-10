@@ -1025,6 +1025,15 @@ def dispatch(argv=None):
                 print('CBM operation refused or incomplete: '+str(exc), file=sys.stderr)
                 return 1
         return main(argv)
+    if argv and argv[0]=='resolve-project':
+        from cbm_binding import main as binding_main
+        return binding_main(argv)
+    if argv and argv[0] in ('native-plan','native-apply'):
+        from cbm_native_plan import main as native_main
+        return native_main(argv)
+    if argv and argv[0] in ('reconcile','reconcile-rollback'):
+        from cbm_reconcile import main as scope_main
+        return scope_main(argv)
     from cbm_trusted import main as trusted_main
     return trusted_main(argv)
 
