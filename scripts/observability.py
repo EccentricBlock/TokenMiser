@@ -147,7 +147,7 @@ def normalize(c, e, clock=None):
 
 
 @contextmanager
-def database(c,R,create=True):
+def database(c,R,create=True,timeout=0.3):
     root=R.log_dir(c); path=root/'observability.sqlite3'
     if not path.exists() and not path.is_symlink():
         if not create: yield None; return
@@ -156,9 +156,9 @@ def database(c,R,create=True):
     for suffix in ('-journal','-wal','-shm'):
         side=Path(str(path)+suffix)
         if side.exists() or side.is_symlink(): R.safe_file(side,private=True)
-    db=sqlite3.connect(str(path),timeout=0.3)
+    db=sqlite3.connect(str(path),timeout=timeout)
     try:
-        db.execute('PRAGMA busy_timeout=300'); db.execute('PRAGMA synchronous=FULL')
+        db.execute('PRAGMA busy_timeout='+str(int(timeout*1000))); db.execute('PRAGMA synchronous=FULL')
         db.execute('PRAGMA journal_mode=DELETE'); db.execute('PRAGMA temp_store=MEMORY')
         db.executescript('''CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE NOT NULL, session TEXT NOT NULL, op_key TEXT, data BLOB NOT NULL);
           CREATE INDEX IF NOT EXISTS events_session ON events(session,seq);
@@ -205,8 +205,12 @@ def capture(c,R,e):
                 data=R.read(path,c['file_bytes']); value=data.decode('utf-8')
                 ev['payload']['transcript_snapshot']={'text':value,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data),'observed_at_ns':time.time_ns(),'complete':False}
             except (OSError,ValueError,UnicodeError,TypeError): ev['flags'].append('transcript_unavailable')
+    return append_event(c,R,ev)
+
+
+def append_event(c,R,ev,timeout=0.3):
     raw=json.dumps(ev,ensure_ascii=True,allow_nan=False,separators=(',',':')).encode()
-    with database(c,R) as db, db:
+    with database(c,R,timeout=timeout) as db, db:
         if db.execute('SELECT 1 FROM events WHERE id=?',(ev['event_id'],)).fetchone(): return ev
         # Logical bytes counter and physical page cap; no history scan in the journal hot path.
         used=get(db,'event_bytes',0)
@@ -224,6 +228,45 @@ def capture(c,R,e):
         put(db,'event_bytes',used+len(raw))
         if 'payload_oversize' in ev['flags'] or 'envelope_oversize' in ev['flags']: put(db,'dropped_payload',get(db,'dropped_payload',0)+1)
     return ev
+
+
+POLICY_OPERATIONS = frozenset({'shell','skill.injection','ide.execution','unknown', *('shell.'+n for n in ('files','search','read','stat','git-status','git-diff','git-log','git-show'))})
+POLICY_REASONS = frozenset({'invalid_event','actor_conflict','unaffected_actor','skill_shell_not_authorised','unknown_actor','ide_execution_not_authorised','unexpected_tool','shell_disabled','invalid_tool_input','unsafe_execution_option','root_not_admitted','wrapper_required','validated_operation'})
+
+
+def capture_policy(c,R,event,role,profile,result,version):
+    """Append metadata through the existing journal; never copy native payloads."""
+    if c['mode']=='off':return None
+    if profile not in ('disabled','read-only','inherited') or version!='1.5.7.1-RC1':return None
+    verdict,reason,operation=result
+    if verdict not in ('defer','deny','unavailable') or reason not in POLICY_REASONS or operation not in POLICY_OPERATIONS:return None
+    def safe_id(value):return value if isinstance(value,str) and SAFE_ID.fullmatch(value) else None
+    session=safe_id(event.get('session_id'))
+    if not session:return None
+    aid=safe_id(event.get('agent_id')); raw=event.get('agent_type')
+    name=raw.lower() if isinstance(raw,str) and raw.lower() in SPECIALISTS else None
+    if role in SPECIALISTS and name in (None,role):name=role
+    actor='subagent' if aid and name else 'unknown'
+    # Unknown actor must not bypass per-agent exclusions or become root.
+    if actor=='unknown' and (restricted(c) or not c.get('capture_all')):return None
+    level=policy(c,actor,name)
+    if level=='off':return None
+    hook=event.get('hook_event_name')
+    if hook not in ('PreToolUse','PreSkillShellCommand'):return None
+    tid=safe_id(event.get('tool_use_id')) if hook=='PreToolUse' else None
+    tool=event.get('tool_name') if hook=='PreToolUse' else None
+    if tool not in ('Bash','mcp__ide__executeCode'):tool=None
+    attrs={'tool_name':tool,'requested_agent_type':None,'requested_model':None,'model':None,'permission_mode':None,'resume_requested':False,'effort':None,'session_source':None,
+           'policy_decision':verdict,'policy_reason':reason,'policy_operation':operation,'shell_profile':profile,'policy_version':version}
+    ev={'schema_version':2,'event_type':'policy.decision','source':{'harness':'claude-code','hook':hook,'host_version':None,'profile':'readonly-policy-v1'},
+        'project_id':digest('project',c['project']),'session_id':session,'prompt_id':safe_id(event.get('prompt_id')),'actor_id':aid,'actor_kind':actor,'agent_type':name,'tool_use_id':tid,'target_agent_id':None,
+        'native_trace_id':None,'native_span_id':None,'observed_at_ns':time.time_ns(),'capture_level':'metadata','outcome':'observed','attributes':attrs,'flags':['missing_actor_id'] if actor=='unknown' else [],'payload':{}}
+    # The skill command ID is a separate coordinate, never a transcript tool ID.
+    skill_id=safe_id(event.get('tool_use_id')) if hook=='PreSkillShellCommand' else None
+    if skill_id:attrs['skill_command_id']=skill_id
+    identity={k:v for k,v in ev.items() if k!='observed_at_ns'}
+    ev['event_id']=digest('policy',identity,skill_id) if tid or skill_id else uuid.uuid4().hex
+    return append_event(c,R,ev,timeout=0)
 
 
 def events(db,session=None):
@@ -273,7 +316,7 @@ def graph(rows):
         edge(sn,actor,'contains',eid)
         observation=node('observation',eid,event_id=eid,event_type=e['event_type'],observed_at_ns=e['observed_at_ns'],outcome=e['outcome'])
         edge(inter,observation,'contains',eid,'verified' if prompt else 'unlinked'); edge(actor,observation,'observes',eid)
-        if e['tool_use_id'] and e['attributes']['tool_name']:
+        if e['event_type']!='policy.decision' and e['tool_use_id'] and e['attributes']['tool_name']:
             op=node('operation',p,s,e['actor_kind'],aid,e['tool_use_id'],tool_use_id=e['tool_use_id'],actor_id=aid,tool_name=e['attributes']['tool_name'])
             operations.setdefault(op,[]).append(e); edge(actor,op,'executes',eid); edge(op,observation,'contains',eid)
             if e['target_agent_id'] and e['event_type']=='delegation.result' and e['outcome'] in ('completed','async_launched'):

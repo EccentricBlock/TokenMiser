@@ -1,8 +1,8 @@
-# TokenMiser v1.5.7-RC1 (runtime-harness edition — revision 5, incomplete candidate)
+# TokenMiser v1.5.7.1-RC1 (incomplete candidate)
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
-**Release status:** incomplete candidate, machine identity `1.5.7-RC1+runtime-harness`; schema-4 ownership distinguishes the historical `1.5.7-RC1`. Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
+**Release status:** incomplete candidate, machine identity `1.5.7.1-RC1`. Investigator requests guarded read-only shell by default but it remains disabled until native canaries pass. Explicit inherited shell is available without an MCP/skill allowlist. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
 
 ## Specialist architecture
 
@@ -126,7 +126,7 @@ python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 ```
 
-Supports v1.5.5, v1.5.6 RC1/Final, historical v1.5.7 RC1/Final and v1.5.8 RC1–RC6; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
+Supports the exact revision-5 runtime-harness predecessor, v1.5.5, v1.5.6 RC1/Final, historical v1.5.7 RC1/Final and v1.5.8 RC1–RC6; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
 
 ## Documentation and validation
 

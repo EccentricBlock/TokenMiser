@@ -25,8 +25,8 @@ flowchart TD
 
 | Boundary | Configured control | Residual risk / operator control |
 | --- | --- | --- |
-| Investigator | Explicit native requests; direct Bash/Edit/Write/Agent/NotebookEdit excluded; leaf by instruction | Native reads and graph queries can disclose outside scope unless externally restricted |
-| Reviewer tiers | Explicit native requests; direct Bash/Edit/Write/NotebookEdit excluded; Agent limited by instruction to Investigator | LSP server/plugin trust and server-side access still required |
+| Investigator | Explicit native requests; Bash profile-dependent; direct Edit/Write/Agent/NotebookEdit excluded; leaf by instruction | Native reads and graph queries can disclose outside scope unless externally restricted |
+| Reviewer tiers | Explicit native requests; Bash disabled by default; direct Edit/Write/NotebookEdit excluded; Agent limited by instruction to Investigator | LSP server/plugin trust and server-side access still required |
 | Engineer tiers | Explicit native requests, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
 | Diagnostics tiers | Same engineering tools, instruction-based test-only writes | Path restrictions must be enforced externally; test hooks/dependencies may execute production effects |
 | Documentarian | Edit/Write, no Bash/Agent, docs-only by instruction | Markdown can contain executable/normative instructions; enforce actual paths and protected sections |
@@ -68,3 +68,5 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 [Specialist-first policy](specialist-routing.md) is instruction-based, not a host target restriction. Generic-agent substitution is prohibited for specialist duties, but generic agents are not globally disabled. The routing policy introduces no permission grant, Agent target enforcement, runtime hook or delegation authority. v1.5.7 changes native requests independently. Missing or denied specialists leave independent gates unresolved; use only authorised fallback and report actual attempted calls/effects.
 
 Revision 5 defaults to a tested Linux namespace adapter with an outer synthetic effect service. Native client compatibility, complete resource containment and external egress remain unqualified; the legacy read-only attested mode is not OS confinement. Use a disposable account/VM. See [evaluation security](evaluation-security.md).
+
+The [read-only shell policy](readonly-shell.md) is a direct helper boundary, not whole-agent isolation. The inherited profile is behavioural only. Exact IDE notebook exclusion does not disable either IDE diagnostics server.

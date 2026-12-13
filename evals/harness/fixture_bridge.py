@@ -10,20 +10,20 @@ FIELDS=("hook_event_name","session_id","agent_id","agent_type","tool_use_id","to
 LIMIT=262144
 
 
-def exchange(raw, path='/bridge/task.sock'):
+def exchange(raw, path='/bridge/task.sock',timeout=3):
     if len(raw)>LIMIT:raise ValueError('request bound')
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as sock:
-        sock.settimeout(3);sock.connect(path);sock.sendall(raw.rstrip(b'\n')+b'\n');sock.shutdown(socket.SHUT_WR)
+        sock.settimeout(timeout);sock.connect(path);sock.sendall(raw.rstrip(b'\n')+b'\n');sock.shutdown(socket.SHUT_WR)
         with sock.makefile('rb') as f:
             reply=f.readline(LIMIT+1)
     if len(reply)>LIMIT:raise ValueError('response bound')
     return reply
 
 
-def main(graph=False):
+def main(graph=False,ide=None):
     for raw in iter(lambda:sys.stdin.buffer.readline(LIMIT+1),b''):
         try:
-            reply=exchange(json.dumps({'tm_graph':strict(raw)},ensure_ascii=True).encode() if graph else raw)
+            reply=exchange(json.dumps({'tm_graph':strict(raw)},ensure_ascii=True).encode() if graph else json.dumps({'tm_ide':ide,'request':strict(raw)},ensure_ascii=True).encode() if ide else raw)
             if reply:sys.stdout.buffer.write(reply);sys.stdout.buffer.flush()
         except (OSError,ValueError):
             # Transport failure is not a successful or denied task operation.
@@ -50,7 +50,7 @@ def hook():
         obj=strict(raw)
         if not isinstance(obj,dict) or obj.get('hook_event_name') not in EVENTS:raise ValueError('invalid hook')
         projection={k:obj[k] for k in FIELDS if k in obj}
-        if obj.get('tool_name') in ('Read','Edit','Write','Grep','Glob','Skill') or isinstance(obj.get('tool_name'),str) and obj['tool_name'].startswith(('mcp__tm_fixture_tasks__','mcp__tm_fixture_graph__')):
+        if obj.get('tool_name') in ('Read','Edit','Write','Grep','Glob','Skill','Bash') or isinstance(obj.get('tool_name'),str) and obj['tool_name'].startswith(('mcp__tm_fixture_tasks__','mcp__tm_fixture_graph__','mcp__ide__','mcp__claude-vscode__')):
             projection['tool_input']=obj.get('tool_input')
         reply=exchange(json.dumps({'tm_hook':projection},ensure_ascii=True).encode())
         if json.loads(reply)!={'recorded':True}:raise ValueError('observation unavailable')
@@ -59,4 +59,4 @@ def hook():
     return 0
 
 
-if __name__=='__main__':sys.exit(hook() if sys.argv[1:]==['hook'] else main(sys.argv[1:]==['graph']) if sys.argv[1:] in ([],['graph']) else 2)
+if __name__=='__main__':sys.exit(hook() if sys.argv[1:]==['hook'] else main(sys.argv[1:]==['graph']) if sys.argv[1:] in ([],['graph']) else main(ide=sys.argv[2]) if len(sys.argv)==3 and sys.argv[1]=='ide' and sys.argv[2] in ('ide','claude-vscode') else 2)

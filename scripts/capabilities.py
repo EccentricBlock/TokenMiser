@@ -140,11 +140,15 @@ def status(target, registered=None, required_task=None, discover_project=False, 
             policy = install.tool_policy(rel, config)
             role = install.role_name(rel)
             warnings = []
+            shell = install.shell_profile(rel, config)
+            native = list(install.NATIVE[role])
+            if shell['effective'] in ('read-only', 'inherited') and 'Bash' not in native:
+                native.append('Bash')
             if 'disallowedTools' in policy:
                 warnings.append('Host-inherited pool: native search and effective tools unverified; no TokenMiser server allowlist')
             elif 'mcp__*' in policy['tools']:
                 warnings.append('global MCP selector: validate against target client')
-            if 'Bash' in install.NATIVE[role]:
+            if 'Bash' in native:
                 warnings.append('Linux may omit Glob/Grep with Bash; verify authorised search alternative')
             if 'Agent' in install.NATIVE[role]:
                 warnings.append('nested Agent/depth and effective child identity require validation')
@@ -174,9 +178,9 @@ def status(target, registered=None, required_task=None, discover_project=False, 
                     warnings.append('Required task backend absent from direct MCP selection; configure exact registered names and restart')
             front = desired[rel].decode('utf-8').split('---', 2)[1]
             declared = dict(re.findall(r'^(model|effort|maxTurns|permissionMode): (.+)$', front, re.M))
-            agents.append({'declared_configuration': declared, 'definition': Path(rel).stem, 'declared_policy': policy, 'mcp_selection': selection,
-                           'requested_native': [t for t in install.NATIVE[role] if t in policy.get('tools', [])],
-                           'native_expectation': list(install.NATIVE[role]),
+            agents.append({'declared_configuration': declared, 'definition': Path(rel).stem, 'declared_policy': policy, 'mcp_selection': selection, 'shell_profile': shell,
+                           'requested_native': [t for t in native if t in policy.get('tools', [])],
+                           'native_expectation': native,
                            'skill_identity_policy': 'unrestricted-on-demand',
                            'skill_request': 'inherited' if 'disallowedTools' in policy else 'explicit',
                            'file_status': 'missing-or-pending' if rel in pending else 'owned-bytes-match',

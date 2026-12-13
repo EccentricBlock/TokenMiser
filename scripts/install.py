@@ -13,9 +13,9 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.7'
-DISPLAY_RELEASE = '1.5.7-RC1'
-RELEASE_ID = '1.5.7-RC1+runtime-harness'
+VERSION = '1.5.7.1'
+DISPLAY_RELEASE = '1.5.7.1-RC1'
+RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
 MODEL = 'claude-haiku-5-5'
@@ -205,7 +205,7 @@ def state(root):
     if obj['layout'] != layout(root):
         raise ValueError('Managed directory layout changed; restore original layout before proceeding')
     config = obj['config']
-    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit', 'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode'}:
+    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit', 'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode', 'shell_profiles', 'shell_guard'}:
         raise ValueError('Invalid manifest config')
     validate(config)
     if obj['agents_md'] is not None:
@@ -216,7 +216,30 @@ def state(root):
     return raw, obj
 
 
+def shell_profile(rel, config):
+    name = Path(rel).stem
+    requested = config.get('shell_profiles', {}).get(name, 'read-only' if name == 'investigator' else 'disabled')
+    if name not in ('investigator', 'reviewer', 'reviewer-advanced'):
+        return {'requested': 'unchanged', 'effective': 'unchanged'}
+    active = name in config.get('shell_guard',{}).get('roles',[])
+    return {'requested': requested, 'effective': 'disabled' if requested == 'read-only' and not active else requested,
+            'qualification': ('configured-from-canaries; fresh-session verification required' if active else 'pending-native-canaries') if requested == 'read-only' else 'not-applicable'}
+
+
 def validate(config):
+    profiles = config.get('shell_profiles', {})
+    if not isinstance(profiles, dict) or any(k not in ('investigator','reviewer','reviewer-advanced') or v not in ('disabled','read-only','inherited') or k != 'investigator' and v == 'inherited' for k,v in profiles.items()):
+        raise ValueError('Invalid shell profile')
+    guard=config.get('shell_guard')
+    if guard is not None:
+        if (not isinstance(guard,dict) or set(guard)!={'roles','project','scripts','identity','run_id','cli_sha256','created_settings'}
+            or not isinstance(guard['roles'],list) or not guard['roles'] or sorted(set(guard['roles']))!=guard['roles']
+            or any(r not in ('investigator','reviewer','reviewer-advanced') or profiles.get(r,'read-only' if r=='investigator' else 'disabled')!='read-only' for r in guard['roles'])
+            or any(not isinstance(guard[k],str) or not Path(guard[k]).is_absolute() or '..' in Path(guard[k]).parts or any(ord(c)<32 for c in guard[k]) for k in ('project','scripts'))
+            or any(not isinstance(guard[k],str) or not re.fullmatch(r'[a-f0-9]{64}',guard[k]) for k in ('identity','cli_sha256'))
+            or not isinstance(guard['run_id'],str) or not re.fullmatch(r'[a-f0-9]{32}',guard['run_id'])
+            or type(guard['created_settings']) is not bool):
+            raise ValueError('Invalid shell guard binding')
     server, turns, tools = config['server'], config['turns'], config['tools']
     if not isinstance(server, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,99}', server) or '__' in server:
         raise ValueError('Invalid MCP registration name (simple exact names only)')
@@ -296,11 +319,15 @@ def tool_policy(rel, config):
     task = role == 'task-clerk'
     inherited = 'task_tools' not in config if task else config.get('inherit_mcp', False)
     native = list(NATIVE[role])
+    if shell_profile(rel, config)['effective'] in ('inherited','read-only'):
+        native.append('Bash')
     mode = config.get('permission_mode', 'default')
     task_mode = config.get('task_mcp_mode') if task else None
     legacy = task_mode == 'legacy' if task_mode else config.get('legacy_inherit') and (not task or 'task_mcp_servers' not in config)
     if inherited and legacy:
         denied = ['NotebookEdit', *LEGACY_EXTRA]
+        if role in ('investigator','reviewer','documentarian','task-clerk'):
+            denied.append('mcp__ide__executeCode')
         if 'Bash' not in native:
             denied += ['Bash']
         if 'Edit' not in native:
@@ -421,6 +448,47 @@ def render_capability(template, content):
     return content
 
 
+GUARD_SETTINGS='.claude/settings.json'
+
+def guard_identity(scripts):
+    return digest(b''.join((scripts/name).read_bytes() for name in ('readonly_shell.py','readonly_policy.py','search_mcp.py','cbm_protocol.py')))
+
+
+def guard_entry(config, role=None):
+    g=config['shell_guard']
+    args=['-I',str(Path(g['scripts'])/'readonly_policy.py'),'--project',g['project'],'--profile',
+          'read-only' if role else shell_profile('investigator.md',config)['effective']]
+    if role:args+=['--role',role]
+    return {'type':'command','command':'/usr/bin/python3','args':args,'timeout':2,'onFailure':'block'}
+
+
+def guard_group(config):
+    if not config or not config.get('shell_guard'):return None
+    return {'matcher':'Bash|PowerShell','hooks':[guard_entry(config)]}
+
+
+def guard_settings_change(root,old,new):
+    before_group,after_group=guard_group(old),guard_group(new)
+    if before_group is None and after_group is None:return None
+    raw=read(root,GUARD_SETTINGS)
+    obj=json.loads(raw,object_pairs_hook=unique,parse_constant=reject_constant) if raw is not None else {}
+    if not isinstance(obj,dict) or not isinstance(obj.get('hooks',{}),dict):raise ValueError('Invalid project hook settings')
+    hooks=obj.setdefault('hooks',{}); groups=hooks.get('PreSkillShellCommand',[])
+    if not isinstance(groups,list) or any(not isinstance(g,dict) for g in groups):raise ValueError('Invalid skill hook groups')
+    if before_group is not None and groups.count(before_group)!=1:raise ValueError('Owned shell skill hook missing, modified or duplicated')
+    if before_group==after_group:return (GUARD_SETTINGS,raw,raw)
+    if before_group is not None:groups.remove(before_group)
+    if after_group is not None:
+        if after_group in groups or any('readonly_policy.py' in json.dumps(g) for g in groups):raise ValueError('Unowned shell policy hook present')
+        groups.append(after_group)
+    if groups:hooks['PreSkillShellCommand']=groups
+    else:hooks.pop('PreSkillShellCommand',None)
+    if not hooks:obj.pop('hooks',None)
+    if not obj and not after_group and old['shell_guard']['created_settings']:updated=None
+    else:updated=(json.dumps(obj,indent=2,sort_keys=True)+'\n').encode()
+    return GUARD_SETTINGS,raw,updated
+
+
 def render(config, agents_md=False, roles=None):
     validate(config)
     result = {}
@@ -464,6 +532,26 @@ def render(config, agents_md=False, roles=None):
             key = 'tools' if 'tools' in policy else 'disallowedTools'
             front = re.sub(r'^tools: .*$', lambda m: key + ': ' + ', '.join(policy[key]), front, count=1, flags=re.M)
             front = re.sub(r'^permissionMode: .*$', lambda m: 'permissionMode: ' + policy['permissionMode'], front, count=1, flags=re.M)
+            if role_name(rel) in ('investigator','reviewer','documentarian','task-clerk') and key == 'tools':
+                front = front.rstrip('\n') + '\ndisallowedTools: mcp__ide__executeCode\n'
+            profile = shell_profile(rel, config)
+            if profile['effective']=='read-only':
+                role=Path(rel).stem
+                hook={'PreToolUse':[{'matcher':'Bash|mcp__ide__executeCode','hooks':[guard_entry(config,role)]}]}
+                front=front.rstrip('\n')+'\nhooks: '+json.dumps(hook,ensure_ascii=True)+'\n'
+                from shlex import join
+                wrapper=join(['/usr/bin/python3','-I',str(Path(config['shell_guard']['scripts'])/'readonly_shell.py'),'--root','source'])
+                body=body.replace('never implement, execute commands, modify files or indexes','never implement, execute commands outside the guarded retrieval wrapper, modify files or indexes')
+                body=body.replace('No shell fallback.','')
+                if template=='reviewer.md':body=body.replace('no Bash or Git execution, fixes','no Bash or Git execution outside the guarded retrieval wrapper, fixes')
+                body+='\nGuarded shell: use exactly '+wrapper+' search --literal NEEDLE --path src (files, read, stat, git-status, git-diff, git-log, git-show also available). Use canonical shell quoting; no other commands, pipelines, background execution or test execution. Report exclusions and partial results. Host permission still applies.\n'
+            if template == 'investigator.md':
+                profile = shell_profile(rel, config)
+                if profile['effective'] == 'inherited':
+                    body = body.replace('never implement, execute commands, modify files or indexes', 'never implement, execute mutating commands, modify files or indexes')
+                    body = body.replace('No shell fallback.', 'Use inherited Bash for bounded read-only enumeration, literal search and source inspection when needed. Host permissions apply; no guarded-shell guarantee. Do not execute project code, tests, arbitrary scripts or mutating commands. Report search exclusions and partial coverage.')
+                elif profile['effective']=='disabled':
+                    body += '\nShell profile: ' + profile['requested'] + (' (pending; Bash disabled until native guard canaries pass).' if profile['requested'] == 'read-only' else ' (Bash excluded).') + '\n'
             content = '---' + front + '---' + body
         result[rel] = content.encode('utf-8')
     if config.get('knowledge'):
@@ -635,6 +723,8 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
         if old_block is not None:
             original = read(root, AGENTS_MD)
             changes.append((AGENTS_MD, original, prior_remove(original, old_block, previous_roles)))
+        hook_change=guard_settings_change(root,owned['config'],None)
+        if hook_change:changes.append(hook_change)
         return changes + [(STATE, raw, None)]
     desired = render(config, use_agents_md, roles)
     # Inspect only desired destinations and previously owned files; never adopt/delete unselected files.
@@ -673,6 +763,11 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
         else:
             updated, meta = add_block(original, roles)
         changes.append((AGENTS_MD, original, updated))
+    hook_change=guard_settings_change(root,owned['config'] if owned else None,config)
+    if hook_change:
+        # Publish the skill hook before exposing guarded Bash, remove after deactivation.
+        if config.get('shell_guard'):changes.insert(0,hook_change)
+        else:changes.append(hook_change)
     return changes + [(STATE, raw, manifest(root, config, desired, meta, roles))]
 
 
@@ -776,7 +871,7 @@ def main(argv=None):
         from routing_policy import main as routing_main
         return routing_main(actual[1:])
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('install', 'upgrade', 'rollback', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove', 'global-search'), nargs='?', default='install')
+    parser.add_argument('action', choices=('install', 'upgrade', 'rollback', 'check', 'uninstall', 'permissions', 'list', 'add', 'remove', 'global-search', 'shell-profile'), nargs='?', default='install')
     parser.add_argument('--agents', nargs='+', choices=('all', *ROLES), help='Desired capability groups, including dependencies; omitted retains current selection or defaults to all')
     parser.add_argument('--task-tools', nargs='+', help='Exact reviewed task MCP names for Task Clerk only')
     parser.add_argument('--no-task-tools', action='store_true', help='Remove all direct Task-Clerk MCP selectors')
@@ -815,6 +910,12 @@ def main(argv=None):
                            help='Remove owned knowledge skill files; retain global knowledge')
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
     parser.add_argument('--allow-global-search', action='store_true', help='With global-search only: add exact Glob/Grep to user-scope permissions.allow (does not restore omitted tools)')
+    parser.add_argument('--role', choices=('investigator','reviewer','reviewer-advanced'))
+    parser.add_argument('--profile', choices=('disabled','read-only','inherited'))
+    parser.add_argument('--activate', action='store_true')
+    parser.add_argument('--canary-run', type=Path)
+    parser.add_argument('--ack-skill-hook', action='store_true')
+    parser.add_argument('--ack-runtime-equivalence', action='store_true')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--version', action='version', version=RELEASE_ID)
     args = parser.parse_args(argv)
@@ -829,6 +930,8 @@ def main(argv=None):
             spec.loader.exec_module(search)
             print(json.dumps(search.run(apply=args.allow_global_search, dry_run=args.dry_run), indent=2))
             return 0
+        if args.action != 'shell-profile' and (args.role or args.profile or args.activate or args.canary_run or args.ack_skill_hook or args.ack_runtime_equivalence):
+            raise ValueError('Shell profile options require shell-profile action')
         if args.allow_global_search:
             raise ValueError('--allow-global-search requires the separate global-search action')
         code_edits = args.add_mcp_servers is not None or args.remove_mcp_servers is not None
@@ -891,6 +994,7 @@ def main(argv=None):
                     upgrade.backup_path(args.backup_dir, root, BASE)
                 raw = read(root, STATE)
                 label, previous, owned = upgrade.match(BASE, root, raw, api, stack)
+                if owned['config'].get('shell_guard'):raise ValueError('Deactivate guarded shell before upgrade/rollback')
                 config, notes = upgrade.migrate(label, owned['config'], owned['roles'])
                 print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
                 for note in notes:
@@ -901,6 +1005,32 @@ def main(argv=None):
             else:
                 raw, owned = state(root)
                 config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True, 'legacy_inherit': True}
+            if args.action == 'shell-profile':
+                if not owned or not args.role or not args.profile:
+                    raise ValueError('shell-profile requires an installed role and --role/--profile')
+                if args.role not in selected_agent_names(owned['roles']):
+                    raise ValueError('Shell profile role is not installed')
+                if any(v is not None and v is not False for k,v in vars(args).items() if k not in ('action','target','role','profile','activate','dry_run','canary_run','ack_skill_hook','ack_runtime_equivalence')):
+                    raise ValueError('shell-profile accepts only role/profile/activate/target/dry-run')
+                config['shell_profiles'] = {**config.get('shell_profiles', {}),args.role:args.profile}
+                if args.activate:
+                    if args.profile!='read-only' or not args.canary_run or not args.ack_skill_hook or not args.ack_runtime_equivalence:
+                        raise ValueError('Guard activation requires read-only, verified CLI canary run and both explicit acknowledgements')
+                    if args.role!='investigator':raise ValueError('Reviewer activation requires role-specific canaries, not yet implemented')
+                    from importlib.util import spec_from_file_location,module_from_spec
+                    spec=spec_from_file_location('tm_guard_activation',BASE/'scripts/readonly_activation.py');activation=module_from_spec(spec);spec.loader.exec_module(activation)
+                    binding=activation.verify(args.canary_run,root,BASE)
+                    prior=config.get('shell_guard',{})
+                    config['shell_guard']={**binding,'roles':sorted(set(prior.get('roles',[]))|{args.role}),
+                        'created_settings':prior.get('created_settings',read(root,GUARD_SETTINGS) is None)}
+                elif args.canary_run or args.ack_skill_hook or args.ack_runtime_equivalence:
+                    raise ValueError('Canary options require --activate')
+                elif config.get('shell_guard') and args.role in config['shell_guard']['roles']:
+                    config['shell_guard']={**config['shell_guard'],'roles':[r for r in config['shell_guard']['roles'] if r!=args.role]}
+                    if not config['shell_guard']['roles']:config.pop('shell_guard')
+                validate(config)
+                print('Shell profile: '+json.dumps(shell_profile(args.role+'.md',config)))
+                args.action='install'
             new_options = any((args.permission_mode is not None, args.mcp_servers is not None, args.all_mcp_servers,
                                args.legacy_inherit_mcp, args.inherit_task_mcp, args.task_mcp_servers is not None, args.legacy_inherit_task_mcp, args.all_task_mcp_servers))
             if new_options and args.action not in ('install', 'check', 'add', 'remove'):
@@ -928,6 +1058,7 @@ def main(argv=None):
                                   'code_mcp_selection': mcp_selection(ENGINEER, config),
                                   'task_mcp_selection': mcp_selection(TASK_CLERK, config) if owned and 'task-clerk' in owned['roles'] else None,
                                   'permission_mode': config.get('permission_mode', 'default'),
+                                  'shell_profiles': {r:shell_profile(r+'.md',config) for r in ('investigator','reviewer','reviewer-advanced')},
                                   'inherited_server_selectors': config.get('mcp_servers'),
                                   'target': str(root), 'manifest': STATE, 'owned_files': inventory,
                                   'owns_agents_md_block': bool(owned and owned.get('agents_md') is not None),
@@ -1069,6 +1200,12 @@ def main(argv=None):
                 if 'documentarian' not in roles:
                     print('Knowledge: Documentarian not selected; substantive curation remains pending.')
             validate(config)
+            guard=config.get('shell_guard')
+            if guard and args.action!='uninstall':
+                if guard['project']!=str(root) or guard['scripts']!=str(BASE/'scripts') or not set(guard['roles'])<=set(selected_agent_names(roles)):
+                    raise ValueError('Shell guard binding drift; deactivate using shell-profile before changes')
+                if guard['identity']!=guard_identity(BASE/'scripts'):
+                    raise ValueError('Shell guard scripts changed; deactivate and requalify')
             if args.action == 'permissions':
                 # Never recommend session-wide task mutation approvals or wildcard grants.
                 print(json.dumps({'permissions': {'allow': [] if config.get('inherit_mcp') else names(config)}}, indent=2))
@@ -1128,7 +1265,7 @@ def main(argv=None):
                 count = apply(root, changes, current_layout, desired_modes=modes)
             else:
                 count = apply(root, changes, current_layout)
-            print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. Settings and global files untouched. Restart harness session.')
+            print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. Global files untouched. Restart harness session.')
             return 0
     except KeyboardInterrupt:
         print('ERROR: interrupted; inspect installation state', file=sys.stderr)

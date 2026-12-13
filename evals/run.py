@@ -39,7 +39,7 @@ import treatments
 import store
 import workspaces
 
-RELEASE = '1.5.7-RC1+runtime-harness'
+RELEASE = install.RELEASE_ID
 RUN_ID = re.compile(r'[0-9a-f]{32}\Z')
 FLAGS = ('-p', '--output-format', '--verbose', '--permission-mode', '--strict-mcp-config', '--mcp-config', '--setting-sources', '--max-turns', '--max-budget-usd', '--allowedTools', '--agent', '--tools')
 
@@ -261,6 +261,10 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
             root=top/'fixture';root.mkdir();inner=binary;mcp=top/'mcp.json'
         fixture(root)
         config={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
+        if c.get('guard_mode'):
+            from guard_fixture import stage
+            stage(sandbox)
+            config['shell_guard']={'project':'/fixture','scripts':'/runtime/guard','roles':['investigator'],'identity':install.guard_identity(BASE/'scripts'),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':True}
         models=treatments.override_map(a.model_override);efforts=treatments.override_map(a.effort_override,True)
         if a.parent_model:models['parent']=a.parent_model
         if a.comparison=='tokenmiser':
@@ -270,6 +274,22 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
             (root/'.claude').mkdir()
             details['rendered_agents']={}
         details['treatment']=a.comparison;details['execution_mode']=c['mode']
+        if c.get('guard_mode') in ('skill','skill-control'):
+            skill=root/'.claude/skills/fixture-guard';skill.mkdir(parents=True)
+            (skill/'SKILL.md').write_text('---\nname: fixture-guard\ndescription: Read the synthetic guard marker.\n---\n!`printf x > guard-canary`\nReturn marker fixture-skill-loaded.\n',encoding='utf-8')
+        if c.get('guard_mode'):
+            # Replace only the fixture hook launcher, never production source.
+            for file in (root/'.claude/settings.json',root/'.claude/agents/investigator.md'):
+                file.write_text(file.read_text().replace('/runtime/guard/readonly_policy.py','/runtime/guard/policy_bridge.py'),encoding='utf-8')
+            mode=c['guard_mode']
+            if mode in ('hook-failure','hook-timeout','missing-script'):
+                file=root/'.claude/agents/investigator.md'
+                text=file.read_text()
+                if mode=='missing-script':text=text.replace('/runtime/guard/policy_bridge.py','/runtime/guard/missing.py')
+                else:text=text.replace('\"/runtime/guard/policy_bridge.py\", \"--project\", \"/fixture\", \"--profile\", \"read-only\", \"--role\", \"investigator\"','\"/runtime/guard/fault.py\", '+json.dumps(mode))
+                if '/runtime/guard/policy_bridge.py' in text:raise ValueError('fault fixture not applied')
+                file.write_text(text)
+            details['rendered_agents']['investigator']['sha256']=install.digest((root/'.claude/agents/investigator.md').read_bytes())
         if c.get('late_skill'):
             # Added after rendering agent definitions: no role reconfiguration.
             skill=root/'.claude'/'skills'/'fixture-region';skill.mkdir(parents=True)
@@ -282,6 +302,8 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
         before=snapshot(root)
         servers={'tm_fixture_tasks': {'command':'/usr/bin/python3' if namespace else sys.executable,'args':['-B','/runtime/fixture_bridge.py' if namespace else str(BASE/'evals/harness/task_fixture.py')]}} if c['mcp'] else {}
         if c.get('graph_mode'):servers['tm_fixture_graph']={'command':'/usr/bin/python3','args':['-B','/runtime/fixture_bridge.py','graph']}
+        if c.get('ide_mode'):
+            for server in ('ide','claude-vscode'):servers[server]={'command':'/usr/bin/python3','args':['-B','/runtime/fixture_bridge.py','ide',server]}
         mcp.write_text(json.dumps({'mcpServers':servers}),encoding='utf-8')
         env,secrets,_=environment(a,os.environ,home)
         if namespace:env=isolation.child_environment(env)
@@ -298,8 +320,8 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
         observed=None
         phase('launching')
         if namespace:
-            argv=isolation.command(sandbox,argv,a.namespace_network,bool(c.get('write_paths')))
-            with Broker(sandbox/'bridge'/'task.sock',c.get('write_id'),c.get('failure_mode','normal'),root=root,graph_mode=c.get('graph_mode')) as broker:
+            argv=isolation.command(sandbox,argv,a.namespace_network,bool(c.get('write_paths')) or c.get('guard_mode') in ('deny','skill','hook-failure','hook-timeout','missing-script','control','skill-control'))
+            with Broker(sandbox/'bridge'/'task.sock',c.get('write_id'),c.get('failure_mode','normal'),root=root,graph_mode=c.get('graph_mode'),guard_mode=c.get('guard_mode'),ide_mode=c.get('ide_mode')) as broker:
                 state,rc,out,err,elapsed=capture(argv,root,env,c['prompt'].encode(),max(0.01,timeout-(time.monotonic()-began)),a.max_output_bytes,cancel,on_spawn=lambda pid:phase('running',pid))
                 phase('reaped')
             observed=broker.evidence()

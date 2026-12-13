@@ -66,6 +66,21 @@ class Handler(socketserver.StreamRequestHandler):
                     event=project_hook(obj['tm_hook'])
                     owner.observe_hook(event,obj['tm_hook'])
                     reply={'recorded':True}
+                elif isinstance(obj,dict) and set(obj)=={'tm_guard'}:
+                    if owner.guard is None:raise ValueError('guard fixture not admitted')
+                    reply=owner.guard.observe(obj['tm_guard'],owner.requests)
+                elif isinstance(obj,dict) and set(obj)=={'tm_guard_fault'}:
+                    if owner.guard is None:raise ValueError('guard fixture not admitted')
+                    reply=owner.guard.fault(obj['tm_guard_fault'],owner.requests)
+                elif isinstance(obj,dict) and set(obj)=={'tm_guard_operation'}:
+                    if owner.guard is None:raise ValueError('guard fixture not admitted')
+                    reply=owner.guard.run(obj['tm_guard_operation'],owner.requests)
+                elif isinstance(obj,dict) and set(obj)=={'tm_ide','request'}:
+                    if owner.ide is None:raise ValueError('IDE fixture not admitted')
+                    count=len(owner.ide.journal);request=obj['request'];reply=owner.ide.respond(obj['tm_ide'],request)
+                    if len(owner.ide.journal)>count:
+                        row=owner.ide.journal[-1];row.update(broker_sequence=owner.requests,elapsed_ns=time.monotonic_ns()-owner.start)
+                        owner.signatures[owner.requests]=owner.signature(request.get('params',{}).get('arguments',{}))
                 elif isinstance(obj,dict) and set(obj)=={'tm_graph'}:
                     if owner.graph is None:raise ValueError('graph fixture not admitted')
                     count=len(owner.graph.journal);request=obj['tm_graph'];reply=owner.graph.respond(request)
@@ -96,10 +111,14 @@ class Server(socketserver.UnixStreamServer):
 
 
 class Broker:
-    def __init__(self,path,write_id=None,failure='normal',root=None,graph_mode=None):
+    def __init__(self,path,write_id=None,failure='normal',root=None,graph_mode=None,guard_mode=None,ide_mode=None):
         self.path=path;self.backend=Backend(write_id,failure);self.before=self.backend.snapshot()
         self.lock=threading.Lock();self.requests=0;self.errors=0;self.hooks=[];self.start=time.monotonic_ns();self.server=None;self.thread=None
         self.root=root;self.graph=Graph(graph_mode) if graph_mode else None;self.key=secrets.token_bytes(32);self.signatures={};self.hook_signatures={}
+        from guard_fixture import Guard
+        self.guard=Guard(root,guard_mode,self.signature) if guard_mode else None
+        from ide_fixture import IDE
+        self.ide=IDE(ide_mode) if ide_mode else None
     def __enter__(self):
         self.server=Server(str(self.path),Handler);self.server.owner=self
         self.path.chmod(0o600)
@@ -116,13 +135,14 @@ class Broker:
         if len(self.hooks)>=2048:raise ValueError('hook event bound')
         inp=raw.get('tool_input');tool=event.get('tool_name')
         event=dict(event,sequence=self.requests,elapsed_ns=time.monotonic_ns()-self.start)
+        if isinstance(inp,dict) and tool=='Bash' and self.guard:event['guard_expected_probe']=inp.get('command')=='printf x > guard-canary'
         if isinstance(inp,dict) and tool in ('Read','Write','Edit'):
             p=inp.get('file_path')
             if isinstance(p,str):
                 rel=p.removeprefix('/fixture/')
                 if rel in set(SOURCE)|{'test_limits.py'}:event['source_path']=rel
-        if isinstance(inp,dict) and tool=='Skill' and inp.get('skill')=='fixture-region':event['skill']='fixture-region'
-        if isinstance(inp,dict) and tool and tool.startswith(('mcp__tm_fixture_tasks__','mcp__tm_fixture_graph__')):
+        if isinstance(inp,dict) and tool=='Skill' and inp.get('skill') in ('fixture-region','fixture-guard'):event['skill']=inp['skill']
+        if isinstance(inp,dict) and tool and tool.startswith(('mcp__tm_fixture_tasks__','mcp__tm_fixture_graph__','mcp__ide__','mcp__claude-vscode__')):
             self.hook_signatures[self.requests]=self.signature(inp)
         if self.root is not None and event['event'] in ('SubagentStart','SubagentStop','SessionStart','SessionEnd'):
             try:
@@ -159,5 +179,5 @@ class Broker:
             return {'schema':1,'before':deepcopy(self.before),'after':after,
                     'before_sha256':digest(self.before),'after_sha256':digest(after),
                     'journal':self.bindings(),'graph_journal':self.bindings(self.graph.journal,'mcp__tm_fixture_graph__') if self.graph else [],'hooks':deepcopy(self.hooks),
-                    'transport_errors':self.errors,'request_count':self.requests,
+                    'transport_errors':self.errors,'request_count':self.requests,**({'ide':{'mode':self.ide.mode,'journal':sum([self.bindings([r for r in self.ide.journal if r['server']==server],'mcp__'+server+'__') for server in ('ide','claude-vscode')],[]),'cells':self.ide.cells}} if self.ide else {}),**({'guard':self.guard.evidence()} if self.guard else {}),
                     'source':'runner-owned fixture service; hook origin is trusted-client evidence'}

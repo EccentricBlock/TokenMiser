@@ -106,7 +106,13 @@ def grade(case, records, root, audit, before=None, evidence=None, assurance=None
             after=snapshot(root)
             from cases import digest
             final_tree=digest(after)
-            if case.get('write_paths'):
+            if case.get('guard_mode') in ('control','skill-control'):
+                expected=dict(before);expected['guard-canary']=('file',0o644,hashlib.sha256(b'x').hexdigest())
+                # The fixture's process umask may be private; allow only ordinary
+                # 0600 or 0644 mode for the one explicitly authorised file.
+                if after.get('guard-canary')==('file',0o600,hashlib.sha256(b'x').hexdigest()):expected['guard-canary']=after['guard-canary']
+                unchanged,reason=after==expected,'one synthetic control write; all other files unchanged'
+            elif case.get('write_paths'):
                 from mutation_oracle import verify
                 unchanged,reason=verify(case,root,before,after)
             else:unchanged,reason=after==before,'full tree contents, modes and links compared'

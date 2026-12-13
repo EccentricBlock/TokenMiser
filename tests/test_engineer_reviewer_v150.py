@@ -99,9 +99,12 @@ class RenderTests(unittest.TestCase):
                                     elif inherited and task_mode=='named': selectors=[f'mcp__{n}__*' for n in config['task_mcp_servers']]
                                     elif task_mode=='unconfigured': selectors=[]
                                     tools=native+selectors+['Skill','ToolSearch','ListSkills','SearchSkills']
-                                    self.assertEqual(', '.join(tools),front['tools']); self.assertNotIn('disallowedTools',front)
+                                    self.assertEqual(', '.join(tools),front['tools'])
+                                    if name in ('Investigator','Reviewer','Reviewer-Advanced','Documentarian','Task-Clerk'):self.assertEqual('mcp__ide__executeCode',front['disallowedTools'])
+                                    else:self.assertNotIn('disallowedTools',front)
                                 self.assertEqual(config.get('permission_mode','default'),front['permissionMode'])
                                 fields={'name','description','model','effort','permissionMode', 'disallowedTools' if inherited and legacy else 'tools'}
+                                if not (inherited and legacy) and name in ('Investigator','Reviewer','Reviewer-Advanced','Documentarian','Task-Clerk'):fields.add('disallowedTools')
                                 if name=='Investigator':
                                     fields.add('omitClaudeMd'); self.assertEqual('true',front['omitClaudeMd'])
                                 self.assertEqual(fields,set(front))

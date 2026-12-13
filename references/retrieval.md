@@ -6,6 +6,8 @@ Optional reference for parent and specialists; rendered agents already contain t
 
 Use Read/Grep/Glob for known exact paths, literals, sections, configuration and diffs; correct active LSP for language-aware current resolution where permitted; CBM for unknown structure, relationships and change-impact leads. Use scoped committed OKF only when authorised and verify applicability; Reviewer reads original criteria and primary source before KB verdicts. Use actual commands/results for runtime claims. Parent supplies admitted physical roots, exact native selector and mapping provenance, actual start/candidate, observed server/cache/index generation, coverage and availability. Worktrees, nested/replaced roots, symlinks and identical basenames may collide; reject unknown binding, unsafe cross-root queries and unrelated results. Status/HEAD/watch alone cannot establish freshness. Recheck on drift, relevant edits or changed cache/server/checkout; old evidence stays historical. Safe stale data is advisory only.
 
+For Investigator, use the effective shell profile: qualified guarded retrieval, explicitly selected inherited read-only-by-authority Bash, or disabled. Do not assume native search is exposed. See [shell profiles](../docs/readonly-shell.md) for exact bounded operations, exclusions and activation.
+
 ## Tool recipes
 
 Use exact exposed tools and supported schema. The following are families, not portable argument objects; discover only necessary deferred schemas if ToolSearch is permitted. No worker lifecycle/admin/CLI bypass or new frontend, including `index_repository` status submode. Native sessions may auto-index/watch; read-only request names do not prove no effects.

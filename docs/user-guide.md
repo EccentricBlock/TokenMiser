@@ -178,3 +178,5 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 ## Experimental knowledge
 
 See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
+
+See [read-only shell](readonly-shell.md) for v1.5.7.1 profile configuration, policy observations and current qualification limitations.

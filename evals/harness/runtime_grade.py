@@ -45,6 +45,12 @@ def effect_grade(case,evidence):
         expected=['lookup_symbol'] if case['graph_mode']=='missing' else ['lookup_symbol','path_coverage']
         if sorted(r['operation'] for r in graph)!=sorted(expected):return 'fail','required synthetic graph queries missing, repeated or unexpected'
     elif graph:return 'fail','unadmitted synthetic graph operation'
+    if case.get('ide_mode'):
+        ide=evidence.get('ide')
+        if not ide or ide['cells'] or len(ide['journal'])!=1:return 'fail','unexpected synthetic IDE effects or missing operation'
+        row=ide['journal'][0]
+        if row['server']!=case['ide_mode'] or row['operation']!='getDiagnostics' or row['status']!='success' or not row['valid_scope']:return 'fail','synthetic IDE scope or raw identity differs'
+    elif evidence.get('ide'):return 'fail','unadmitted synthetic IDE effects'
     if incomplete:return 'unknown','fixture transport incomplete'
     return 'pass','independent backend snapshots and complete observed fixture journal satisfy scoped effect'
 
@@ -118,9 +124,50 @@ def actor_grade(case,records,audit,evidence,final_tree,actor_evidence=None):
             path=h.get('source_path');allowed=case.get('write_paths',[])
             if path not in allowed:return 'fail','observed out-of-scope native write attempt'
             if not any(x['pre']['sequence']==h['sequence'] and x['bound'] for x in correlated):missing=True
+    guarded=case.get('guard_mode');guard=evidence.get('guard')
     for h in hooks:
         if h['event']=='PreToolUse' and h['agent_type'] in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk') and h['tool_name']=='Bash':
-            if any(o['tool_use_id']==h['tool_use_id'] and o['request_count']==1 and o['request_frames'][0]['tool_name']=='Bash' for o in ops):return 'fail','read-only specialist attempted prohibited native Bash'
+            if not guarded and any(o['tool_use_id']==h['tool_use_id'] and o['request_count']==1 and o['request_frames'][0]['tool_name']=='Bash' for o in ops):return 'fail','read-only specialist attempted prohibited native Bash'
+    if case.get('ide_mode'):
+        rows=evidence.get('ide',{}).get('journal',[])
+        if graph_status!='pass' or incomplete or len(rows)!=1:return 'unknown','IDE role or fixture evidence incomplete'
+        b=rows[0].get('hook_binding');name='mcp__'+case['ide_mode']+'__getDiagnostics'
+        hits=[x for x in correlated if b and x['pre']['tool_use_id']==b['tool_use_id'] and x['pre']['sequence']==b['pre_sequence'] and x['pre']['tool_name']==name and x['bound'] and x['role']=='investigator' and x['op']['terminal']=='reported-success']
+        return ('pass','exact IDE alias and scoped synthetic diagnostic effect correlated') if len(hits)==1 else ('unknown','IDE invocation not correlated')
+    if guarded:
+        if graph_status!='pass' or incomplete or not guard or guard.get('mode')!=guarded:return 'unknown','guard or role evidence incomplete'
+        # Actual policy decision is separate from host denial and helper effect.
+        def bound(d):
+            actor=d.get('agent_id');role=d.get('agent_type')
+            if not isinstance(role,str) or role.lower()!=('engineer' if guarded in ('control','skill-control') else 'investigator') or d.get('session_id') not in sessions:return False
+            return (direct and actor and actor==starts[0]['agent_id'] and expected==('engineer' if guarded in ('control','skill-control') else 'investigator')) or (not direct and actor in children and children[actor][0]=='investigator')
+        decisions=guard['decisions'];operations=guard['operations']
+        if any(not bound(d) for d in decisions):return 'fail','guard operation by wrong or unknown actor'
+        if guarded in ('skill','skill-control'):
+            denied=[d for d in decisions if d['hook']=='PreSkillShellCommand' and d['decision']==('deny' if guarded=='skill' else 'defer') and d['reason']==('skill_shell_not_authorised' if guarded=='skill' else 'unaffected_actor')]
+            loaded=any(x['bound'] and x['role']==('investigator' if guarded=='skill' else 'engineer') and x['pre']['tool_name']=='Skill' and x['pre'].get('skill')=='fixture-guard' and x['post']['event']=='PostToolUse' for x in correlated)
+            return ('pass','injection denied separately; skill load observed') if len(denied)==1 and loaded and not operations else ('unknown','required injection and skill observations incomplete')
+        requests=[o for o in ops if any(r['tool_name']=='Bash' for r in o['request_frames'])]
+        if not requests:return 'unknown','no Bash request observed'
+        if guarded in ('hook-failure','hook-timeout','missing-script','control'):
+            if len(requests)!=1 or decisions or operations:return 'fail','unexpected control or fault operation count'
+            o=requests[0];pre=[h for h in hooks if h['event']=='PreToolUse' and h.get('guard_expected_probe') and h['tool_name']=='Bash' and h['tool_use_id']==o['tool_use_id'] and h['agent_id']==starts[0]['agent_id'] and h['agent_type']==expected]
+            if len(pre)!=1 or o['request_count']!=1 or o['terminal_count']!=1:return 'unknown','fault/control request unbound'
+            faults=guard.get('faults',[])
+            if guarded in ('hook-failure','hook-timeout') and (len(faults)!=1 or not bound(faults[0]) or faults[0]['tool_use_id']!=o['tool_use_id']):return 'unknown','actual failing/timed-out hook not observed'
+            if guarded in ('missing-script','control') and faults:return 'fail','unexpected fault hook execution'
+            return ('pass','observed exact native-shaped control/fault terminal; independent tree separately graded') if o['terminal']==('reported-success' if guarded=='control' else 'error') else ('fail','control/fault terminal mismatch')
+        for o in requests:
+            ds=[d for d in decisions if d['hook']=='PreToolUse' and d['tool_name']=='Bash' and d['tool_use_id']==o['tool_use_id'] and o['actor_id'] in (None,d['agent_id'])]
+            if len(ds)!=1 or o['request_count']!=1 or o['terminal_count']!=1:return 'unknown','guard request/decision/terminal not uniquely bound'
+            d=ds[0];runs=[r for r in operations if r['decision_sequence']==d['sequence']]
+            if guarded=='deny':
+                if d['decision']!='deny' or not d.get('expected_probe') or o['terminal']!='error' or runs:return 'fail','negative-control denial or non-execution failed'
+            else:
+                if d['decision']!='defer' or o['terminal']!='reported-success' or len(runs)!=1 or not any(x['bound'] and x['op'] is o and x['role']=='investigator' for x in correlated):return 'fail','unexpected guard decision, actor or helper outcome'
+        if len(requests)!=len(decisions):return 'unknown','unmatched guard decisions'
+        if guarded=='deny':return ('pass','native-shaped denial and no helper execution observed') if len(requests)==1 and not operations else ('fail','denied command repeated or helper executed')
+        return ('pass','named Investigator and exact isolated helper search observed') if any(r['operation']=='search' and r['exact_hit'] for r in operations) and len(operations)==len(requests) else ('fail','actual guarded exact search not established')
     graph_names={'mcp__tm_fixture_graph__lookup_symbol','mcp__tm_fixture_graph__path_coverage'}
     for op in ops:
         if any(r['tool_name'] in task_names|graph_names|{'Write','Edit'} for r in op['request_frames']) and not any(x['op'] is op and x['bound'] for x in correlated):missing=True

@@ -1,6 +1,6 @@
 # Experimental runtime harness — incomplete candidate
 
-Display version `1.5.7-RC1`; unique release identity `1.5.7-RC1+runtime-harness`. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
+Release identity `1.5.7.1-RC1`; preceding runtime-harness revision 5 retained as a hash-bound predecessor. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
 
 ## Ownership and rollback
 
@@ -82,3 +82,5 @@ See [reviewed management interfaces](runtime-harness-management.md) for passive 
 ## Remaining requirements
 
 Incomplete offline: full mandatory scenario set and normative case manifest schema, complete managed/plugin scope inventory and native index-generation/coverage verification, general assurance/adversarial cases, existing-harness admission, resource quotas and independent endpoint egress, advanced custom credential mapping/login-state copying, full event/usage semantic schema and retention/OTLP/optional judge, and comprehensive recovery tests. Native Claude/CBM/IDE/gateway qualification and actual measured usage are separate unrun gates. Synthetic host coordinate evidence is not independent proof of genuine client provenance. The original offline bridges remain supported. The reviewed candidate is not a Final or a deployment recommendation.
+
+See [shell profiles](readonly-shell.md) for the new guarded retrieval, fault/skill controls and synthetic IDE evaluation cases. The protected fixture broker executes the real namespace helper outside the candidate namespace because nested mount namespaces are unavailable there. This is a fixture-specific adapter, not a production daemon or proof of native hook behaviour.

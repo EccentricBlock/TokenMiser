@@ -1,5 +1,12 @@
 # TokenMiser changelog
 
+## 1.5.7.1-RC1
+
+- Add Investigator disabled, pending/guarded read-only and explicit inherited shell profiles without default MCP or skill allowlists. Preserve exact notebook execution exclusions and other specialist authority.
+- Add finite namespace-backed retrieval helper, role-local Bash and IDE execution policy, separate project skill injection hook, exact guard-group ownership and revision-5 migration.
+- Extend the existing recorder journal with metadata-only policy observations; logging remains optional, independent and off by default.
+- Extend the existing CLI evaluator with real helper/guard fixture adapter, guarded search, denial, skill injection, failure and unaffected controls, exact synthetic IDE diagnostics identities and offline cases. Native qualification is not run; mandatory variant and acceptance coverage remains incomplete.
+
 ## 1.5.7-RC1+runtime-harness
 
 - Revision 5 (unpublished): add credential-free executable candidate-bound red/green/truth assurance and independent Reviewer return validation; actual ordinary-parent comparison and disposable model/effort/role treatments; nested delegation and Advanced authority checks; protected synthetic graph, real disposable Git worktree and RC6 rollback cases; independent downstream exact-reference consumer; active admitted doctor and selected native MCP probe, validated evaluation observation import and native CBM project inventory; protected operator-authorised narrow routing denial hook; schema-3 attempt seals and indexed evidence with explicit migration, owned workspace ledger and cleanup; concise objective-led capability recovery. Catalogue: 59 cases (53 inference, six offline). Complete mandatory scenario set, native freshness, existing-harness admission, strong resource/egress controls and full acceptance remain incomplete.

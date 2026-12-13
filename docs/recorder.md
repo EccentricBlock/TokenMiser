@@ -102,3 +102,5 @@ The owned hook command, configuration schema and journal schema are unchanged. A
 ## Recorder 1.5.2 correlation update
 
 RC2 retains recorder configuration schema 1, event schema 2, hook paths and capture policy. A denial or completion can pair only with a compatible observed request at the same coordinates, with consistent operation type, outcome and ordering. Unknown or conflicting outcomes cannot establish execution or delegation success. Derived OTLP spans use the same compatibility checks; successful host completion leaves semantic status unset, while observed failure is marked error. Previously projected remote spans are not retroactively changed.
+
+See [read-only shell](readonly-shell.md) for v1.5.7.1 profile configuration, policy observations and current qualification limitations.

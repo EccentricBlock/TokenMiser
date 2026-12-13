@@ -52,3 +52,5 @@ Task Clerk handles delegated lossless reads and extraction as well as authorised
 Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. See [Engineer](engineering.md) for role constraints and [clean replacement](user-guide.md#clean-replacement-and-recovery) for lifecycle.
 
 For schema-4 ownership and exact RC6 upgrade/rollback, see [evaluation harness](evaluation-harness.md#ownership-and-rollback).
+
+See [read-only shell](readonly-shell.md) for v1.5.7.1 profile configuration, policy observations and current qualification limitations.

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Codebase Memory MCP](codebase-memory-mcp.md) · [Large-document design](document-investigation.md)
 
-Haiku 5.5 High; read-only leaf, no explicit turn cap on a fresh installation. No dependencies; installed automatically with the other groups. Explicitly requests Read/Glob/Grep/LSP, on-demand skills and selected MCP; no direct Agent, shell, editing or NotebookEdit. LSP is optional at runtime. The requester may supply LSP evidence. Repository confinement is instruction-based; verify effective tools and server access separately.
+Haiku 5.5 High; read-only leaf, no explicit turn cap on a fresh installation. No dependencies; installed automatically with the other groups. Explicitly requests Read/Glob/Grep/LSP, on-demand skills and selected MCP; no direct Agent, editing or NotebookEdit; shell is profile-dependent. See [read-only shell](readonly-shell.md). LSP is optional at runtime. The requester may supply LSP evidence. Repository confinement is instruction-based; verify effective tools and server access separately.
 
 ## Architecture
 
@@ -72,7 +72,7 @@ Claude Code documents a 100-file Glob cap (narrow the pattern), Grep's ignore be
 
 ## Optional deterministic corpus planner (parent/operator only)
 
-For a large or exhaustive KB investigation, run the installed helper from the harness using the parent agent's existing authorised shell access, or run it yourself. Investigator does **not** receive shell access or a new MCP tool.
+For a large or exhaustive KB investigation, run the installed helper from the harness using the parent agent's existing authorised shell access, or run it yourself. Investigator may use the configured shell profile for authorised retrieval; it receives no new MCP server by default. Do not use guarded shell to execute the corpus planner or project code.
 
 ```bash
 python3 -B .claude/tokenmiser/corpus.py --root "$PWD/kb" \

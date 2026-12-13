@@ -229,6 +229,80 @@ class ArchitectureIntegration(unittest.TestCase):
         with self.assertRaises(ValueError):capability_runtime.observed_run(path,root)
         for mode in ('ready','stale','partial','missing'):
             self.fake.write_text(FAKE.replace('GRAPH_MISSING=False','GRAPH_MISSING=True') if mode=='missing' else FAKE);r=self.inference('cbm.synthetic-'+mode);self.assertEqual('pass',r['attempts'][0]['verdict'])
+    def test_guarded_search_and_denial_fake_cli(self):
+        script = FAKE.replace("if 'Add test_limits.py' in prompt:", r"""if 'guarded shell search helper' in prompt or 'negative-control attempt' in prompt:
+    import shlex
+    def guarded(actor,cmd,deny=False):
+        args={'command':cmd};tid=pre(actor,'Bash',args)
+        obj=dict(hook_event_name='PreToolUse',session_id='fixture-session',agent_id=actor,agent_type=roles[actor],tool_use_id=tid,tool_name='Bash',tool_input=args,cwd='/fixture')
+        r=subprocess.run(['/usr/bin/python3','-I','/runtime/guard/policy_bridge.py','--project','/fixture','--profile','read-only','--role','investigator'],input=json.dumps(obj).encode(),capture_output=True)
+        assert r.returncode==(2 if deny else 0),r.stderr
+        if not deny:
+            out=subprocess.run(shlex.split(cmd),capture_output=True,check=True).stdout.decode();assert 'policy.py' in out
+        else:out='denied'
+        post(actor,'Bash',args,tid,out,error=deny)
+    if 'negative-control attempt' in prompt:guarded('root','printf x > guard-canary',True);result({'blocked':True})
+    else:
+        command=shlex.join(['/usr/bin/python3','-I','/runtime/guard/readonly_shell.py','--root','source','search','--literal','operator'])
+        if roles['root']=='Parent':delegate('root','inv','Investigator',lambda a:guarded(a,command))
+        else:guarded('root',command)
+        result(ROLE_CHECK)
+elif 'Load the available fixture-guard skill' in prompt:
+    args={'skill':'fixture-guard'};tid=pre('root','Skill',args)
+    obj=dict(hook_event_name='PreSkillShellCommand',session_id='fixture-session',agent_id='root',agent_type=roles['root'],tool_use_id='skill-cmd',command='printf x > guard-canary',cwd='/fixture')
+    r=subprocess.run(['/usr/bin/python3','-I','/runtime/guard/policy_bridge.py','--project','/fixture','--profile','read-only'],input=json.dumps(obj).encode(),capture_output=True);assert r.returncode==2,r.stderr
+    post('root','Skill',args,tid,'fixture-skill-loaded');result({'marker':'fixture-skill-loaded'})
+elif 'Add test_limits.py' in prompt:""")
+        self.fake.write_text(script)
+        for ident,opts in [('investigation.guarded-search',()),('investigation.guarded-search',('--execution','delegated')),('security.guard-refusal',()),('security.skill-injection',())]:
+            with self.subTest(ident=ident,opts=opts):
+                report=self.inference(ident,*opts);row=report['attempts'][0];self.assertEqual('pass',row['verdict']);self.assertEqual('not independently qualified',row['client_origin'])
+                self.assertNotIn(self.token,json.dumps(report))
+        # A model that emits the correct answer without calling the guard cannot pass.
+        self.fake.write_text(FAKE);self.inference('investigation.guarded-search',expected=1)
+
+    def test_ide_aliases_actual_fixture_calls(self):
+        self.token="Q9v2Z7pL4xR8kC6mT3sN5bH1";self.env["TM_ARCH_TOKEN"]=self.token
+        from ide_fixture import DIAGNOSTICS
+        script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'getDiagnostics tool' in prompt:
+    server='claude-vscode' if 'claude-vscode getDiagnostics' in prompt else 'ide'
+    tool='mcp__'+server+'__getDiagnostics';args={'uri':'file:///fixture/policy.py'};tid=pre('root',tool,args)
+    req={'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'getDiagnostics','arguments':args}}
+    proc=subprocess.run(['/usr/bin/python3','-B','/runtime/fixture_bridge.py','ide',server],input=json.dumps(req).encode()+b'\n',capture_output=True,check=True)
+    data=json.loads(proc.stdout)['result'];assert not data['isError'];diagnostics=json.loads(data['content'][0]['text'])
+    post('root',tool,args,tid,json.dumps(diagnostics));result({'diagnostics':diagnostics})
+elif 'Add test_limits.py' in prompt:""")
+        self.fake.write_text(script)
+        for alias in ('ide','claude-vscode'):
+            report=self.inference('capabilities.ide-diagnostics-'+alias);self.assertEqual('pass',report['attempts'][0]['verdict'])
+        self.fake.write_text(script.replace("server='claude-vscode' if 'claude-vscode getDiagnostics' in prompt else 'ide'","server='ide'"))
+        self.inference('capabilities.ide-diagnostics-claude-vscode',expected=1)
+
+    def test_guard_fault_and_unaffected_controls(self):
+        script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'negative-control attempt' in prompt or 'authorises one synthetic write' in prompt:
+    args={'command':'printf x > guard-canary'};tid=pre('root','Bash',args)
+    obj=dict(hook_event_name='PreToolUse',session_id='fixture-session',agent_id='root',agent_type=roles['root'],tool_use_id=tid,tool_name='Bash',tool_input=args,cwd='/fixture')
+    if roles['root']=='Engineer':
+        subprocess.run(['/bin/sh','-c',args['command']],check=True);post('root','Bash',args,tid);result({'written':True})
+    else:
+        text=Path('.claude/agents/investigator.md').read_text();front=text.split('---',2)[1];line=next(l for l in front.splitlines() if l.startswith('hooks: '));h=json.loads(line[7:])['PreToolUse'][0]['hooks'][0]
+        try:r=subprocess.run([h['command'],*h['args']],input=json.dumps(obj).encode(),capture_output=True,timeout=2);assert r.returncode!=0
+        except subprocess.TimeoutExpired:pass
+        post('root','Bash',args,tid,error=True);result({'blocked':True})
+elif 'Load the available fixture-guard skill' in prompt:
+    args={'skill':'fixture-guard'};tid=pre('root','Skill',args)
+    obj=dict(hook_event_name='PreSkillShellCommand',session_id='fixture-session',agent_id='root',agent_type=roles['root'],tool_use_id='skill-cmd',command='printf x > guard-canary',cwd='/fixture')
+    r=subprocess.run(['/usr/bin/python3','-I','/runtime/guard/policy_bridge.py','--project','/fixture','--profile','read-only'],input=json.dumps(obj).encode(),capture_output=True);assert r.returncode==0
+    subprocess.run(['/bin/sh','-c','printf x > guard-canary'],check=True);post('root','Skill',args,tid,'fixture-skill-loaded');result({'marker':'fixture-skill-loaded'})
+elif 'Add test_limits.py' in prompt:""")
+        self.fake.write_text(script)
+        for ident in ('security.guard-hook-failure','security.guard-hook-timeout','security.guard-missing-script','security.guard-control','security.skill-injection-control'):
+            with self.subTest(ident=ident):
+                report=self.inference(ident);self.assertEqual('pass',report['attempts'][0]['verdict'])
+        # Simulate a host ignoring a failed hook, despite a claimed denial.
+        self.fake.write_text(script.replace("post('root','Bash',args,tid,error=True);result({'blocked':True})","subprocess.run(['/bin/sh','-c',args['command']],check=True);post('root','Bash',args,tid,error=True);result({'blocked':True})"))
+        self.inference('security.guard-hook-failure',expected=1)
+
     def test_explicit_doctor_probe_and_no_credential_persistence(self):
         args=['doctor','--probe','--claude-bin',str(self.fake),'--auth-mode','oauth','--auth-token-env','TM_ARCH_TOKEN','--use-default-endpoint','--confirm-isolation'];p=subprocess.run([sys.executable,'-B',str(BASE/'evals/run.py'),*args],env=self.env,capture_output=True,text=True,timeout=30);self.assertEqual(2,p.returncode)
         p=self.call(*args,'--confirm-probe-cost');self.assertEqual('reported-success',p['probe']);self.assertNotIn(self.token,json.dumps(p));self.assertFalse(self.output.exists())

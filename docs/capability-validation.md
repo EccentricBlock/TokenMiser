@@ -68,3 +68,5 @@ RC6 retains RC4 defaults for documented host-pool inheritance, not an unverified
 Optional `scripts/claude_launch.py` and `scripts/search_mcp.py` are experimental, operator-enabled only. See [evaluation harness](evaluation-harness.md).
 
 See also [experimental runtime-harness management interfaces](runtime-harness-management.md) for the reviewed candidate; native qualification remains outstanding.
+
+See [read-only shell](readonly-shell.md) for v1.5.7.1 profile configuration, policy observations and current qualification limitations.

@@ -72,6 +72,38 @@ def run(name):
                 except (OSError,ValueError):denied=True
                 check('refused-'+path.replace('/','-'),denied)
             result=adapter.execute('search_text',{'root_id':'fixture','query':'needle'});check('exact-hit',[(r['path'],r['line']) for r in result['entries']]==[('good',1)]);check('partial-coverage',result['partial'])
+        elif name in ('shell-profiles','guard-parser','guarded-offline','ide-policy','guard-unavailable'):
+            import readonly_shell as shell
+            import readonly_policy as policy
+            import shlex
+            root=top/'fixture';root.mkdir();cfg={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
+            install.apply(root,install.plan(root,'install',cfg,None,None,False,['all']))
+            prefix=['/usr/bin/python3','-I',str(shell.HERE/'readonly_shell.py'),'--root','source']
+            event={'hook_event_name':'PreToolUse','tool_name':'Bash','cwd':str(root),'agent_type':'Investigator','tool_input':{'command':shlex.join(prefix+['files'])}}
+            if name=='shell-profiles':
+                for profile in ('disabled','read-only','inherited'):
+                    c={**cfg,'shell_profiles':{'investigator':profile}};p=install.tool_policy('.claude/agents/investigator.md',c)
+                    check(profile,'tools' not in p and ('Bash' not in p['disallowedTools'])==(profile=='inherited'))
+                check('pending',install.shell_profile('investigator.md',cfg)['effective']=='disabled')
+            elif name=='guard-parser':
+                check('canonical',policy.decision(event,root,role='investigator')[0]=='defer')
+                for n,command in enumerate(('rm -rf .','echo x > canary',shlex.join(prefix+['files'])+' &',shlex.join(prefix+['files'])+'; id',shlex.join(prefix+['read','--path','../outside']))):
+                    check('refusal-'+str(n),policy.decision({**event,'tool_input':{'command':command}},root,role='investigator')[0]=='deny')
+                check('canary-absent',not (root/'canary').exists())
+            elif name=='guarded-offline':
+                (root/'found.txt').write_text('line one\nneedle\n');(root/'.env').write_text('needle private');outside=top/'outside';outside.write_text('needle outside');(root/'alias').symlink_to(outside)
+                r=shell.launch(['--root','source','search','--literal','needle'],root)
+                check('exact-hit',[(x['path'],x['line'],x['text']) for x in r['entries']]==[('found.txt',2,'needle')]);check('coverage',r['partial']);check('unchanged',outside.read_text()=='needle outside')
+            elif name=='ide-policy':
+                for role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk'):
+                    p=install.tool_policy('.claude/agents/'+role+'.md',cfg);check(role,policy.NOTEBOOK in p['disallowedTools'] and 'mcp__ide__*' not in p['disallowedTools'] and policy.decision({**event,'agent_type':role,'tool_name':policy.NOTEBOOK},root,role=role)[0]=='deny')
+                check('engineer-unaffected',policy.decision({**event,'agent_type':'Engineer','tool_name':policy.NOTEBOOK},root)[0]=='defer')
+            else:
+                import readonly_activation
+                refused=False
+                try:readonly_activation.verify(top/'missing',root,install.BASE)
+                except ValueError:refused=True
+                check('activation-refused',refused);check('no-bash','Bash' in install.tool_policy('.claude/agents/investigator.md',cfg)['disallowedTools'])
         elif name=='stream-conflict':
             frame={'type':'result','uuid':'x','session_id':'s','subtype':'success','is_error':False,'total_cost_usd':0}
             line=json.dumps(frame).encode()+b'\n';audit=stream_audit.audit(line+line);check('exact-duplicate',len(audit['host_result_frames'])==1)
