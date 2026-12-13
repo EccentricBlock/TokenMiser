@@ -25,4 +25,4 @@ For mutations show a preview where supported, explain exact scope/side effects, 
 - Knowledge: report `INSECURE_UMASK` and `WRITABLE_SOURCE_PATH` as advisory; never chmod or ignore unsafe managed-storage errors. `status` is aggregate unless `--harness PATH` is supplied. Use returned assignment/scope ID, close only authorised scopes, distinguish stage and journal recovery IDs. Curation is not acceptance. [Operations](docs/knowledge-operations.md).
 - CBM: use [setup](docs/operator-setup.md) for explicit targets, alias warnings and repository identity. Trusted `--result-only` omits schema catalogues, not the native reply. Never retry uncertain indexing automatically or treat status as identity, coverage or freshness. No unapproved harness configuration changes.
 
-The incomplete runtime-harness candidate has unique release identity `1.5.7-RC1+runtime-harness`; read [evaluation harness](docs/evaluation-harness.md) for experimental commands and limitations.
+The incomplete revision-5 runtime-harness candidate has unique release identity `1.5.7-RC1+runtime-harness`; read [evaluation harness](docs/evaluation-harness.md) for experimental commands and limitations.

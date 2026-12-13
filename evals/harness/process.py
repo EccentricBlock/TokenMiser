@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 
 
-def capture(argv, cwd, env, prompt, timeout, limit, cancel=None):
+def capture(argv, cwd, env, prompt, timeout, limit, cancel=None, on_spawn=None):
     if not isinstance(prompt, bytes) or len(prompt)>1024*1024 or timeout<=0 or limit<=0:
         raise ValueError('invalid process capture limits or prompt')
     start = time.monotonic()
@@ -18,6 +18,7 @@ def capture(argv, cwd, env, prompt, timeout, limit, cancel=None):
     streams = {'stdout': bytearray(), 'stderr': bytearray()}
     status = 'completed'
     try:
+        if on_spawn is not None:on_spawn(proc.pid)
         with selectors.DefaultSelector() as sel:
             for pipe, tag in ((proc.stdout, 'stdout'), (proc.stderr, 'stderr'), (proc.stdin, 'input')):
                 os.set_blocking(pipe.fileno(), False)
@@ -85,10 +86,11 @@ def executable(name):
     return str(Path(path).resolve(strict=True))
 
 
-def probe(binary, cwd, env, flags):
+def probe(binary, cwd, env, flags, wrap=None):
     result = {}
     for flag in ('--version', '--help'):
-        state, rc, out, _, _ = capture([binary, flag], cwd, env, b'', 10, 1024*1024)
+        argv=[binary,flag]
+        state, rc, out, _, _ = capture(wrap(argv) if wrap else argv, cwd, env, b'', 20 if wrap else 10, 1024*1024)
         if state != 'completed' or rc:
             raise ValueError('Claude CLI contract probe failed')
         result[flag] = out.decode('utf-8', errors='strict')

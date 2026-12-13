@@ -18,6 +18,7 @@ import stat
 import sys
 
 import cbm_state as fs
+import routing_enforcement as enforcement
 from cbm_protocol import strict_json
 
 EVENTS=('SubagentStart','SubagentStop','PreToolUse','PostToolUse','PostToolUseFailure')
@@ -51,9 +52,9 @@ def policy(raw):
     return obj
 
 
-def groups(root,state):
+def groups(root,state,mode="observe"):
     command=' '.join(shlex.quote(str(x)) for x in (sys.executable,'-B',Path(__file__).resolve(),'hook','--target',root,'--state',state))
-    return {e:{'matcher':'*','hooks':[{'type':'command','command':command,'timeout':1}]} for e in EVENTS}
+    return {e:{'matcher':'*','hooks':[{'type':'command','command':command,'timeout':1}]} for e in (enforcement.EVENTS if mode=="enforce" else EVENTS)}
 
 
 def read_state(root,state):
@@ -61,26 +62,31 @@ def read_state(root,state):
     if raw is None:return None,None
     if state.stat().st_uid!=os.getuid() or state.stat().st_mode&0o077 or path.stat().st_uid!=os.getuid() or path.stat().st_mode&0o077: raise ValueError('private routing state required')
     obj=strict_json(raw)
-    if not isinstance(obj,dict) or set(obj)!={'schema','root','mode','policy','groups','created_settings','policy_id'} or obj['schema']!=1 or obj['root']!=str(root) or obj['mode']!='observe' or type(obj['created_settings']) is not bool or set(obj['groups'])!=set(EVENTS): raise ValueError('invalid routing ownership state')
+    common={'schema','root','mode','policy','groups','created_settings','policy_id'}
+    if not isinstance(obj,dict) or obj.get('root')!=str(root) or type(obj.get('created_settings')) is not bool:raise ValueError('invalid routing ownership state')
+    if obj.get('mode')=='observe':
+        if set(obj)!=common or obj['schema']!=1 or set(obj['groups'])!=set(EVENTS):raise ValueError('invalid observation ownership state')
+    elif obj.get('mode')=='enforce':
+        if set(obj)!=common|{'authority','authority_sha256','client_identity'} or obj['schema']!=2 or set(obj['groups'])!=set(enforcement.EVENTS) or not isinstance(obj['authority'],str) or not enforcement.match(enforcement.SHA,obj['authority_sha256']) or not isinstance(obj['client_identity'],list) or len(obj['client_identity'])!=5 or any(type(x)is not int for x in obj['client_identity']):raise ValueError('invalid enforcement ownership state')
+    else:raise ValueError('invalid routing mode')
     policy(fs.encode(obj['policy']))
     # Do not trust arbitrary altered ownership entries to remove user hooks.
-    if obj['groups']!=groups(root,state):raise ValueError('hook source changed; use owning package to detach')
+    if obj['groups']!=groups(root,state,obj['mode']):raise ValueError('hook source changed; use owning package to detach')
     if obj['policy_id']!=hashlib.sha256(fs.encode(obj['policy'])).hexdigest():raise ValueError('policy identity changed')
     return obj,raw
 
 
-def configure(root,mode,policy_path=None,dry=False):
+def configure(root,mode,policy_path=None,dry=False,authority_path=None):
     root=physical(root);state=directory(root)
-    if mode=='enforce': raise ValueError('native actor and deny contract not qualified; enforcement unavailable')
-    if mode not in ('off','observe') or (mode=='off' and policy_path):raise ValueError('invalid routing mode')
+    if mode not in ('off','observe','enforce') or (mode=='off' and policy_path) or (mode!='enforce' and authority_path) or (mode=='enforce' and (not authority_path or policy_path)):raise ValueError('invalid routing mode or missing separately controlled authority')
     if not dry and mode=='off' and not state.exists():return {'changed':False,'mode':'off'}
     if dry:
-        return change(root,state,mode,policy_path,True)
+        return change(root,state,mode,policy_path,True,authority_path)
     # Separate state, lock and journal from recorder and CBM.
-    with fs.lock(state):return change(root,state,mode,policy_path,False)
+    with fs.lock(state):return change(root,state,mode,policy_path,False,authority_path)
 
 
-def change(root,state,mode,policy_path,dry):
+def change(root,state,mode,policy_path,dry,authority_path=None):
     if fs.read(state/'journal.json') is not None:raise ValueError('pending routing transaction; recover with owning state')
     old,oldraw=read_state(root,state)
     settings=root/'.claude/settings.local.json'; raw=fs.read(settings)
@@ -96,15 +102,20 @@ def change(root,state,mode,policy_path,dry):
             peers.remove(group)
             if not peers:hooks.pop(event,None)
     new=None
-    if mode=='observe':
-        selected=policy(fs.read(Path(policy_path).absolute()) if policy_path else None) if policy_path or not old else old['policy']
+    if mode in ('observe','enforce'):
+        authority=None
+        if mode=='enforce':
+            authority,authority_hash,client_identity=enforcement.load(authority_path,root)
+            selected={'schema':1,'task_tools':authority['task_tools']}
+        else:selected=policy(fs.read(Path(policy_path).absolute()) if policy_path else None) if policy_path or not old else old['policy']
         if policy_path and not Path(policy_path).is_file():raise ValueError('policy file unavailable')
-        wanted=groups(root,state)
+        wanted=groups(root,state,mode)
         for event,group in wanted.items():
             peers=hooks.setdefault(event,[])
             if group in peers:raise ValueError('unowned hook collision')
             peers.append(group)
-        new={'schema':1,'root':str(root),'mode':'observe','policy':selected,'groups':wanted,'created_settings':old['created_settings'] if old else raw is None,'policy_id':hashlib.sha256(fs.encode(selected)).hexdigest()}
+        new={'schema':2 if mode=='enforce' else 1,'root':str(root),'mode':mode,'policy':selected,'groups':wanted,'created_settings':old['created_settings'] if old else raw is None,'policy_id':hashlib.sha256(fs.encode(selected)).hexdigest()}
+        if authority is not None:new.update(authority=str(Path(authority_path).absolute()),authority_sha256=authority_hash,client_identity=client_identity)
     if not hooks:obj.pop('hooks',None)
     # Preserve bytes on a semantic no-op, including unrelated formatting.
     after=None if raw is None and not obj or old and mode=='off' and old['created_settings'] and not obj else fs.encode(obj)
@@ -114,14 +125,14 @@ def change(root,state,mode,policy_path,dry):
     if not dry and changed:
         if not settings.parent.is_dir():raise ValueError('install project before enabling routing observation')
         fs.transaction(state/'journal.json',[(settings,raw,after,stat.S_IMODE(settings.stat().st_mode) if raw is not None else 0o600),(state/'policy.json',oldraw,newraw,0o600)])
-    return {'mode':mode,'changed':changed,'dry_run':dry,'restart_required':changed,'recorder_changed':False,'permission_changes':False,'native_qualification':'unknown','enforcement':False}
+    return {'mode':mode,'changed':changed,'dry_run':dry,'restart_required':changed,'recorder_changed':False,'permission_changes':False,'native_qualification':'operator-reviewed protected evidence' if mode=='enforce' else 'unknown','enforcement':mode=='enforce'}
 
 
 def event_record(obj,selected):
-    if not isinstance(obj,dict) or obj.get('hook_event_name') not in EVENTS or not safe(obj.get('session_id')):raise ValueError('invalid hook identity')
+    if not isinstance(obj,dict) or obj.get('hook_event_name') not in enforcement.EVENTS or not safe(obj.get('session_id')):raise ValueError('invalid hook identity')
     event=obj['hook_event_name'];aid=safe(obj.get('agent_id'));role=obj.get('agent_type')
     # Missing agent_id is not reliable evidence of a parent; do not infer one.
-    role=role if aid and isinstance(role,str) and role in ROLES else None
+    role=role.lower() if aid and isinstance(role,str) and role.lower() in ROLES|{'parent'} and role in (role.lower(),'-'.join(p.capitalize() for p in role.lower().split('-'))) else None
     tool=obj.get('tool_name'); exact=tool if isinstance(tool,str) and tool in selected['task_tools'] else None
     category='task-direct' if exact else 'native' if isinstance(tool,str) and tool in NATIVE else 'other' if tool is not None else None
     status='possible-wrong-role' if exact and role and role!='task-clerk' else 'expected-role-observed' if exact and role=='task-clerk' else 'unknown' if exact else 'not-classified'
@@ -155,26 +166,44 @@ def hook(root,state):
         cwd=Path(obj['cwd']).resolve(strict=True)
         if cwd!=root and root not in cwd.parents:raise ValueError('outside configured project')
         record=event_record(obj,current['policy']);record['policy_id']=current['policy_id'];record['observed_at']=datetime.now(timezone.utc).isoformat()
-        append(state,record)
+        if current['mode']=='enforce':
+            # Serialise actor lifecycle inspection with policy reconfiguration.
+            # On contention, parse failure or changed authority, fail open with
+            # a visible health incident; never call it enforcement success.
+            with fs.lock(state):
+                current,_=read_state(root,state)
+                if not current or current['mode']!='enforce':raise ValueError('routing policy changed')
+                authority,sha,_=enforcement.load(current['authority'],root,current['authority_sha256'],current['client_identity'])
+                record['authority_sha256']=sha
+                raw_events=fs.read(state/'events.jsonl',MAX_LOG) or b''
+                previous=[strict_json(line) for line in raw_events.splitlines() if line]
+                previous=[r for r in previous if isinstance(r,dict) and r.get('authority_sha256')==sha]
+                decision=enforcement.decision(record,authority,previous)
+                record.update(decision)
+                append(state,record)
+                if decision['decision']=='deny':
+                    print(json.dumps({'hookSpecificOutput':{'hookEventName':'PreToolUse','permissionDecision':'deny','permissionDecisionReason':'Route this exact task-system operation through Task-Clerk.'}}))
+                elif decision['decision']=='unknown':print('TokenMiser routing enforcement unavailable for this event; actor or assignment unverified.',file=sys.stderr)
+        else:append(state,record)
     except (OSError,ValueError,TypeError,KeyError,RecursionError,RuntimeError):
         print('TokenMiser routing observation unavailable; no enforcement decision.',file=sys.stderr)
     return 0
 
 
 def main(argv=None):
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--target',required=True,type=Path);p.add_argument('--mode',choices=('off','observe','enforce'));p.add_argument('--policy',type=Path);p.add_argument('--dry-run',action='store_true');p.add_argument('--state',type=Path);p.add_argument('--recover',action='store_true');p.add_argument('action',nargs='?',choices=('hook',))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--target',required=True,type=Path);p.add_argument('--mode',choices=('off','observe','enforce'));p.add_argument('--policy',type=Path);p.add_argument('--authority',type=Path,help='separately owned reviewed native authority, enforce only');p.add_argument('--dry-run',action='store_true');p.add_argument('--state',type=Path);p.add_argument('--recover',action='store_true');p.add_argument('action',nargs='?',choices=('hook',))
     a=p.parse_args(argv)
     if a.action=='hook':return hook(a.target,a.state) if a.state else 0
     try:
         if a.recover:
-            if a.mode or a.policy or a.dry_run or a.state:raise ValueError('recover is exclusive')
+            if a.mode or a.policy or a.authority or a.dry_run or a.state:raise ValueError('recover is exclusive')
             root=physical(a.target);state=directory(root)
             if not state.exists():raise ValueError('no owned state')
             with fs.lock(state):fs.recover(state/'journal.json')
             result={'recovered':True}
         else:
             if a.state:raise ValueError('state path is hook-only')
-            result=configure(a.target,a.mode or 'observe',a.policy,a.dry_run)
+            result=configure(a.target,a.mode or 'observe',a.policy,a.dry_run,a.authority)
         print(json.dumps(result,indent=2));return 0
     except (OSError,ValueError,TypeError,KeyError,RecursionError,RuntimeError):
         print('Routing policy refused or unavailable; enforcement requires native qualification.',file=sys.stderr);return 2

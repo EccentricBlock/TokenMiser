@@ -2,6 +2,10 @@
 
 ## 1.5.7-RC1+runtime-harness
 
+- Revision 5 (unpublished): add credential-free executable candidate-bound red/green/truth assurance and independent Reviewer return validation; actual ordinary-parent comparison and disposable model/effort/role treatments; nested delegation and Advanced authority checks; protected synthetic graph, real disposable Git worktree and RC6 rollback cases; independent downstream exact-reference consumer; active admitted doctor and selected native MCP probe, validated evaluation observation import and native CBM project inventory; protected operator-authorised narrow routing denial hook; schema-3 attempt seals and indexed evidence with explicit migration, owned workspace ledger and cleanup; concise objective-led capability recovery. Catalogue: 59 cases (53 inference, six offline). Complete mandatory scenario set, native freshness, existing-harness admission, strong resource/egress controls and full acceptance remain incomplete.
+
+- Revision 4 (unpublished): introduce default Linux namespace evaluator, runner-owned task backend and effect journal, exact hook/stream/operation correlation, restricted deterministic mutation oracles, exact source/task answer checks, nine-role late-added skill cases, strict non-secret config and explicitly admitted inherited environment authentication. Expand to 46 cases. Native host contract, complete scenario coverage, assurance and other mandatory acceptance remain incomplete.
+
 - Revision 3 (unpublished): authenticate pagination cursors, bound excerpt scans, preserve actual tool/terminal coordinates and host usage without inferring actor identity; add evaluation schema-2 metadata integrity and atomic evidence publication, verify artefacts before resume, reject invalid comparison cohorts and conflicting credential/endpoint mapping. Tighten CBM environment identity and rollback fingerprint checks; distinguish native process completion from verified update. All native and incomplete acceptance gates remain open.
 
 - Introduce unique installer release identity and schema 4, with RC6 compatibility renderer. This is an incomplete runtime-harness candidate, not a qualified release.

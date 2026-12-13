@@ -8,6 +8,14 @@ from decimal import Decimal
 import stream_audit
 
 ROLES={'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk'}
+ROLE_NAMES={r:'-'.join(part.capitalize() for part in r.split('-')) for r in ROLES}
+
+def canonical_role(value):
+    # Accept only the exact rendered name or the documented logical role ID.
+    # Unknown/ambiguous labels are never guessed from substrings.
+    if not isinstance(value,str):return None
+    return next((r for r,n in ROLE_NAMES.items() if value in (r,n)),None)
+
 USAGE_KEYS=('input_tokens','output_tokens','cache_read_input_tokens','cache_creation_input_tokens')
 
 
@@ -18,7 +26,7 @@ def project(records, audit):
         uid=rec['uuid']
         if uid in seen: continue # audit already rejected conflicting duplicates
         seen.add(uid)
-        actor=rec.get('agent_id'); role=rec.get('agent_type')
+        actor=rec.get('agent_id'); role=canonical_role(rec.get('agent_type'))
         if actor and isinstance(role,str) and role in ROLES: observed_roles[actor].add(role)
         msg=rec.get('message'); blocks=msg.get('content') if isinstance(msg,dict) else None
         if isinstance(blocks,list):
@@ -26,7 +34,7 @@ def project(records, audit):
                 if not isinstance(block,dict): continue
                 if rec.get('type')=='assistant' and block.get('type')=='tool_use':
                     name=block['name']; inp=block.get('input'); requested=None
-                    if name in ('Agent','Task') and isinstance(inp,dict) and isinstance(inp.get('subagent_type'),str) and inp['subagent_type'] in ROLES: requested=inp['subagent_type']
+                    if name in ('Agent','Task') and isinstance(inp,dict): requested=canonical_role(inp.get('subagent_type'))
                     requests[(actor,block['id'])].append({'frame_id':uid,'tool_name':name,'requested_role':requested})
                 elif rec.get('type')=='user' and block.get('type')=='tool_result':
                     terminals[(actor,block['tool_use_id'])].append({'frame_id':uid,'is_error':block.get('is_error')})
