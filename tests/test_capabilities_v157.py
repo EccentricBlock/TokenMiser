@@ -41,7 +41,7 @@ class CapabilityInstallerTests(unittest.TestCase):
             self.assertNotIn('PowerShell',names); self.assertNotIn('REPL',names)
             self.assertNotIn('Monitor',names); self.assertNotIn('SendMessage',names)
             self.assertNotIn('EnterWorktree',names); self.assertNotIn('NotebookEdit',names)
-            self.assertEqual(role!='task-clerk','Bash' in names)
+            self.assertIn('Bash', names)
             self.assertEqual(role.startswith(('engineer','diagnostics','reviewer')),'Agent' in names)
             self.assertEqual(role.startswith(('engineer','diagnostics','documentarian')),'Edit' in names)
             self.assertEqual(role!='task-clerk','LSP' in names)

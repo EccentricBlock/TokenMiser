@@ -1,8 +1,8 @@
-# TokenMiser v1.5.7.3 (runtime qualification pending)
+# TokenMiser v1.5.7.5 (runtime qualification pending)
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
-**Release status:** incomplete candidate, machine identity `1.5.7.3`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; Task-Clerk remains shell-free. Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
+**Release status:** incomplete candidate, machine identity `1.5.7.5`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; Task-Clerk inherits Bash for authorised local read-only computation. Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
 
 ## Specialist architecture
 

@@ -81,7 +81,7 @@ def log_record(e,secret,cfg):
     if e['attributes'].get('effort') in ('low','medium','high','xhigh','max'): a['tokenmiser.calling_effort']=e['attributes']['effort']
     if e['tool_use_id']: a['tokenmiser.operation']=pseudonym(secret,p,s,e['actor_id'],e['tool_use_id'])
     if e['event_type']=='policy.decision':
-        for key,allowed in (('policy_decision',('defer','deny','unavailable')),('policy_reason',O.POLICY_REASONS),('policy_operation',O.POLICY_OPERATIONS),('shell_profile',('disabled','read-only','inherited')),('policy_version',('1.5.7.1-RC1','1.5.7.1','1.5.7.2','1.5.7.3'))):
+        for key,allowed in (('policy_decision',('defer','deny','unavailable')),('policy_reason',O.POLICY_REASONS),('policy_operation',O.POLICY_OPERATIONS),('shell_profile',('disabled','read-only','inherited')),('policy_version',('1.5.7.1-RC1','1.5.7.1','1.5.7.2','1.5.7.3','1.5.7.4','1.5.7.5'))):
             if e['attributes'].get(key) in allowed:a['tokenmiser.'+key]=e['attributes'][key]
     if cfg.get('native_join'):
         for key,val in (('session.id',s),('prompt.id',e['prompt_id']),('tool_use_id',e['tool_use_id']),('agent.id',e['actor_id'])):

@@ -142,3 +142,5 @@ python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS" --inspect-ro
 It reports hashes and line-numbered pattern hints for physical project `CLAUDE.md`, `AGENTS.md`, `.claude/CLAUDE.md` and bounded `.claude/rules` Markdown files. It does not resolve imports, user/ancestor instructions, worktree precedence or actual loaded model context. Hints may be false positives/negatives. Review the original lines locally; no hints does not establish compliance. Never automatically modify competing instructions or change host settings.
 
 See also [experimental runtime-harness management interfaces](runtime-harness-management.md) for the reviewed candidate; native qualification remains outstanding.
+
+Own-role computation on admitted evidence stays local: parsing, filtering, exact-reference checks and mathematical invariants do not themselves constitute implementation or independent executable assurance. Substantive discovery and independent gates remain routed as before.

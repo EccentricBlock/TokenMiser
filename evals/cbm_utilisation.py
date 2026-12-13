@@ -50,7 +50,8 @@ HISTORICAL_FORBIDDEN = {
 RC4_NEW_NATIVE = frozenset(('RemoteTrigger', 'PushNotification', 'SendFeedback'))
 FORBIDDEN_V157 = {role: denied - RC4_NEW_NATIVE for role, denied in FORBIDDEN.items()}
 FORBIDDEN_V1572 = {role: (denied - ({'Bash'} if role in ('investigator','reviewer','reviewer-advanced','documentarian') else set())) | ({'mcp__ide__executeCode'} if role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk') else set()) for role, denied in FORBIDDEN.items()}
-POLICY_VERSIONS = ('1.5.5', '1.5.6', '1.5.7', '1.5.8-RC4', '1.5.7.2', '1.5.7.3')
+FORBIDDEN_V1574 = {role: denied - ({'Bash'} if role == 'task-clerk' else set()) for role, denied in FORBIDDEN_V1572.items()}
+POLICY_VERSIONS = ('1.5.5', '1.5.6', '1.5.7', '1.5.8-RC4', '1.5.7.2', '1.5.7.3', '1.5.7.4', '1.5.7.5')
 # Linux shell searches are execution, not mechanically verified source reads.
 # An independent judgement must inspect the actual approved command, result and scope.
 
@@ -268,7 +269,7 @@ def label(value, states, case_events):
 def other_operations(events, idx, server, policy_version='1.5.7'):
     """Correlate native/other MCP operations; do not interpret arbitrary payloads as effects."""
     require(policy_version in POLICY_VERSIONS, 'unsupported tool policy version')
-    exclusions = (FORBIDDEN_V1572 if policy_version in ('1.5.7.2','1.5.7.3') else
+    exclusions = (FORBIDDEN_V1574 if policy_version in ('1.5.7.4','1.5.7.5') else FORBIDDEN_V1572 if policy_version in ('1.5.7.2','1.5.7.3') else
                   FORBIDDEN if policy_version == '1.5.8-RC4' else
                   FORBIDDEN_V157 if policy_version == '1.5.7' else HISTORICAL_FORBIDDEN)
     groups = defaultdict(list)

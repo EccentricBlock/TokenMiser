@@ -195,7 +195,7 @@ class RC4UpgradeTests(unittest.TestCase):
                 if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk'):
                     self.assertEqual(1,new_front.count(b'mcp__ide__executeCode'))
                     new_front=new_front.replace(b', mcp__ide__executeCode',b'')
-                if I.role_name(rel) in ('investigator','reviewer','documentarian'):
+                if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk'):
                     self.assertNotIn(b', Bash',new_front)
                     self.assertEqual(1,old_front.count(b', Bash'))
                     old_front=old_front.replace(b', Bash',b'')

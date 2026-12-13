@@ -17,7 +17,7 @@ from readonly_shell import parse, strict_json
 ROLES={'investigator','reviewer','reviewer-advanced','documentarian','task-clerk'}
 OTHER={'engineer','engineer-advanced','diagnostics','diagnostics-advanced'}
 NOTEBOOK='mcp__ide__executeCode'
-POLICY_VERSION='1.5.7.3'
+POLICY_VERSION='1.5.7.5'
 
 
 def command_args(command,helper):
@@ -41,14 +41,14 @@ def decision(event,project,profile='read-only',role=None,helper=None):
         return 'deny','actor_conflict','unknown'
     if role is not None:actor=role # role-local hook is a separate source of scope
     if kind=='PreSkillShellCommand':
-        if actor in OTHER or actor in ('investigator','reviewer','reviewer-advanced','documentarian') and profile=='inherited':return 'defer','unaffected_actor','skill.injection'
+        if actor in OTHER or actor in ROLES and profile=='inherited':return 'defer','unaffected_actor','skill.injection'
         return 'deny','skill_shell_not_authorised' if actor else 'unknown_actor','skill.injection'
     if kind!='PreToolUse':return 'deny','invalid_event','unknown'
     tool=event.get('tool_name')
     if tool==NOTEBOOK:
         return ('deny','ide_execution_not_authorised','ide.execution') if actor in ROLES or not actor else ('defer','unaffected_actor','ide.execution')
     if tool!='Bash':return 'deny','unexpected_tool','unknown'
-    if actor in OTHER or actor in ('investigator','reviewer','reviewer-advanced','documentarian') and profile=='inherited':return 'defer','unaffected_actor','shell'
+    if actor in OTHER or actor in ROLES and profile=='inherited':return 'defer','unaffected_actor','shell'
     if actor not in ('investigator','reviewer','reviewer-advanced') or profile!='read-only':return 'deny','shell_disabled','shell'
     inp=event.get('tool_input')
     if not isinstance(inp,dict) or set(inp)-{'command','description','timeout','run_in_background','dangerouslyDisableSandbox'}:

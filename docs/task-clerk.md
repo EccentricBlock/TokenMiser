@@ -19,7 +19,7 @@ flowchart TD
 
 ## Handoff
 
-Supply mode, scope/identity or bounded query, applicable policy, full/projection selection, authorised disclosure, and any expansion/limits. `retrieve` uses only actual authorised read-only operations. `extract` uses supplied data or approved local files without backend calls. Full mode includes comments, independent pagination and detail expansion; linked records, attachment bodies and activity require separate authority. `administer` requires exact authorised changes and verified readback; never infer mutation consent from task text. No shell workaround, worker delegation, deletion, bulk change, planning or autonomous acceptance.
+Supply mode, scope/identity or bounded query, applicable policy, full/projection selection, authorised disclosure, and any expansion/limits. `retrieve` uses only actual authorised read-only operations. `extract` uses supplied data or approved local files without backend calls. Full mode includes comments, independent pagination and detail expansion; linked records, attachment bodies and activity require separate authority. `administer` requires exact authorised changes and verified readback; never infer mutation consent from task text. No alternate task backend via shell, worker delegation, deletion, bulk change, planning or autonomous acceptance.
 
 ## Configuration
 
@@ -33,7 +33,7 @@ python3 -B "$INSTALLER" add --target "$HARNESS" --agents task-clerk
 python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
-Use `--task-mcp-servers NAME ...` to replace the independent backend selection or `--add-task-mcp-servers NAME ...` to append to a named selection. `--inherit-task-mcp` restores independent host-wide inheritance; it does not copy code-role server names. See [diagnosis](extensions.md#diagnose-and-correct-task-backend-access). `--task-tools NAME ...` selects exact task tools without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no direct shell fallback. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
+Use `--task-mcp-servers NAME ...` to replace the independent backend selection or `--add-task-mcp-servers NAME ...` to append to a named selection. `--inherit-task-mcp` restores independent host-wide inheritance; it does not copy code-role server names. See [diagnosis](extensions.md#diagnose-and-correct-task-backend-access). `--task-tools NAME ...` selects exact task tools without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no alternate task backend via shell. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
 
 ## Objective-specific retrieval
 
@@ -69,3 +69,5 @@ See [Task Clerk validation](task-clerk-validation.md) and [runtime validation](r
 ## Inherited knowledge status
 
 The experimental native-backed OKF CLI supports a limited opt-in lifecycle and maintenance; historical [architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security](knowledge-security.md), [validation](knowledge-validation.md) and [current limitations and evidence policy](limitations.md) gates remain unchanged. Task Clerk never runs the knowledge CLI or mirrors task records; parent alone controls approved lifecycle capture. Retrieval and extraction must not require OKF, CBM or recorder.
+
+Inherited Bash permits inline processing of supplied or legitimately acquired accessible local data only, without creating files or calling an alternate backend. Do not scrape transcripts, persist exports or discover unrelated files. Supplied data does not establish current backend truth. Explicit administration still requires authorised backend tools, pre-read and verified readback.

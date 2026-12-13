@@ -1,5 +1,19 @@
 # TokenMiser changelog
 
+## 1.5.7.5
+
+- Require exact Read/Bash request and result evidence, root terminal identity and actual child handback for supplied computation cases; support bounded multi-call evidence and direct-read controls without a production shell classifier.
+- Reject unsealed/migrated attempt evidence and confounded computation comparisons; retain existing non-computation cross-package comparison semantics and conservative attempt cost scope.
+- Preserve all historical policy tables and renderer snapshots; add hash-bound 1.5.7.4 migration and suppress misleading repeated default-change preview.
+- Clarify supplied-only fallback, evidence precision and coverage; promote adversarial controls into the automated suite. Native and empirical qualification remain separate.
+
+## 1.5.7.4
+
+- Inherit ordinary Bash for all nine roles, including Task-Clerk; preserve native write/delegation exclusions and behavioural authority.
+- Add computation fixtures, exact hook/stream request binding and host-reported attempt cost summaries.
+- Register exact v1.5.7.3 renderer; preserve independent MCP profiles and historical audit classifications.
+- Native qualification and empirical savings remain unverified.
+
 ## 1.5.7.3
 
 - Use explicit validated role/profile instruction fragments; report exact IDE execution exclusions in static policy.

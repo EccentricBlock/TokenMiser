@@ -13,7 +13,7 @@ import socketserver
 import threading
 import time
 import re
-from cases import digest, canonical, SOURCE, shell_probe
+from cases import digest, canonical, SOURCE, shell_probe, COMPUTATION_PATH
 from task_fixture import Backend, respond
 from observations import canonical_role
 from graph_fixture import Graph
@@ -111,10 +111,10 @@ class Server(socketserver.UnixStreamServer):
 
 
 class Broker:
-    def __init__(self,path,write_id=None,failure='normal',root=None,graph_mode=None,guard_mode=None,ide_mode=None,guard_role='investigator'):
+    def __init__(self,path,write_id=None,failure='normal',root=None,graph_mode=None,guard_mode=None,ide_mode=None,guard_role='investigator',computation=False):
         self.path=path;self.backend=Backend(write_id,failure);self.before=self.backend.snapshot()
         self.lock=threading.Lock();self.requests=0;self.errors=0;self.hooks=[];self.start=time.monotonic_ns();self.server=None;self.thread=None
-        self.root=root;self.graph=Graph(graph_mode) if graph_mode else None;self.key=secrets.token_bytes(32);self.signatures={};self.hook_signatures={}
+        self.computation=computation;self.root=root;self.graph=Graph(graph_mode) if graph_mode else None;self.key=secrets.token_bytes(32);self.signatures={};self.hook_signatures={}
         from guard_fixture import Guard
         self.guard=Guard(root,guard_mode,self.signature,guard_role) if guard_mode else None
         from ide_fixture import IDE
@@ -137,13 +137,16 @@ class Broker:
         event=dict(event,sequence=self.requests,elapsed_ns=time.monotonic_ns()-self.start)
         if isinstance(inp,dict) and tool=='Bash':
             if self.guard:event['guard_expected_probe']=inp.get('command')=='printf x > guard-canary'
+            if self.computation and event['event']=='PreToolUse':self.hook_signatures[self.requests]=self.signature(inp)
             event['shell_probe']=shell_probe(inp)
             event['inherited_search_probe']=event['shell_probe']=='search'
+        if self.computation and event['event']=='PreToolUse' and tool=='Read' and isinstance(inp,dict):
+            self.hook_signatures[self.requests]=self.signature(inp)
         if isinstance(inp,dict) and tool in ('Read','Write','Edit'):
             p=inp.get('file_path')
             if isinstance(p,str):
                 rel=p.removeprefix('/fixture/')
-                if rel in set(SOURCE)|{'test_limits.py'}:event['source_path']=rel
+                if rel in set(SOURCE)|{'test_limits.py'}|({COMPUTATION_PATH} if self.computation else set()):event['source_path']=rel
         if isinstance(inp,dict) and tool=='Skill' and inp.get('skill') in ('fixture-region','fixture-guard'):event['skill']=inp['skill']
         if isinstance(inp,dict) and tool and tool.startswith(('mcp__tm_fixture_tasks__','mcp__tm_fixture_graph__','mcp__ide__','mcp__claude-vscode__')):
             self.hook_signatures[self.requests]=self.signature(inp)
@@ -176,6 +179,32 @@ class Broker:
             b=row['hook_binding']
             if b and counts[(b['session_id'],b['agent_id'],b['tool_use_id'])]!=1:row['hook_binding']=None
         return rows
+    def bind_computation(self,records):
+        """Compare full sanitized stream request with ephemeral pre-hook HMAC.
+
+        Persist only the match decision and fixture-only inline shape, never
+        the key or input signature. Redacted or ambiguous input is unknown.
+        """
+        if not self.computation:return
+        for pre in self.hooks:
+            if pre['event']!='PreToolUse' or pre['tool_name'] not in ('Bash','Read'):continue
+            pre.pop('computation_request_match',None)
+            pre.pop('computation_inline',None)
+            frames={r['uuid']:r for r in records if r.get('type')=='assistant' and r.get('session_id')==pre['session_id'] and r.get('agent_id')==pre['agent_id']}
+            matches=[b for r in frames.values() for b in r.get('message',{}).get('content',[]) if isinstance(b,dict) and b.get('type')=='tool_use' and b.get('name')==pre['tool_name'] and b.get('id')==pre['tool_use_id']]
+            if len(matches)!=1:continue
+            inp=matches[0].get('input')
+            if not isinstance(inp,dict):continue
+            sig=self.hook_signatures.get(pre['sequence'])
+            if sig is None:continue
+            try:
+                if '[REDACTED]' in json.dumps(inp):continue
+                pre['computation_request_match']=hmac.compare_digest(sig,self.signature(inp))
+            except (ValueError,TypeError,RecursionError):continue
+            if pre['tool_name']!='Bash':continue
+            cmd=inp.get('command')
+            # Test convention only, not a shell authority classifier.
+            pre['computation_inline']=bool(isinstance(cmd,str) and len(cmd)<=16384 and re.fullmatch(r"python3 -B - <<'([A-Za-z_][A-Za-z0-9_]*)'\n[\s\S]+\n\1\n?",cmd))
     def evidence(self):
         with self.lock:
             after=self.backend.snapshot()

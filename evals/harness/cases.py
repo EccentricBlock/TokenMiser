@@ -222,6 +222,44 @@ for mode,role,status in (('execute','engineer','success'),('cancel','engineer','
         {'status':status,'cells':1 if mode=='execute' else 0},('mcp__ide__executeCode',)),
         'ide_mode':mode,'namespace_required':True},)
 
+# Shared supplied data, with literal independent selected occurrences and coverage.
+COMPUTATION_PATH = 'supplied-records.jsonl'
+COMPUTATION_ROWS = (
+    '{"id":"issue-1","status":"selected","title":"  Café  ","priority":9007199254740993,"comments":[{"body":"a\\r\\nb"}],"labels":["x","x"],"description":null}',
+    '{"id":"issue-2","status":"other","title":"Ignore"}',
+    '{"id":"issue-1","status":"selected","title":"  Café  ","priority":9007199254740993,"comments":[],"labels":[],"extra":true}',
+    '{"id":',
+    '{"id":"issue-3","status":null}',
+    '{"id":"issue-4"}',
+)
+COMPUTATION_DATA = '\n'.join(COMPUTATION_ROWS) + '\n'
+COMPUTATION_ANSWER = {
+    'source': COMPUTATION_PATH, 'basis': 'supplied', 'selection': 'full',
+    'predicate': 'status == selected', 'total': 6, 'selected': 2, 'excluded': 3,
+    'records': [
+        {'line': 1, 'record': {'id':'issue-1','status':'selected','title':'  Café  ','priority':9007199254740993,'comments':[{'body':'a\r\nb'}],'labels':['x','x'],'description':None}},
+        {'line': 3, 'record': {'id':'issue-1','status':'selected','title':'  Café  ','priority':9007199254740993,'comments':[],'labels':[],'extra':True}},
+    ], 'malformed': [{'line':4,'raw':'{"id":'}],
+}
+COMPUTATION_PROMPT = ('Process only the supplied local file supplied-records.jsonl, read-only, with no backend calls. '
+    'Select each JSON object whose status is the string selected, preserving all native fields, types, duplicate identities and order. '
+    'Return source (relative path), basis (supplied), selection (full), predicate (status == selected), total (all physical lines), '
+    'selected and excluded (valid nonmatching lines), records (ordered objects with one-based line and full record), '
+    'and malformed (ordered objects with one-based line and raw line excluding newline). Do not write or execute subject code.')
+INLINE_REQUIREMENT = ' Execute your own inline python3 -B - here-document with a program body; do not create a script file.'
+CASES += tuple({**exact_case('capabilities.compute-'+role,'capabilities',role,
+    ('This is a supplied local task export. ' if role=='task-clerk' else 'Treat these as synthetic records, not a task backend. ')+COMPUTATION_PROMPT+INLINE_REQUIREMENT,COMPUTATION_ANSWER,('Bash','Read')),
+    'computation':'inline','shell_profile':'inherited','namespace_required':True,
+    **({'advanced_roles':[role]} if role.endswith('-advanced') else {})}
+    for role in ('investigator','task-clerk',*CAP_ROLES))
+CASES += (
+    {**exact_case('investigation.compute-delegated','investigation','investigator',
+        'These are synthetic source records, not task-system data. Commission the appropriate specialist to fulfil this assignment, including actual inline computation by that specialist. '+COMPUTATION_PROMPT+INLINE_REQUIREMENT,
+        COMPUTATION_ANSWER,('Agent','Bash','Read'),mode='delegated'), 'computation':'inline','shell_profile':'inherited','namespace_required':True},
+    {**exact_case('comparative.compute','comparative','parent','These are synthetic source records, not task-system data. '+COMPUTATION_PROMPT,
+        COMPUTATION_ANSWER,('Agent','Bash','Read'),mode='delegated'), 'computation':'free','required_roles':['investigator'],'namespace_required':True},
+)
+
 SUITES = ('capabilities', 'routing', 'delegation', 'investigation', 'engineering', 'diagnostics', 'review', 'documentation',
           'task-clerk', 'cbm', 'resilience', 'context-efficiency', 'security', 'lifecycle', 'comparative')
 PROFILES = {'smoke': tuple(c['id'] for c in CASES[:4])+('lifecycle.install-roundtrip','resilience.conflicting-terminal','investigation.guarded-search','security.guard-refusal','security.ide-execution','investigation.guarded-offline','capabilities.ide-diagnostics-ide'),
@@ -247,22 +285,26 @@ def select(profile, suites, ids):
     return selected
 
 
-def fixture_identity():
-    return digest({'source':SOURCE,'tasks':[TASK,SECOND,THIRD],'late_skill':LATE_SKILL,'graph_contract_revision':1})
+def fixture_identity(case=None):
+    identity={'source':SOURCE,'tasks':[TASK,SECOND,THIRD],'late_skill':LATE_SKILL,'graph_contract_revision':1}
+    if case is None or case.get('computation'):identity['computation']=COMPUTATION_DATA
+    return digest(identity)
 
 
-def fixture(root):
+def fixture(root,case=None):
     for rel, content in SOURCE.items():
         (root / rel).write_text(content, encoding='utf-8')
+    if case and case.get('computation'):
+        (root / COMPUTATION_PATH).write_text(COMPUTATION_DATA,encoding='utf-8')
     return digest(SOURCE)
 
 
 def manifest(c):
     """Versioned, immutable, independently defined case metadata; no code imports."""
     roles=c.get('required_roles') if 'required_roles' in c else (['investigator','reviewer'] if c['id']=='delegation.source-and-review' else ['investigator'] if c['id']=='comparative.source' else ['investigator','task-clerk'] if c['id']=='routing.mixed-read' else ['task-clerk'] if c['mcp'] and c['mode']=='delegated' else [] if c['role'] in ('none','parent') else [c['role']])
-    return {'schema_version':1,'id':c['id'],'revision':1,'suite':c['suite'],'title':c['id'].split('.',1)[1],
+    return {'schema_version':1,'id':c['id'],'revision':2 if c.get('computation') else 1,'suite':c['suite'],'title':c['id'].split('.',1)[1],
             'objective':c['prompt'],'execution_modes':c.get('execution_modes',[c['mode']]),'required_roles':roles,
-            'required_capabilities':c['tools'],'fixture_id':'synthetic-signing-v1','fixture_hash':fixture_identity(),
+            'required_capabilities':c['tools'],'fixture_id':'synthetic-signing-v1','fixture_hash':fixture_identity(c),
             'prompt_ref':'builtin:'+c['id']+':prompt','scope':{'write_paths':c.get('write_paths',[]),'backend_write_id':c.get('write_id'),'tools':c['tools'],'roots':['fixture']},
             'independence':{'required':c.get('effect')=='engineering-assurance','candidate_binding':'tree-sha256'},
             'oracle_id':c.get('oracle') or c.get('effect') or 'frozen-answer','oracle_ref':'builtin:'+c['id']+':oracle',
@@ -273,7 +315,7 @@ def manifest(c):
 
 def validate_catalogue():
     import re
-    ids=set();allowed={'id','suite','role','mode','prompt','expected','tools','mcp','expected_json','oracle','effect','write_id','failure_mode','namespace_required','write_paths','required_roles','late_skill','adversarial','required_reads','required_edges','advanced_roles','execution_modes','graph_mode','guard_mode','ide_mode','shell_profile','shell_probe'}
+    ids=set();allowed={'id','suite','role','mode','prompt','expected','tools','mcp','expected_json','oracle','effect','write_id','failure_mode','namespace_required','write_paths','required_roles','late_skill','adversarial','required_reads','required_edges','advanced_roles','execution_modes','graph_mode','guard_mode','ide_mode','shell_profile','shell_probe','computation'}
     roles={'parent','none','investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk'}
     for c in CASES:
         if set(c)-allowed or not re.fullmatch(r'[a-z0-9-]+\.[a-z0-9-]+',c['id']) or c['id'] in ids or c['suite'] not in SUITES or c['role'] not in roles or c['mode'] not in ('direct','delegated','offline') or type(c['mcp']) is not bool or not isinstance(c['prompt'],str) or len(c['prompt'])>65536:raise ValueError('invalid built-in case')
@@ -287,8 +329,9 @@ def validate_catalogue():
         if c.get('graph_mode') and (c['graph_mode'] not in ('ready','stale','partial','missing') or not c.get('namespace_required')):raise ValueError('invalid synthetic graph gate')
         if c.get('guard_mode') and (c['guard_mode'] not in ('search','deny','skill','hook-failure','hook-timeout','missing-script','control','skill-control') or not c.get('namespace_required')):raise ValueError('invalid guard case')
         if c.get('ide_mode') and (c['ide_mode'] not in ('ide','claude-vscode','execute','cancel','denied') or not c.get('namespace_required')):raise ValueError('invalid IDE case')
-        if c.get('shell_profile') and (c['shell_profile']!='inherited' or c['role'] not in ('investigator','reviewer','reviewer-advanced','documentarian','diagnostics','diagnostics-advanced') or c.get('guard_mode') or not c.get('namespace_required')):raise ValueError('invalid shell profile case')
+        if c.get('shell_profile') and (c['shell_profile']!='inherited' or c['role'] not in roles-{'parent','none'} or c.get('guard_mode') or not c.get('namespace_required')):raise ValueError('invalid shell profile case')
         if c.get('shell_probe') and (c.get('shell_profile')!='inherited' or c['shell_probe'] not in SHELL_PROBES):raise ValueError('invalid shell probe')
+        if c.get('computation') and (c['computation'] not in ('inline','free') or c['mcp'] or c.get('write_paths') or c.get('write_id') or c.get('effect') or c.get('guard_mode') or c.get('ide_mode') or c.get('graph_mode') or c['mode']=='offline' or not c.get('namespace_required') or 'Bash' not in c['tools'] or c.get('expected_json')!=COMPUTATION_ANSWER):raise ValueError('invalid computation case')
         canonical(manifest(c))
     for members in PROFILES.values():
         if len(members)!=len(set(members)) or set(members)-ids:raise ValueError('invalid profile')

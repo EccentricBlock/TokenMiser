@@ -28,7 +28,7 @@ from cases import CASES, PROFILES, SUITES, SOURCE, TASK, select, digest, fixture
 from process import capture, executable, probe
 from security import environment, private_directory, sanitise_streams, sanitise, OS_KEYS, NAME
 from grade import grade, snapshot
-from evidence import verify_artifacts, comparison
+from evidence import verify_artifacts, comparison, attempt_cost_summary
 from observations import project as project_observations, ROLE_NAMES
 from local_cases import run as run_offline
 import isolation
@@ -259,7 +259,7 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
             sandbox,inner=isolation.prepare(top,binary,a.namespace_network);root=sandbox/'fixture';mcp=sandbox/'runtime'/'mcp.json'
         else:
             root=top/'fixture';root.mkdir();inner=binary;mcp=top/'mcp.json'
-        fixture(root)
+        fixture(root,c)
         config={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
         if c.get('shell_profile') and c['role'] in install.SHELL_ROLES:config['shell_profiles']={c['role']:c['shell_profile']}
         if c.get('guard_mode'):
@@ -324,7 +324,7 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
         phase('launching')
         if namespace:
             argv=isolation.command(sandbox,argv,a.namespace_network,bool(c.get('write_paths')) or c.get('guard_mode') in ('deny','skill','hook-failure','hook-timeout','missing-script','control','skill-control'))
-            with Broker(sandbox/'bridge'/'task.sock',c.get('write_id'),c.get('failure_mode','normal'),root=root,graph_mode=c.get('graph_mode'),guard_mode=c.get('guard_mode'),ide_mode=c.get('ide_mode'),guard_role=guard_role if c.get('guard_mode') else 'investigator') as broker:
+            with Broker(sandbox/'bridge'/'task.sock',c.get('write_id'),c.get('failure_mode','normal'),root=root,graph_mode=c.get('graph_mode'),guard_mode=c.get('guard_mode'),ide_mode=c.get('ide_mode'),guard_role=guard_role if c.get('guard_mode') else 'investigator',computation=bool(c.get('computation'))) as broker:
                 state,rc,out,err,elapsed=capture(argv,root,env,c['prompt'].encode(),max(0.01,timeout-(time.monotonic()-began)),a.max_output_bytes,cancel,on_spawn=lambda pid:phase('running',pid))
                 phase('reaped')
             observed=broker.evidence()
@@ -335,6 +335,16 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
         cost=None
         try:
             out,err=sanitise_streams(out,err,secrets)
+            complete=out if state=='completed' or out.endswith(b'\n') else out[:out.rfind(b'\n')+1]
+            if observed is not None and c.get('computation') and state=='completed':
+                # Bind only audited, sanitised requests. Preserve ordinary journal
+                # and failure artefacts even if the stream is malformed.
+                try:
+                    stream_audit.audit(complete)
+                    broker.bind_computation([stream_audit.decode_stream_line(line) for line in complete.splitlines() if line.strip()])
+                    observed=broker.evidence()
+                except (ValueError,UnicodeError,RecursionError,TypeError,KeyError):
+                    pass  # no exact binding; subsequent grading cannot pass
             if observed is not None:
                 # Broker state contains only frozen synthetic data and bounded
                 # coordinate fields. Apply the same secret scanner before any
@@ -344,7 +354,6 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
                 observed=json.loads(safe_observed)
                 details['artifacts'].append(safe_write(path/f'{attempt_id}.journal',safe_observed))
                 details['fixture_operation_count']=len(observed['journal']);details['hook_event_count']=len(observed['hooks'])
-            complete=out if state=='completed' or out.endswith(b'\n') else out[:out.rfind(b'\n')+1]
             if err:details['artifacts'].append(safe_write(path/f'{attempt_id}.stderr',err))
             audit=stream_audit.audit(complete)
             records=[stream_audit.decode_stream_line(line) for line in complete.splitlines() if line.strip()]
@@ -480,9 +489,11 @@ def report_data(db,path):
     jobs={tuple(j) for j in p['jobs']}
     if len(jobs)!=len(p['jobs']) or any(not RUN_ID.fullmatch(x['attempt_id']) or (x['case_id'],x['repetition']) not in jobs for x in attempts):
         raise ValueError('invalid run attempt membership')
-    return {'run_id':row[0],'plan':p,'fingerprint':fingerprint,'attempts':attempts,'metadata_integrity':integrity,
+    data={'run_id':row[0],'plan':p,'fingerprint':fingerprint,'attempts':attempts,'metadata_integrity':integrity,
             'evidence_integrity':verify_artifacts(path,attempts),'attempt_integrity':store.verify(db,attempts),
             'not_run':[j for j in p['jobs'] if not any([x['case_id'],x['repetition']]==j for x in attempts)],'qualification':'incomplete / unverified'}
+    data['attempt_cost_summary']=attempt_cost_summary(data)
+    return data
 
 
 def parse_config(argv=None):
@@ -572,6 +583,7 @@ def main(argv=None):
         left_path=run_directory(a,a.baseline); right_path=run_directory(a,a.candidate)
         with database(left_path) as db: left=report_data(db,left_path)
         with database(right_path) as db: right=report_data(db,right_path)
+        if left['run_id']!=a.baseline or right['run_id']!=a.candidate:raise ValueError('run identity mismatch')
         emit(comparison(left,right)); return 0
     path=run_directory(a,a.run_id)
     with database(path) as db:
@@ -590,6 +602,7 @@ def main(argv=None):
                     for row in data['attempts']: print(f"| {row['case_id']} | {row['attempt_id']} | {row['status']} | {row['verdict']} | {row['cost_usd'] if row['cost_usd'] is not None else 'unknown'} |")
                     print('\nNot run: '+str(len(data['not_run'])))
                     print('Evidence integrity: '+data['evidence_integrity']['status'])
+                    print('Host-reported attempt cost summary: '+json.dumps(data['attempt_cost_summary']))
             return 1 if data['evidence_integrity']['issues'] else 0
         if a.command=='clean':
             if a.apply and a.dry_run: raise ValueError('conflicting cleanup options')

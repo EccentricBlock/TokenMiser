@@ -39,7 +39,7 @@ class TrustedExtensionsRC4Tests(unittest.TestCase):
             self.assertTrue({'NotebookEdit','RemoteTrigger','SendFeedback','PushNotification'} <= denied)
             native = I.NATIVE[I.role_name(rel)]
             for tool in ('Bash','Edit','Write','Agent'):
-                self.assertEqual(tool not in native and not (tool=='Bash' and I.role_name(rel)!='task-clerk'), tool in denied)
+                self.assertEqual(tool not in native and tool!='Bash', tool in denied)
             self.assertEqual('Agent' not in native, 'Task' in denied)
 
     def test_fresh_default_no_inventory_no_host_settings(self):

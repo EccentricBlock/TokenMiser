@@ -13,8 +13,8 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.7.3'
-DISPLAY_RELEASE = '1.5.7.3'
+VERSION = '1.5.7.5'
+DISPLAY_RELEASE = '1.5.7.5'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -216,7 +216,8 @@ def state(root):
     return raw, obj
 
 
-SHELL_ROLES = ('investigator', 'reviewer', 'reviewer-advanced', 'documentarian')
+GUARD_ROLES = ('investigator', 'reviewer', 'reviewer-advanced')
+SHELL_ROLES = (*GUARD_ROLES, 'documentarian', 'task-clerk')
 
 
 def shell_profile(rel, config):
@@ -231,13 +232,13 @@ def shell_profile(rel, config):
 
 def validate(config):
     profiles = config.get('shell_profiles', {})
-    if not isinstance(profiles, dict) or any(k not in SHELL_ROLES or v not in ('disabled','read-only','inherited') or k == 'documentarian' and v == 'read-only' for k,v in profiles.items()):
+    if not isinstance(profiles, dict) or any(k not in SHELL_ROLES or v not in ('disabled','read-only','inherited') or k not in GUARD_ROLES and v == 'read-only' for k,v in profiles.items()):
         raise ValueError('Invalid shell profile')
     guard=config.get('shell_guard')
     if guard is not None:
         if (not isinstance(guard,dict) or set(guard)!={'roles','project','scripts','identity','run_id','cli_sha256','created_settings'}
             or not isinstance(guard['roles'],list) or not guard['roles'] or sorted(set(guard['roles']))!=guard['roles']
-            or any(r not in ('investigator','reviewer','reviewer-advanced') or profiles.get(r,'inherited')!='read-only' for r in guard['roles'])
+            or any(r not in GUARD_ROLES or profiles.get(r,'inherited')!='read-only' for r in guard['roles'])
             or any(not isinstance(guard[k],str) or not Path(guard[k]).is_absolute() or '..' in Path(guard[k]).parts or any(ord(c)<32 for c in guard[k]) for k in ('project','scripts'))
             or any(not isinstance(guard[k],str) or not re.fullmatch(r'[a-f0-9]{64}',guard[k]) for k in ('identity','cli_sha256'))
             or not isinstance(guard['run_id'],str) or not re.fullmatch(r'[a-f0-9]{32}',guard['run_id'])
@@ -507,6 +508,7 @@ def render_shell_authority(template, body, profile, config):
         'investigator': {'@SHELL_AUTHORITY@','@SHELL_FALLBACK@'},
         'reviewer': {'@SHELL_AUTHORITY@','@SHELL_FALLBACK@'},
         'documentarian': {'@SHELL_AUTHORITY@','@SHELL_FALLBACK@','@SHELL_DOC_CHECKS@'},
+        'task-clerk': {'@SHELL_AUTHORITY@','@SHELL_FALLBACK@'},
     }.get(role,set())
     markers={'@SHELL_AUTHORITY@','@SHELL_FALLBACK@','@SHELL_DOC_CHECKS@'}
     if any(body.count(m)!=int(m in expected) for m in markers):
@@ -515,10 +517,13 @@ def render_shell_authority(template, body, profile, config):
     fallback='Shell unavailable by profile; use sufficient authorised native or extension retrieval, otherwise report partial/blocked.'
     if role=='investigator':
         authority={'disabled':'execute commands','inherited':'execute mutating commands','read-only':'execute commands outside the guarded retrieval wrapper'}[effective]
-        inherited='Use bounded inherited Bash for read-only enumeration, literal search and source inspection; no project code, tests, arbitrary scripts or mutations. Report exclusions and partial coverage.'
+        inherited='Use bounded inherited Bash for scoped read-only retrieval and inline authored programs, pipelines, suitable CLI tools and read-only database queries; no subject code execution, tests or mutations. Report exclusions and partial coverage.'
     elif role=='reviewer':
         authority={'disabled':'no Bash or Git execution, ','inherited':'no ','read-only':'no Bash or Git execution outside the guarded retrieval wrapper, '}[effective]
-        inherited='Use bounded inherited Bash for scoped retrieval, Git inspection and explicitly authorised non-mutating static analysis, linters or security scanners. No tests, builds, project code, reports/caches in the candidate; inspect tool/config effects first.'
+        inherited='Use bounded inherited Bash for scoped retrieval, Git inspection, inline authored programs, pipelines, suitable CLI tools and read-only database queries for non-mutating static analysis or mathematical analysis. Do not execute candidate tests, builds or subject code; do not create reports/caches. Inspect tool/config effects first.'
+    elif role=='task-clerk':
+        authority={'disabled':'No Bash.','inherited':'Bash is limited to authorised read-only local computation.'}[effective]
+        inherited='Use bounded inherited Bash, inline authored programs, pipelines, suitable CLI tools and read-only database queries only on supplied or legitimately acquired accessible local task data. No general filesystem discovery or alternate task backend.'
     else:
         authority={'disabled':'no Bash, command execution, ','inherited':'no '}[effective]
         inherited='Use bounded inherited Bash for own-role retrieval and authorised documentation generation/validation; writes limited to approved documentation.'
@@ -531,6 +536,7 @@ def render_shell_authority(template, body, profile, config):
         fallback='Guarded shell: use exactly '+wrapper+' search --literal NEEDLE --path src (files, read, stat, git-status, git-diff, git-log, git-show also available). Canonical quoting; no other commands, pipelines, background or tests. Report exclusions and partial results. Host permission still applies.'
     elif profile['requested']=='read-only':fallback='Guarded shell pending native canaries. '+fallback
     if role=='reviewer':fallback += ' Use current source/LSP or bounded Investigator discovery; missing material coverage prevents satisfactory-for-scope.'
+    elif role=='task-clerk':fallback += ' Supplied-data extraction must not call the backend; use only supplied authorised data or report partial/blocked.'
     elif role=='documentarian':fallback += ' If required search or editing remains unavailable, report partial/blocked or request exact parent-supplied inputs.'
     return body.replace('@SHELL_AUTHORITY@',authority).replace('@SHELL_FALLBACK@',fallback)
 
@@ -1046,10 +1052,11 @@ def main(argv=None):
                 if any(v is not None and v is not False for k,v in vars(args).items() if k not in ('action','target','role','profile','activate','dry_run','canary_run','ack_skill_hook','ack_runtime_equivalence')):
                     raise ValueError('shell-profile accepts only role/profile/activate/target/dry-run')
                 config['shell_profiles'] = {**config.get('shell_profiles', {}),args.role:args.profile}
+                if args.profile == 'read-only' and args.role not in GUARD_ROLES:
+                    raise ValueError('Role supports inherited or disabled shell only')
                 if args.activate:
                     if args.profile!='read-only' or not args.canary_run or not args.ack_skill_hook or not args.ack_runtime_equivalence:
                         raise ValueError('Guard activation requires read-only, verified CLI canary run and both explicit acknowledgements')
-                    if args.role=='documentarian':raise ValueError('Documentarian supports inherited or disabled shell only')
                     from importlib.util import spec_from_file_location,module_from_spec
                     spec=spec_from_file_location('tm_guard_activation',BASE/'scripts/readonly_activation.py');activation=module_from_spec(spec);spec.loader.exec_module(activation)
                     prior=config.get('shell_guard',{})

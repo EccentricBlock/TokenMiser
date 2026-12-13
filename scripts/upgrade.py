@@ -39,6 +39,12 @@ RELEASES['1.5.7.1'] = ('1.5.7.1', '1a29d5e3a92a84163e2aa76450bea0fe316a8f981ea8c
 RELEASES['1.5.7.2'] = ('1.5.7.2', '2ab6d7c38e92d06dae1dd084e72524fba0c698ee497f095a0cc2dae54d64c3f2', 'e56a8deb0b8ae0da7ac0e8074022640347038bfe684e1e91553cb375726b60d2')
 
 
+RELEASES['1.5.7.3'] = ('1.5.7.3', 'f28e89349d9125b80c2131241478e04788f4cb94d78d7000f7547a49c386148c', 'a4b7d13dbb55e87936bbac6e417bc3900d9074bf8ca3bbb8b8ddb48a5c2ca5ad')
+
+
+RELEASES['1.5.7.4'] = ('1.5.7.4', '1dbbe73d366c089861dec8a2f6cf003796a9bdec8da10da400e580d6c4832f08', '83d03c39296ecc6f24856f8391b39ff88665bd1bbf4d633d1a13cf8ed575d405')
+
+
 @contextmanager
 def renderer(base, label):
     if label not in RELEASES:
@@ -131,7 +137,7 @@ def migrate(label, config, roles):
     """Preserve configuration; make necessary old-policy transitions explicit."""
     result = dict(config)
     notes = []
-    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4', '1.5.8-RC5', '1.5.8-RC6', '1.5.7-RC1-runtime-harness-revision5', '1.5.7.1-RC1', '1.5.7.1', '1.5.7.2'):
+    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4', '1.5.8-RC5', '1.5.8-RC6', '1.5.7-RC1-runtime-harness-revision5', '1.5.7.1-RC1', '1.5.7.1', '1.5.7.2', '1.5.7.3', '1.5.7.4'):
         if label != '1.5.7-RC1' and 'task-clerk' in roles and not result.get('inherit_mcp', False):
             # Previous explicit profile had no inherited backend when task_tools was absent.
             result.setdefault('task_tools', [])
@@ -143,8 +149,10 @@ def migrate(label, config, roles):
             if label != '1.5.7-RC1' and result.get('inherit_mcp'):
                 notes.append('Previously dormant exact task tool list becomes active; use --inherit-task-mcp or an independent task profile to change it.')
             notes.append('Exact Task-Clerk tools no longer inherit code-role CBM query selections.')
-    if label not in ("current", "1.5.7.2"):
+    if label not in ("current", "1.5.7.2", "1.5.7.3", "1.5.7.4"):
         notes.append("Unspecified Investigator, Reviewer and Documentarian shell profiles now default to inherited Bash; explicit profiles and host permissions are preserved.")
+    if label not in ("current", "1.5.7.4") and "task-clerk" in roles and "task-clerk" not in result.get("shell_profiles", {}):
+        notes.append("Task-Clerk now defaults to inherited Bash for read-only local computation; host permissions and backend authority are unchanged.")
     return result, notes
 
 

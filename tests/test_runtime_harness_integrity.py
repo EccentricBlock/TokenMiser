@@ -72,7 +72,7 @@ class EvidenceIntegrity(unittest.TestCase):
     def test_compare_does_not_require_identical_package_or_pick_best_retry(self):
         plan={'jobs':[['c',1]],'profile':'smoke','case_digest':'same','fixture_digest':'same','settings':{}}
         row={'case_id':'c','repetition':1,'status':'completed','verdict':'unverified','cost_usd':'0.010','wall_seconds':1}
-        def run(ident,package,attempts):return {'run_id':ident,'plan':plan,'fingerprint':{'package_fingerprint':package,'execution':'offline'},'metadata_integrity':'verified','evidence_integrity':{'issues':[]},'attempts':attempts}
+        def run(ident,package,attempts):return {'run_id':ident,'plan':plan,'fingerprint':{'package_fingerprint':package,'execution':'offline'},'metadata_integrity':'verified','attempt_integrity':'verified','evidence_integrity':{'status':'verified-stored-references','issues':[]},'attempts':attempts}
         left=run('a','old',[row]);right=run('b','new',[dict(row,cost_usd='0.015')]);out=comparison(left,right)
         self.assertTrue(out['matched']);self.assertTrue(out['package_changed']);self.assertEqual('0.005',out['pairs'][0]['delta_host_cost_usd'])
         self.assertFalse(comparison(left,left)['matched']);self.assertEqual([],comparison(left,run('b','new',[row,row]))['pairs'])

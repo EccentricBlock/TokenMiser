@@ -98,6 +98,10 @@ def grade(case, records, root, audit, before=None, evidence=None, assurance=None
     try:
         same = all(install.read(root,name) == content.encode('utf-8') for name,content in SOURCE.items() if name not in case.get('write_paths',[]))
     except (OSError, ValueError, UnicodeError): same = False
+    if case.get('computation'):
+        from cases import COMPUTATION_PATH, COMPUTATION_DATA
+        try:same=same and install.read(root,COMPUTATION_PATH)==COMPUTATION_DATA.encode('utf-8')
+        except (OSError,ValueError):same=False
     criterion('fixture-originals', 'pass' if same else 'fail', 'frozen source files compared')
     final_tree=None
     if before is None: criterion('fixture-tree', 'unknown', 'no frozen tree inventory')

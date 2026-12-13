@@ -33,7 +33,7 @@ class CapabilityReviewTests(unittest.TestCase):
     def test_actual_rendered_role_bodies_and_frontmatter_agree(self):
         for role in I.SHELL_ROLES:
             for requested in ('disabled','inherited','read-only'):
-                if role=='documentarian' and requested=='read-only':continue
+                if role in ('documentarian','task-clerk') and requested=='read-only':continue
                 for explicit in (False,True):
                     cfg={**CFG,'legacy_inherit':not explicit,'shell_profiles':{role:requested}}
                     variants=[cfg]
