@@ -70,3 +70,5 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 Revision 5 defaults to a tested Linux namespace adapter with an outer synthetic effect service. Native client compatibility, complete resource containment and external egress remain unqualified; the legacy read-only attested mode is not OS confinement. Use a disposable account/VM. See [evaluation security](evaluation-security.md).
 
 The [read-only shell policy](readonly-shell.md) is a direct helper boundary, not whole-agent isolation. The inherited profile is behavioural only. Exact IDE notebook exclusion does not disable either IDE diagnostics server.
+
+Guarded read-only retrieval is conditional on native hook qualification, stable owned policy and OS restrictions. Inherited Bash is behavioural authority only; MCP/skills retain their trusted extension boundary. See [shell profiles](readonly-shell.md).

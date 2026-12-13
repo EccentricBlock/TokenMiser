@@ -9,13 +9,15 @@ import signal
 import sys
 
 HERE=Path(__file__).resolve().parent
+# Isolated Python still writes local import caches unless explicitly disabled.
+sys.dont_write_bytecode=True
 sys.path.insert(0,str(HERE))
 from readonly_shell import parse, strict_json
 
 ROLES={'investigator','reviewer','reviewer-advanced','documentarian','task-clerk'}
 OTHER={'engineer','engineer-advanced','diagnostics','diagnostics-advanced'}
 NOTEBOOK='mcp__ide__executeCode'
-POLICY_VERSION='1.5.7.1-RC1'
+POLICY_VERSION='1.5.7.1'
 
 
 def command_args(command,helper):
@@ -61,6 +63,26 @@ def decision(event,project,profile='read-only',role=None,helper=None):
     return 'defer','validated_operation','shell.'+a['op']
 
 
+def deployment_binding(project, role, profile):
+    """Recheck local owned policy before native hook admission (not a same-UID sandbox)."""
+    import install
+    _,owned=install.state(project)
+    if not owned:raise ValueError('guard ownership missing')
+    config=owned['config']; binding=config.get('shell_guard')
+    if (not binding or binding['project']!=str(project) or binding['scripts']!=str(HERE)
+        or binding['identity']!=install.guard_identity(HERE)):
+        raise ValueError('guard binding drift')
+    if role is not None:
+        if role not in binding['roles'] or profile!='read-only':raise ValueError('guard role drift')
+        rel='.claude/agents/'+role+'.md'
+        raw=install.read(project,rel)
+        if raw is None or install.digest(raw)!=owned['files'].get(rel):raise ValueError('guard definition drift')
+    elif profile!=install.shell_profile('investigator.md',config)['effective']:
+        raise ValueError('guard profile drift')
+    # Verify the separately owned project skill hook has not disappeared or changed.
+    install.guard_settings_change(project,config,config)
+
+
 def record(event,project,role,profile,result):
     """Best effort only. Existing recorder state; no external I/O, no setup."""
     # Bound the entire optional synchronous path, including imports and lock.
@@ -90,10 +112,13 @@ def main():
         if len(raw)>65536:raise ValueError('input bound')
         event=strict_json(raw)
         if not a.project.is_absolute() or a.project.resolve()!=a.project:raise ValueError('unsafe project')
+        deployment_binding(a.project,a.role,a.profile)
         result=decision(event,a.project,a.profile,a.role)
-    except (ValueError,OSError,TypeError,RecursionError,UnicodeError):
+    except (ValueError,OSError,TypeError,RecursionError,UnicodeError,KeyError,ImportError):
         print('TokenMiser policy: invalid event.',file=sys.stderr);return 2
-    if isinstance(event,dict):record(event,a.project,a.role,a.profile,result)
+    if isinstance(event,dict):
+        try:record(event,a.project,a.role,a.profile,result)
+        except Exception:pass  # optional logging is never an execution precondition
     if result[0]=='deny':print('TokenMiser policy: '+result[1],file=sys.stderr);return 2
     return 0
 

@@ -24,7 +24,7 @@ class ExtensionsTests(unittest.TestCase):
             self.assertIn('permissionMode: default', front)
             denied = re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', ')
             self.assertFalse({'Read','Grep','Glob','Skill','ToolSearch','ListSkills','SearchSkills'} & set(denied))
-            self.assertFalse(any(t.startswith('mcp__') for t in denied))
+            self.assertEqual({'mcp__ide__executeCode'} if I.role_name(path) in ('investigator','reviewer','documentarian','task-clerk') else set(), {t for t in denied if t.startswith('mcp__')})
             self.assertTrue({'NotebookEdit','PowerShell','Monitor','REPL','EnterWorktree','TaskStop'} <= set(denied))
             role = I.role_name(path)
             for tool in ('Bash','Agent','Edit','Write'):
@@ -68,5 +68,6 @@ class ExtensionsTests(unittest.TestCase):
                         front = content.decode().split('---')[1]
                         self.assertNotRegex(front, r'(?m)^tools:')
                         self.assertIn('disallowedTools:', front)
-                        self.assertNotIn('mcp__', front)
+                        denied = re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', ')
+                        self.assertEqual({'mcp__ide__executeCode'} if I.role_name(path) in ('investigator','reviewer','documentarian','task-clerk') else set(), {t for t in denied if t.startswith('mcp__')})
                         self.assertNotRegex(front, r'(?m)^skills:')

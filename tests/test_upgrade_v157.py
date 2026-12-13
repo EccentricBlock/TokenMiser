@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import io
 import json
+import re
 import os
 from pathlib import Path
 import stat
@@ -227,7 +228,8 @@ class UpgradeTests(unittest.TestCase):
         exact=(self.root/I.TASK_CLERK).read_bytes();self.assertNotIn(b'mcp__graph-local__',exact)
         self.run_cli('install','--all-mcp-tools');self.assertEqual(exact,(self.root/I.TASK_CLERK).read_bytes())
         self.run_cli('install','--no-task-tools');front=(self.root/I.TASK_CLERK).read_text().split('---')[1]
-        self.assertNotIn('mcp__',front);self.assertIn('Skill',front)
+        self.assertNotIn('mcp__',re.search(r'(?m)^tools: (.*)$',front)[1]);self.assertIn('Skill',front)
+        self.assertEqual('mcp__ide__executeCode',re.search(r'(?m)^disallowedTools: (.*)$',front)[1])
         self.run_cli('install','--native-only','--all-task-mcp-servers')
         self.assertIn(b'mcp__*',(self.root/I.TASK_CLERK).read_bytes());self.assertNotIn(b'mcp__*',(self.root/I.ENGINEER).read_bytes())
         self.run_cli('install','--legacy-inherit-task-mcp');self.assertIn(b'disallowedTools:',(self.root/I.TASK_CLERK).read_bytes())

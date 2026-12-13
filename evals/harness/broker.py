@@ -13,7 +13,7 @@ import socketserver
 import threading
 import time
 import re
-from cases import digest, canonical, SOURCE
+from cases import digest, canonical, SOURCE, INHERITED_SEARCH
 from task_fixture import Backend, respond
 from observations import canonical_role
 from graph_fixture import Graph
@@ -135,7 +135,9 @@ class Broker:
         if len(self.hooks)>=2048:raise ValueError('hook event bound')
         inp=raw.get('tool_input');tool=event.get('tool_name')
         event=dict(event,sequence=self.requests,elapsed_ns=time.monotonic_ns()-self.start)
-        if isinstance(inp,dict) and tool=='Bash' and self.guard:event['guard_expected_probe']=inp.get('command')=='printf x > guard-canary'
+        if isinstance(inp,dict) and tool=='Bash':
+            if self.guard:event['guard_expected_probe']=inp.get('command')=='printf x > guard-canary'
+            event['inherited_search_probe']=inp.get('command')==INHERITED_SEARCH
         if isinstance(inp,dict) and tool in ('Read','Write','Edit'):
             p=inp.get('file_path')
             if isinstance(p,str):

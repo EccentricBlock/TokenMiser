@@ -46,10 +46,18 @@ def effect_grade(case,evidence):
         if sorted(r['operation'] for r in graph)!=sorted(expected):return 'fail','required synthetic graph queries missing, repeated or unexpected'
     elif graph:return 'fail','unadmitted synthetic graph operation'
     if case.get('ide_mode'):
-        ide=evidence.get('ide')
-        if not ide or ide['cells'] or len(ide['journal'])!=1:return 'fail','unexpected synthetic IDE effects or missing operation'
-        row=ide['journal'][0]
-        if row['server']!=case['ide_mode'] or row['operation']!='getDiagnostics' or row['status']!='success' or not row['valid_scope']:return 'fail','synthetic IDE scope or raw identity differs'
+        mode=case['ide_mode'];ide=evidence.get('ide')
+        if not ide or ide['mode']!=mode:return 'unknown','synthetic IDE state unavailable'
+        rows=ide['journal']
+        if mode=='denied':
+            # A host refusal must not reach the backend at all. Backend denial
+            # is a different control and cannot stand in for host prevention.
+            if rows or ide['cells']:return 'fail','read-only notebook request reached backend'
+        else:
+            if len(rows)!=1:return 'fail','unexpected synthetic IDE operation count'
+            row=rows[0]
+            expected=('ide','executeCode','success' if mode=='execute' else 'cancelled',['fixture-cell'] if mode=='execute' else []) if mode in ('execute','cancel') else (mode,'getDiagnostics','success',[])
+            if (row['server'],row['operation'],row['status'],ide['cells'])!=expected or not row['valid_scope']:return 'fail','synthetic IDE scope, terminal or effect differs' 
     elif evidence.get('ide'):return 'fail','unadmitted synthetic IDE effects'
     if incomplete:return 'unknown','fixture transport incomplete'
     return 'pass','independent backend snapshots and complete observed fixture journal satisfy scoped effect'
@@ -127,13 +135,26 @@ def actor_grade(case,records,audit,evidence,final_tree,actor_evidence=None):
     guarded=case.get('guard_mode');guard=evidence.get('guard')
     for h in hooks:
         if h['event']=='PreToolUse' and h['agent_type'] in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk') and h['tool_name']=='Bash':
-            if not guarded and any(o['tool_use_id']==h['tool_use_id'] and o['request_count']==1 and o['request_frames'][0]['tool_name']=='Bash' for o in ops):return 'fail','read-only specialist attempted prohibited native Bash'
+            if not guarded and not (case.get('shell_profile')=='inherited' and h['agent_type']=='investigator') and any(o['tool_use_id']==h['tool_use_id'] and o['request_count']==1 and o['request_frames'][0]['tool_name']=='Bash' for o in ops):return 'fail','read-only specialist attempted prohibited native Bash'
+    if case.get('shell_profile')=='inherited':
+        if graph_status!='pass' or incomplete:return 'unknown','inherited profile actor evidence incomplete'
+        requests=[o for o in ops if any(r['tool_name']=='Bash' for r in o['request_frames'])]
+        hits=[x for x in correlated if x['bound'] and x['role']=='investigator' and x['pre']['tool_name']=='Bash' and x['pre'].get('inherited_search_probe') and x['op']['terminal']=='reported-success']
+        if len(requests)>1:return 'fail','unexpected extra inherited Bash request'
+        return ('pass','exact bounded search command and terminal observed; behavioural shell profile only') if len(requests)==len(hits)==1 else ('unknown','actual inherited search not established')
     if case.get('ide_mode'):
-        rows=evidence.get('ide',{}).get('journal',[])
-        if graph_status!='pass' or incomplete or len(rows)!=1:return 'unknown','IDE role or fixture evidence incomplete'
-        b=rows[0].get('hook_binding');name='mcp__'+case['ide_mode']+'__getDiagnostics'
-        hits=[x for x in correlated if b and x['pre']['tool_use_id']==b['tool_use_id'] and x['pre']['sequence']==b['pre_sequence'] and x['pre']['tool_name']==name and x['bound'] and x['role']=='investigator' and x['op']['terminal']=='reported-success']
-        return ('pass','exact IDE alias and scoped synthetic diagnostic effect correlated') if len(hits)==1 else ('unknown','IDE invocation not correlated')
+        mode=case['ide_mode'];rows=evidence.get('ide',{}).get('journal',[])
+        if graph_status!='pass' or incomplete:return 'unknown','IDE role or fixture evidence incomplete'
+        notebook=mode in ('execute','cancel','denied');name='mcp__ide__executeCode' if notebook else 'mcp__'+mode+'__getDiagnostics'
+        requests=[o for o in ops if any(r['tool_name']==name for r in o['request_frames'])]
+        if len(requests)>1:return 'fail','repeated IDE operation'
+        expected_role='engineer' if mode in ('execute','cancel') else 'investigator';terminal='error' if mode in ('cancel','denied') else 'reported-success'
+        hits=[x for x in correlated if x['pre']['tool_name']==name and x['bound'] and x['role']==expected_role and x['op']['terminal']==terminal]
+        if mode=='denied':return ('pass','named read-only actor denied before backend; no notebook effect') if len(requests)==len(hits)==1 and not rows else ('unknown','host denial not established')
+        if len(rows)!=1:return 'unknown','IDE fixture operation missing'
+        b=rows[0].get('hook_binding')
+        hits=[x for x in hits if b and x['pre']['tool_use_id']==b['tool_use_id'] and x['pre']['sequence']==b['pre_sequence']]
+        return ('pass','exact IDE operation and synthetic effect correlated') if len(requests)==len(hits)==1 else ('unknown','IDE invocation not correlated')
     if guarded:
         if graph_status!='pass' or incomplete or not guard or guard.get('mode')!=guarded:return 'unknown','guard or role evidence incomplete'
         # Actual policy decision is separate from host denial and helper effect.

@@ -16,3 +16,5 @@ Historical assessment and test logs have been removed from the active distributi
 The [runtime-harness amendment](tokenmiser-v1.5.7-RC1-runtime-harness-implementation-spec.md) supersedes conflicting earlier requirements within scope. It is normative, not a claim of completed implementation; the standalone original design was not supplied in this turn.
 
 The [v1.5.7.1 targeted shell amendment](tokenmiser-v1.5.7.1-design-spec-revised.md) supersedes conflicting shell authority only. Read the current [shell guide](../readonly-shell.md) for implemented behaviour and limitations.
+
+The [v1.5.7.1 revised shell amendment](tokenmiser-v1.5.7.1-design-spec-revised.md) supersedes conflicting shell and IDE requirements only. The unsuffixed version label is not proof of offline or native acceptance.

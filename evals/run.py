@@ -261,6 +261,7 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
             root=top/'fixture';root.mkdir();inner=binary;mcp=top/'mcp.json'
         fixture(root)
         config={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
+        if c.get('shell_profile'):config['shell_profiles']={'investigator':c['shell_profile']}
         if c.get('guard_mode'):
             from guard_fixture import stage
             stage(sandbox)

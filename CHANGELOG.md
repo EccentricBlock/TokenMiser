@@ -1,5 +1,15 @@
 # TokenMiser changelog
 
+## 1.5.7.1
+
+- Use the requested unsuffixed release identity, without asserting native qualification.
+- Add exact RC1 predecessor migration and rollback; retain historical renderer snapshots.
+- Verify guard ownership and policy bytes before admitting native execution; refuse stale binding.
+- Preserve RC1 policy events in existing recorder/export formats and validate search bounds at policy admission. Avoid bytecode-cache writes from direct guard/helper processes.
+- Verify contained Git worktree identity and support staged, unstaged and historical retrieval without external metadata admission.
+- Report passive guard/CLI identity drift and add actual inherited Bash and synthetic notebook execution/cancellation/host-denial evaluation cases.
+- See `docs/readonly-shell.md` for activation limitations and explicit inherited Bash.
+
 ## 1.5.7.1-RC1
 
 - Add Investigator disabled, pending/guarded read-only and explicit inherited shell profiles without default MCP or skill allowlists. Preserve exact notebook execution exclusions and other specialist authority.

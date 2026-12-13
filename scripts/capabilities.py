@@ -133,6 +133,28 @@ def status(target, registered=None, required_task=None, discover_project=False, 
         # appear as pending changes. Do not turn those into declared readiness.
         pending = [p for p, before, after in changes if before != after]
         desired = {p: after for p, before, after in changes}
+        guard=config.get('shell_guard')
+        guard_status={'status':'not-activated'}
+        if guard:
+            import hashlib, shutil, stat
+            reasons=[]
+            try:
+                if guard['project']!=str(root) or guard['scripts']!=str(install.BASE/'scripts') or guard['identity']!=install.guard_identity(install.BASE/'scripts'):
+                    reasons.append('policy-binding-drift')
+            except (OSError,ValueError):reasons.append('policy-unavailable')
+            try:
+                cli=shutil.which('claude')
+                if not cli:reasons.append('cli-unavailable')
+                else:
+                    binary=Path(cli).resolve(strict=True); st=binary.stat()
+                    if not stat.S_ISREG(st.st_mode) or st.st_size>512*1024*1024 or st.st_mode&0o022:reasons.append('cli-identity-unverified')
+                    else:
+                        h=hashlib.sha256()
+                        with binary.open('rb') as stream:
+                            for chunk in iter(lambda:stream.read(1024*1024),b''):h.update(chunk)
+                        if h.hexdigest()!=guard['cli_sha256']:reasons.append('cli-identity-drift')
+            except OSError:reasons.append('cli-identity-unverified')
+            guard_status={'status':'unverified' if reasons else 'configured-from-canaries','reasons':reasons,'run_id':guard['run_id'],'roles':guard['roles'],'live_readiness':False}
         agents = []
         for rel, template in install.FILES.items():
             if rel not in owned['files'] or not rel.startswith('.claude/agents/'):
@@ -191,7 +213,7 @@ def status(target, registered=None, required_task=None, discover_project=False, 
                        task['required_task_selection_status'] if task else 'task-clerk-not-installed')
         return {**({'routing_sources': routing_sources(root, owned)} if inspect_routing else {}),
                 'installed': True, 'version': install.VERSION, 'static_status': 'pending' if pending else 'match',
-                'pending_files': pending, 'agents': agents, 'runtime_status': 'not-run',
+                'pending_files': pending, 'agents': agents, 'shell_guard':guard_status, 'runtime_status': 'not-run',
                 'release': install.RELEASE, 'mcp_registration_evidence': registration_evidence,
                 'required_task_servers': required_task, 'required_task_selection_status': task_status,
                 'restart_required_after_configuration_change': True,

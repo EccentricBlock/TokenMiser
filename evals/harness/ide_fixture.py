@@ -8,7 +8,7 @@ DIAGNOSTICS=[{'uri':URI,'diagnostics':[{'source':'fixture-lsp','code':'TM001','s
 
 class IDE:
     def __init__(self,mode):
-        if mode not in (*ALIASES,'execute','cancel'):raise ValueError('invalid IDE fixture mode')
+        if mode not in (*ALIASES,'execute','cancel','denied'):raise ValueError('invalid IDE fixture mode')
         self.mode=mode;self.journal=[];self.cells=[]
     def execute(self,server,name,args):
         if server not in ALIASES:raise ValueError('unknown IDE server')

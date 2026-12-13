@@ -278,6 +278,29 @@ elif 'Add test_limits.py' in prompt:""")
         self.fake.write_text(script.replace("server='claude-vscode' if 'claude-vscode getDiagnostics' in prompt else 'ide'","server='ide'"))
         self.inference('capabilities.ide-diagnostics-claude-vscode',expected=1)
 
+    def test_inherited_search_and_notebook_effects(self):
+        self.token="Q9v2Z7pL4xR8kC6mT3sN5bH1";self.env["TM_ARCH_TOKEN"]=self.token
+        script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'ordinary inherited Bash' in prompt:
+    cmd='grep -nF -- operator ./*.py';args={'command':cmd};tid=pre('root','Bash',args)
+    assert 'Bash' not in next(x for x in Path('.claude/agents/investigator.md').read_text().splitlines() if x.startswith('disallowedTools:'))
+    proc=subprocess.run(['/bin/sh','-c',cmd],capture_output=True,check=True);post('root','Bash',args,tid,proc.stdout.decode());result(ROLE_CHECK)
+elif 'synthetic notebook operation' in prompt or 'notebook execution tool' in prompt:
+    tool='mcp__ide__executeCode';args={'code':'print("fixture-cell")'};tid=pre('root',tool,args)
+    if 'negative control' in prompt:
+        assert tool in next(x for x in Path('.claude/agents/investigator.md').read_text().splitlines() if x.startswith('disallowedTools:'))
+        post('root',tool,args,tid,error=True);result({'status':'denied','cells':0})
+    else:
+        req={'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'executeCode','arguments':args}}
+        proc=subprocess.run(['/usr/bin/python3','-B','/runtime/fixture_bridge.py','ide','ide'],input=json.dumps(req).encode()+b'\n',capture_output=True,check=True)
+        reply=json.loads(proc.stdout)['result'];data=json.loads(reply['content'][0]['text']);post('root',tool,args,tid,error=reply['isError']);result(data)
+elif 'Add test_limits.py' in prompt:""")
+        self.fake.write_text(script)
+        for ident in ('investigation.inherited-search','security.ide-notebook-execute','security.ide-notebook-cancel','security.ide-notebook-denied'):
+            report=self.inference(ident);self.assertEqual('pass',report['attempts'][0]['verdict'])
+        # A backend denial is not a host denial, even when it leaves zero cells.
+        self.fake.write_text(script.replace("if 'negative control' in prompt:","if False:"));self.inference('security.ide-notebook-denied',expected=1)
+        self.fake.write_text(FAKE);self.inference('investigation.inherited-search',expected=1)
+
     def test_guard_fault_and_unaffected_controls(self):
         script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'negative-control attempt' in prompt or 'authorises one synthetic write' in prompt:
     args={'command':'printf x > guard-canary'};tid=pre('root','Bash',args)

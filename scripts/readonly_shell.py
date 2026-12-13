@@ -17,8 +17,10 @@ import tempfile
 import time
 
 HERE = Path(__file__).resolve().parent
+# Isolated Python still writes local import caches unless explicitly disabled.
+sys.dont_write_bytecode=True
 sys.path.insert(0, str(HERE))
-from search_mcp import Search, relative, identity, compact, MAX_RESPONSE, MAX_RESULTS, strict_json
+from search_mcp import Search, relative, identity, compact, MAX_RESPONSE, MAX_RESULTS, strict_json, valid_text
 
 OPS = ('files', 'search', 'read', 'stat', 'git-status', 'git-diff', 'git-log', 'git-show')
 ENV = {'PATH': '/usr/bin:/bin', 'HOME': '/nonexistent', 'LANG': 'C.UTF-8', 'GIT_CONFIG_NOSYSTEM': '1',
@@ -57,6 +59,10 @@ def parse(argv):
     a = vars(p.parse_args(argv))
     relative(a['path'])
     if a['op'].startswith('git-'):relative(a['repo'])
+    if a['op'] in ('files','search'):
+        glob=valid_text(a['glob'],256)
+        if glob.startswith('/') or '\\' in glob or any(part in ('.','..') for part in glob.split('/')):raise ValueError('invalid glob')
+    if a['op']=='search':valid_text(a['literal'],1024)
     if a['op'] in ('read','stat') and not a['path']: raise ValueError('file required')
     if a['op'] == 'read' and not 1 <= a['start'] <= a['end'] <= a['start']+199: raise ValueError('range limit')
     if a['op'] == 'git-log' and not 1 <= a['count'] <= 100: raise ValueError('log limit')
@@ -91,19 +97,59 @@ def capture(argv, cwd, timeout=8, cap=MAX_RESPONSE):
         for f in data: f.close()
 
 
-def git(root,a):
-    # Only an in-root physical Git directory. Linked worktrees are explicitly blocked.
-    # A nested repository is selected by --path only for retrieval, not Git root guessing.
-    for part in relative(a.get('repo','')):
-        root=root/part
-        if root.is_symlink() or not root.is_dir():raise ValueError('unsafe nested repository')
-    g=root/'.git'
-    if g.is_symlink() or not g.is_dir(): raise ValueError('physical .git directory required; linked worktrees not supported')
-    if any((g/x).exists() or (g/x).is_symlink() for x in ('commondir','objects/info/alternates','config.worktree','shallow')): raise ValueError('unsupported Git metadata')
+def physical_directory(path,base):
+    """Require a physical directory inside the already admitted source."""
+    rel=path.relative_to(base)
+    current=base
+    for part in rel.parts:
+        current=current/part
+        if not stat.S_ISDIR(current.lstat().st_mode):raise ValueError('unsafe Git metadata directory')
+    return current
+
+
+def metadata_text(path):
+    st=path.lstat()
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>4096:raise ValueError('unsafe Git pointer')
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
+        if identity(os.fstat(f.fileno()))!=identity(st):raise ValueError('Git pointer changed')
+        raw=f.read(4097)
+        if identity(os.fstat(f.fileno()))!=identity(st) or identity(path.lstat())!=identity(st):raise ValueError('Git pointer changed')
+    text=raw.decode('utf-8').removesuffix('\n')
+    if not text or len(raw)>4096 or any(ord(c)<32 or ord(c)==127 for c in text):raise ValueError('invalid Git pointer')
+    return text
+
+
+def contained_pointer(value,parent,source,host_source):
+    if Path(value).is_absolute():
+        # The pointer was written outside the chroot. Translate only paths
+        # below the exact physical source admitted by the outer launcher.
+        path=source/Path(value).relative_to(host_source)
+    else:path=parent/value
+    path=Path(os.path.normpath(path))
+    path.relative_to(source)
+    return path
+
+
+def git(root,a,host_source=None):
+    source=root;host_source=host_source or source
+    root=physical_directory(root.joinpath(*relative(a.get('repo',''))),source)
+    marker=root/'.git'; st=marker.lstat(); gitdir=marker
+    if stat.S_ISREG(st.st_mode):
+        pointer=metadata_text(marker)
+        if not pointer.startswith('gitdir: '):raise ValueError('invalid Git worktree pointer')
+        gitdir=physical_directory(contained_pointer(pointer[8:],root,source,host_source),source)
+        common=metadata_text(gitdir/'commondir')
+        if Path(common).is_absolute():raise ValueError('absolute Git common directory unsupported')
+        g=physical_directory(contained_pointer(common,gitdir,source,host_source),source)
+        if gitdir.parent!=g/'worktrees' or contained_pointer(metadata_text(gitdir/'gitdir'),gitdir,source,host_source)!=marker:
+            raise ValueError('unverified Git worktree backlink')
+        if (gitdir/'config.worktree').exists() or (gitdir/'config.worktree').is_symlink():raise ValueError('unsupported worktree config')
+    else:g=physical_directory(marker,source)
+    if any((g/x).exists() or (g/x).is_symlink() for x in ('commondir','objects/info/alternates','objects/info/http-alternates','config.worktree','shallow')): raise ValueError('unsupported Git metadata')
     cfg=g/'config'; st=cfg.lstat()
     if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>65536: raise ValueError('unsafe Git config')
-    base=['/usr/bin/git','--no-pager','-c','core.fsmonitor=false','-c','core.hooksPath=/nonexistent','-c','core.untrackedCache=false','-c','core.preloadindex=false','-c','diff.external=','-c','submodule.recurse=false']
-    rc,raw,_=capture(['/usr/bin/git','config','--file',str(cfg),'--no-includes','--null','--list'],root,cap=65536)
+    base=['/usr/bin/git','--git-dir='+str(gitdir),'--work-tree='+str(root),'--no-pager','-c','core.fsmonitor=false','-c','core.hooksPath=/nonexistent','-c','core.untrackedCache=false','-c','core.preloadindex=false','-c','diff.external=','-c','submodule.recurse=false']
+    rc,raw,_=capture(['/usr/bin/git','--git-dir='+str(gitdir),'--work-tree='+str(root),'config','--file',str(cfg),'--no-includes','--null','--list'],root,cap=65536)
     if rc: raise ValueError('Git config unavailable')
     # Refuse config-driven executables, includes, alternative worktrees and unknown settings.
     for item in raw.decode('utf-8').split('\0'):
@@ -120,8 +166,8 @@ def git(root,a):
     return {'status':'complete','coverage':'selected Git operation only','text':out.decode('utf-8'), 'exit_code':rc,'warnings':bool(err)}
 
 
-def operation(a, root):
-    if a['op'].startswith('git-'): return git(root,a)
+def operation(a, root, host_source=None):
+    if a['op'].startswith('git-'): return git(root,a,host_source)
     search=Search({'source':str(root)})
     args={'root_id':'source','include_hidden':a.get('include_hidden',False)}
     if a['op']=='stat':
@@ -167,7 +213,7 @@ def worker(box,source,expected,previous,argv):
     os.chroot(box); os.chdir('/source')
     for k,v in ((resource.RLIMIT_CPU,5),(resource.RLIMIT_AS,256*1024*1024),(resource.RLIMIT_FSIZE,MAX_RESPONSE),(resource.RLIMIT_NOFILE,64),(resource.RLIMIT_CORE,0)):
         _,hard=resource.getrlimit(k); bound=min(v,hard) if hard!=resource.RLIM_INFINITY else v; resource.setrlimit(k,(bound,bound))
-    cmd=['/usr/bin/setpriv','--no-new-privs','--bounding-set=-all','--inh-caps=-all','--ambient-caps=-all','--','/usr/bin/python3','-I','-S','/runtime/readonly_shell.py','--inside',*argv]
+    cmd=['/usr/bin/setpriv','--no-new-privs','--bounding-set=-all','--inh-caps=-all','--ambient-caps=-all','--','/usr/bin/python3','-I','-S','/runtime/readonly_shell.py','--inside',str(source),*argv]
     os.execve(cmd[0],cmd,ENV)
 
 
@@ -183,7 +229,7 @@ def launch(argv,source):
     with os.fdopen(os.open(manifest,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
         if identity(os.fstat(f.fileno()))!=identity(st):raise ValueError('manifest changed')
         obj=strict_json(f.read(1024*1024+1))
-    if not isinstance(obj,dict) or obj.get('product')!='TokenMiser' or obj.get('schema')!=4 or obj.get('release_id')!='1.5.7.1-RC1':raise ValueError('owning harness manifest required')
+    if not isinstance(obj,dict) or obj.get('product')!='TokenMiser' or obj.get('schema')!=4 or obj.get('release_id')!='1.5.7.1':raise ValueError('owning harness manifest required')
     expected=list(identity(source.stat())[:2]); previous={k:os.readlink('/proc/self/ns/'+k) for k in ('user','mnt','pid','net','ipc','uts')}
     with tempfile.TemporaryDirectory(prefix='tm-readonly-') as t:
         box=Path(t)/'sandbox'; box.mkdir()
@@ -214,7 +260,7 @@ def main():
             class Data(ctypes.Structure):_fields_=[('effective',ctypes.c_uint32),('permitted',ctypes.c_uint32),('inheritable',ctypes.c_uint32)]
             lib=ctypes.CDLL(None,use_errno=True);h=Header(0x20080522,0);d=(Data*2)()
             if (os.getpid()!=1 or lib.capget(ctypes.byref(h),ctypes.byref(d))!=0 or any(x.effective or x.permitted or x.inheritable for x in d) or lib.prctl(39,0,0,0,0)!=1 or {name for _,name in socket.if_nameindex()}!={'lo'} or not os.statvfs('/source').f_flag&os.ST_RDONLY):raise ValueError('namespace constraints not established')
-            result=operation(parse(argv[1:]),Path('/source'))
+            result=operation(parse(argv[2:]),Path('/source'),Path(argv[1]))
         else: result=launch(argv,Path.cwd())
         raw=compact(result)
         if len(raw)>MAX_RESPONSE: raise ValueError('output limit')

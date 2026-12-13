@@ -14,7 +14,7 @@ import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
 VERSION = '1.5.7.1'
-DISPLAY_RELEASE = '1.5.7.1-RC1'
+DISPLAY_RELEASE = '1.5.7.1'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -451,7 +451,8 @@ def render_capability(template, content):
 GUARD_SETTINGS='.claude/settings.json'
 
 def guard_identity(scripts):
-    return digest(b''.join((scripts/name).read_bytes() for name in ('readonly_shell.py','readonly_policy.py','search_mcp.py','cbm_protocol.py')))
+    names=('readonly_shell.py','readonly_policy.py','search_mcp.py','cbm_protocol.py','install.py')
+    return digest(json.dumps({name:digest((scripts/name).read_bytes()) for name in names},sort_keys=True,separators=(',',':')).encode())
 
 
 def guard_entry(config, role=None):

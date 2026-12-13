@@ -190,5 +190,10 @@ class RC4UpgradeTests(unittest.TestCase):
         self.assertEqual(before['.claude/settings.local.json'],self.snapshot()['.claude/settings.local.json'])
         for rel in self.manifest()['files']:
             if rel.startswith('.claude/agents/'):
-                self.assertEqual(re.sub(rb"(?m)^description:.*$", b"", before[rel.replace('.claude/agents/', '.agents/agents/',1)].split(b'---',2)[1]), re.sub(rb"(?m)^description:.*$", b"", (self.root/rel).read_bytes().split(b'---',2)[1]))
+                old_front=before[rel.replace('.claude/agents/', '.agents/agents/',1)].split(b'---',2)[1]
+                new_front=(self.root/rel).read_bytes().split(b'---',2)[1]
+                if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk'):
+                    self.assertEqual(1,new_front.count(b'mcp__ide__executeCode'))
+                    new_front=new_front.replace(b', mcp__ide__executeCode',b'')
+                self.assertEqual(re.sub(rb"(?m)^description:.*$", b"",old_front),re.sub(rb"(?m)^description:.*$", b"",new_front))
         self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot()); self.assertEqual(modes,self.modes())

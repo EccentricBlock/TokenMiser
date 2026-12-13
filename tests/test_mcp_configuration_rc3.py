@@ -33,7 +33,7 @@ class MCPConfigurationTests(unittest.TestCase):
         self.write('.mcp.json', '{"mcpServers":{"linear":{"command":"dummy"}}}')
         out, _ = self.run_cli('install', '--mcp-servers', 'codebase-memory-mcp', 'linear')
         self.assertIn('inherits host MCP tools without a server allowlist', out)
-        self.assertNotIn('mcp__', self.front())
+        self.assertEqual(['mcp__ide__executeCode'], [t for t in re.search(r'(?m)^disallowedTools: (.*)$', self.front())[1].split(', ') if t.startswith('mcp__')])
         self.assertNotRegex(self.front(), r'(?m)^tools:')
         self.assertEqual('legacy', self.manifest()['config']['task_mcp_mode'])
         self.assertIn('mcp__linear__*', self.front(I.ENGINEER))

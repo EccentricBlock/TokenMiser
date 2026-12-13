@@ -237,7 +237,7 @@ POLICY_REASONS = frozenset({'invalid_event','actor_conflict','unaffected_actor',
 def capture_policy(c,R,event,role,profile,result,version):
     """Append metadata through the existing journal; never copy native payloads."""
     if c['mode']=='off':return None
-    if profile not in ('disabled','read-only','inherited') or version!='1.5.7.1-RC1':return None
+    if profile not in ('disabled','read-only','inherited') or version not in ('1.5.7.1-RC1','1.5.7.1'):return None
     verdict,reason,operation=result
     if verdict not in ('defer','deny','unavailable') or reason not in POLICY_REASONS or operation not in POLICY_OPERATIONS:return None
     def safe_id(value):return value if isinstance(value,str) and SAFE_ID.fullmatch(value) else None
@@ -245,7 +245,9 @@ def capture_policy(c,R,event,role,profile,result,version):
     if not session:return None
     aid=safe_id(event.get('agent_id')); raw=event.get('agent_type')
     name=raw.lower() if isinstance(raw,str) and raw.lower() in SPECIALISTS else None
-    if role in SPECIALISTS and name in (None,role):name=role
+    if role in SPECIALISTS:
+        if raw is not None and name!=role:name=None
+        else:name=role
     actor='subagent' if aid and name else 'unknown'
     # Unknown actor must not bypass per-agent exclusions or become root.
     if actor=='unknown' and (restricted(c) or not c.get('capture_all')):return None
@@ -260,9 +262,9 @@ def capture_policy(c,R,event,role,profile,result,version):
            'policy_decision':verdict,'policy_reason':reason,'policy_operation':operation,'shell_profile':profile,'policy_version':version}
     ev={'schema_version':2,'event_type':'policy.decision','source':{'harness':'claude-code','hook':hook,'host_version':None,'profile':'readonly-policy-v1'},
         'project_id':digest('project',c['project']),'session_id':session,'prompt_id':safe_id(event.get('prompt_id')),'actor_id':aid,'actor_kind':actor,'agent_type':name,'tool_use_id':tid,'target_agent_id':None,
-        'native_trace_id':None,'native_span_id':None,'observed_at_ns':time.time_ns(),'capture_level':'metadata','outcome':'observed','attributes':attrs,'flags':['missing_actor_id'] if actor=='unknown' else [],'payload':{}}
+        'native_trace_id':None,'native_span_id':None,'observed_at_ns':time.time_ns(),'capture_level':'metadata','outcome':'observed','attributes':attrs,'flags':(['missing_actor_id'] if not aid else ['actor_identity_unverified'] if actor=='unknown' else []),'payload':{}}
     # The skill command ID is a separate coordinate, never a transcript tool ID.
-    skill_id=safe_id(event.get('tool_use_id')) if hook=='PreSkillShellCommand' else None
+    skill_id=(safe_id(event.get('skill_command_id')) or safe_id(event.get('tool_use_id'))) if hook=='PreSkillShellCommand' else None
     if skill_id:attrs['skill_command_id']=skill_id
     identity={k:v for k,v in ev.items() if k!='observed_at_ns'}
     ev['event_id']=digest('policy',identity,skill_id) if tid or skill_id else uuid.uuid4().hex

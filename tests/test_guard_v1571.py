@@ -108,6 +108,87 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(0,I.main(['rollback','--target',str(other),'--backup-dir',str(backup)]))
             self.assertEqual(previous,{p.relative_to(other).as_posix():p.read_bytes() for p in other.rglob('*') if p.is_file()})
 
+    def bind_guard(self):
+        raw,state=I.state(self.root)
+        config={**state['config'],'shell_guard':{'roles':['investigator'],'project':str(self.root),'scripts':str(S.HERE),'identity':I.guard_identity(S.HERE),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':True}}
+        I.apply(self.root,I.plan(self.root,'install',config,raw,state))
+        return config
+
+    def test_native_hook_checks_binding_and_logger_failure(self):
+        self.bind_guard()
+        cmd=['/usr/bin/python3','-I',str(P.HERE/'readonly_policy.py'),'--project',str(self.root),'--role','investigator','--profile','read-only']
+        def invoke(event):return subprocess.run(cmd,input=json.dumps(event).encode(),capture_output=True,timeout=4).returncode
+        caches={x.relative_to(S.HERE):x.read_bytes() for x in S.HERE.rglob("*.pyc")}
+        self.assertEqual(0,invoke(self.event()))
+        self.assertEqual(caches,{x.relative_to(S.HERE):x.read_bytes() for x in S.HERE.rglob("*.pyc")})
+        self.assertEqual(2,invoke(self.event(tool_input={'command':'touch canary'})))
+        self.assertFalse((self.root/'canary').exists())
+        import io
+        from types import SimpleNamespace
+        with patch.object(sys,'argv',cmd[2:]),patch.object(sys,'stdin',SimpleNamespace(buffer=io.BytesIO(json.dumps(self.event()).encode()))),patch.object(P,'record',side_effect=OSError('optional logger unavailable')):
+            self.assertEqual(0,P.main())
+        agent=self.root/'.claude/agents/investigator.md';before=agent.read_bytes();agent.write_bytes(before+b'\nmodified\n')
+        self.assertEqual(2,invoke(self.event()));agent.write_bytes(before)
+        settings=self.root/'.claude/settings.json';settings.write_text('{}')
+        self.assertEqual(2,invoke(self.event()))
+
+    def test_guard_status_and_legacy_export(self):
+        import capabilities as C
+        import observability_otlp as otlp
+        self.bind_guard()
+        with patch('shutil.which',return_value=None):status=C.status(self.root)
+        self.assertIn('cli-unavailable',status['shell_guard']['reasons']);self.assertFalse(status['shell_guard']['live_readiness'])
+        with patch.dict(os.environ,{'XDG_STATE_HOME':str(self.top/'state')}):
+            event=self.event(['search','--literal','sensitive-query'])
+            result=P.decision(event,self.root,role='investigator')
+            with R.locked(self.root,create=True) as base:
+                c=R.configure(self.root,base,argparse.Namespace(command='enable',mode='basic',agents=None,log_dir=None,quota_mib=None,file_mib=None,retention_days=None))
+                for version in ('1.5.7.1-RC1',I.RELEASE_ID):
+                    ev=O.capture_policy(c,R,event,'investigator','read-only',result,version)
+                    self.assertIsNotNone(ev)
+                    exported=json.dumps(otlp.log_record(ev,'0123456789abcdef'*4,{}))
+                    self.assertIn(version,exported);self.assertNotIn('sensitive-query',exported)
+            with R.locked(self.root,create=False):P.record(event,self.root,'investigator','read-only',result)
+            with O.database(c,R,False) as db:self.assertEqual(2,len(list(O.events(db))))
+
+    def test_parser_bounds_and_literal_roundtrip(self):
+        for literal in ('hello world',"l'été",'$(id)','--needle','a*b','a; b'):
+            args=self.wrapper+['search','--literal='+literal]
+            self.assertEqual(literal,P.command_args(shlex.join(args),S.HERE/'readonly_shell.py')['literal'])
+        for args in (['search','--literal='],['search','--literal='+'a'*1025],['files','--glob','../*'],['files','--glob','/etc/*'],['files','--glob','a'*257]):
+            with self.subTest(args=args):self.assertEqual('deny',P.decision(self.event(args),self.root,role='investigator')[0])
+
+    def test_contained_worktree_staged_history_and_escape(self):
+        env={**S.ENV,'HOME':str(self.top)}
+        repo=self.root/'repo';repo.mkdir()
+        def git(*args):return subprocess.run(['/usr/bin/git','-C',str(repo),*args],env=env,check=True,capture_output=True).stdout
+        git('init','-q');(repo/'x').write_text('base\n');git('add','x');tree=git('write-tree').decode().strip();head=git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit-tree',tree,'-m','fixture').decode().strip();git('update-ref','HEAD',head)
+        work=self.root/'linked';git('worktree','add','--detach',str(work),head)
+        (work/'x').write_text('staged\n');subprocess.run(['/usr/bin/git','-C',str(work),'add','x'],env=env,check=True,capture_output=True)
+        (work/'x').write_text('dirty\n');(work/'untracked').write_text('untracked\n')
+        def run(op,*opts):return S.launch(['--root','source',op,'--repo','linked',*opts],self.root)['text']
+        self.assertIn('+staged',run('git-diff','--staged'));self.assertIn('+dirty',run('git-diff'))
+        self.assertIn('?? untracked',run('git-status'));self.assertIn(head,run('git-log'));self.assertIn('fixture',run('git-show','--object',head))
+        index=repo/'.git/worktrees/linked/index';before=index.read_bytes();run('git-status');self.assertEqual(before,index.read_bytes())
+        marker=work/'.git';orig=marker.read_text();marker.write_text('gitdir: '+str(self.top/'external')+'\n')
+        with self.assertRaises(ValueError):run('git-status')
+        marker.write_text(orig)
+        backlink=repo/'.git/worktrees/linked/gitdir';backlink.write_text(str(repo/'.git')+'\n')
+        with self.assertRaises(ValueError):run('git-status')
+
+    def test_exact_rc1_upgrade_rollback_preserves_inherited_profile(self):
+        import upgrade
+        other=self.top/'rc1';other.mkdir();backup=self.top/'rc1-backup'
+        with upgrade.renderer(I.BASE,'1.5.7.1-RC1') as old:
+            self.assertEqual(0,old.main(['install','--target',str(other),'--agents','all']))
+            self.assertEqual(0,old.main(['shell-profile','--target',str(other),'--role','investigator','--profile','inherited']))
+            before={p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()}
+            self.assertEqual(0,I.main(['upgrade','--target',str(other),'--backup-dir',str(backup)]))
+            self.assertEqual('1.5.7.1',I.state(other)[1]['release_id']);self.assertEqual('inherited',I.state(other)[1]['config']['shell_profiles']['investigator'])
+            self.assertEqual(2,old.main(['check','--target',str(other)]))
+            self.assertEqual(0,I.main(['rollback','--target',str(other),'--backup-dir',str(backup)]))
+            self.assertEqual(before,{p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()})
+
     def test_unqualified_activation_refuses(self):
         before=(self.root/I.STATE).read_bytes()
         rc=I.main(['shell-profile','--target',str(self.root),'--role','investigator','--profile','read-only','--activate','--canary-run',str(self.top/'fake'),'--ack-skill-hook','--ack-runtime-equivalence'])

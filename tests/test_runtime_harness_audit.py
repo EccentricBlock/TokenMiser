@@ -162,7 +162,7 @@ class RoutingAndTaskRegressions(unittest.TestCase):
             out=Path(d)/'store';argv=[sys.executable,'-B',str(BASE/'evals/run.py'),'run','--profile','comprehensive','--output-dir',str(out),'--concurrency','4']
             for case in CASES:
                 if case['mode']=='offline':argv+=['--case',case['id']]
-            result=subprocess.run(argv,capture_output=True,text=True,timeout=30);self.assertEqual(0,result.returncode,result.stderr);obj=json.loads(result.stdout);self.assertEqual(6,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
+            result=subprocess.run(argv,capture_output=True,text=True,timeout=30);self.assertEqual(0,result.returncode,result.stderr);obj=json.loads(result.stdout);self.assertEqual(11,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
 
 class NativeManagementRegressions(unittest.TestCase):
     def test_reviewed_installer_plan_and_drift(self):

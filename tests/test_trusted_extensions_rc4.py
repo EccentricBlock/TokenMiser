@@ -33,7 +33,8 @@ class TrustedExtensionsRC4Tests(unittest.TestCase):
             front = self.front(rel)
             self.assertNotRegex(front, r'(?m)^tools:|^skills:|^mcpServers:')
             denied = set(re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', '))
-            self.assertFalse(any(t.startswith('mcp__') or t.startswith('Skill') for t in denied))
+            self.assertFalse(any(t.startswith('Skill') for t in denied))
+            self.assertEqual({'mcp__ide__executeCode'} if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk') else set(), {t for t in denied if t.startswith('mcp__')})
             self.assertFalse(denied & {'Read','Glob','Grep','Skill','ToolSearch','ListSkills','SearchSkills'})
             self.assertTrue({'NotebookEdit','RemoteTrigger','SendFeedback','PushNotification'} <= denied)
             native = I.NATIVE[I.role_name(rel)]
@@ -82,7 +83,9 @@ class TrustedExtensionsRC4Tests(unittest.TestCase):
         self.run_cli('install','--native-only','--no-task-tools')
         for rel in self.manifest()['files']:
             if rel.startswith('.claude/agents/'):
-                front=self.front(rel); self.assertNotIn('mcp__',front); self.assertIn('Skill, ToolSearch, ListSkills, SearchSkills',front)
+                front=self.front(rel); self.assertNotIn('mcp__', re.search(r'(?m)^tools: (.*)$',front)[1]); self.assertIn('Skill, ToolSearch, ListSkills, SearchSkills',front)
+                denied=re.search(r'(?m)^disallowedTools: (.*)$',front)
+                self.assertEqual('mcp__ide__executeCode' if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk') else None, denied[1] if denied else None)
                 self.assertNotRegex(front,r'(?m)^skills:')
         self.assertNotIn('legacy_inherit',self.manifest()['config'])
         self.run_cli('install','--inherit-mcp','--inherit-task-mcp'); self.assert_inherited(); self.run_cli('check')

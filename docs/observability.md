@@ -133,3 +133,5 @@ RC2 additionally records the structured denial category, only verbatim allowlist
 The RC2 report also retains structured tool-result error flags and candidate Agent/Task request/return coordinates, requested background mode and recognised returned status (`async_launched` or `completed`). A missing request flag is not foreground; an asynchronous launch is not a completed child. Matching returned child IDs are navigation leads for denial analysis, not authenticated ancestry. Monetary JSON numbers are parsed as bounded decimals to avoid binary floating-point rounding and underflow; individual result values are not additive charges.
 
 See [read-only shell](readonly-shell.md) for v1.5.7.1 profile configuration, policy observations and current qualification limitations.
+
+Guard decisions are observations, not execution or terminal events. Both RC1 and 1.5.7.1 policy versions are projected through the existing fixed OTLP allowlist. See [shell profiles](readonly-shell.md#recorder).
