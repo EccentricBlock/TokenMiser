@@ -112,7 +112,7 @@ class ReleaseDocumentationTests(unittest.TestCase):
         self.assertIn('Reviewer-Advanced — Opus 5.5 High', readme)
         self.assertIn('Diagnostics-Advanced — Opus 5.5 High', readme)
         self.assertIn('| engineer | Engineer, Engineer-Advanced |',(BASE/'docs/user-guide.md').read_text())
-        self.assertEqual('1.5.7.2',I.VERSION)
+        self.assertEqual('1.5.7.3',I.VERSION)
         self.assertIn(f'# TokenMiser v{I.VERSION}', readme)
         self.assertIn(f'## {I.VERSION}', (BASE/'CHANGELOG.md').read_text())
         self.assertIn('Bash profile-dependent; direct Edit/Write/Agent/NotebookEdit excluded; leaf by instruction',(BASE/'docs/security-model.md').read_text())

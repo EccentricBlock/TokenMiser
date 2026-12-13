@@ -13,8 +13,8 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.7.2'
-DISPLAY_RELEASE = '1.5.7.2'
+VERSION = '1.5.7.3'
+DISPLAY_RELEASE = '1.5.7.3'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -352,13 +352,16 @@ def tool_policy(rel, config):
                      [f'mcp__{n}__*' for n in (servers or [config['server']])])
     else:
         selectors = config.get('task_tools', []) if task else names(config)
-    return {'permissionMode': mode, 'tools': native + selectors + list(EXTENSIONS)}
+    policy = {'permissionMode': mode, 'tools': native + selectors + list(EXTENSIONS)}
+    if role in ('investigator','reviewer','documentarian','task-clerk'):
+        policy['disallowedTools'] = ['mcp__ide__executeCode']
+    return policy
 
 
 def mcp_selection(rel, config):
     """Describe actual requested selectors, not effective host tools or authority."""
     policy = tool_policy(rel, config)
-    if 'disallowedTools' in policy:
+    if 'tools' not in policy:
         return {'mode': 'host-inherited', 'servers': [], 'selectors': [], 'coverage': 'host-inherited'}
     selectors = [t for t in policy['tools'] if t.startswith('mcp__')]
     if 'mcp__*' in selectors:
@@ -461,7 +464,7 @@ def guard_identity(scripts):
 def guard_entry(config, role=None):
     g=config['shell_guard']
     args=['-I',str(Path(g['scripts'])/'readonly_policy.py'),'--project',g['project'],'--profile',
-          'read-only' if role else shell_profile('investigator.md',config)['effective']]
+          'read-only']
     if role:args+=['--role',role]
     return {'type':'command','command':'/usr/bin/python3','args':args,'timeout':2,'onFailure':'block'}
 
@@ -480,6 +483,8 @@ def guard_settings_change(root,old,new):
     hooks=obj.setdefault('hooks',{}); groups=hooks.get('PreSkillShellCommand',[])
     if not isinstance(groups,list) or any(not isinstance(g,dict) for g in groups):raise ValueError('Invalid skill hook groups')
     if before_group is not None and groups.count(before_group)!=1:raise ValueError('Owned shell skill hook missing, modified or duplicated')
+    if before_group is not None and any(g != before_group and 'readonly_policy.py' in json.dumps(g) for g in groups):
+        raise ValueError('Conflicting shell policy hook present')
     if before_group==after_group:return (GUARD_SETTINGS,raw,raw)
     if before_group is not None:groups.remove(before_group)
     if after_group is not None:
@@ -491,6 +496,43 @@ def guard_settings_change(root,old,new):
     if not obj and not after_group and old['shell_guard']['created_settings']:updated=None
     else:updated=(json.dumps(obj,indent=2,sort_keys=True)+'\n').encode()
     return GUARD_SETTINGS,raw,updated
+
+
+# Explicit role/profile fragments: missing or duplicated markers fail
+# rendering rather than silently retaining obsolete execution prohibitions.
+def render_shell_authority(template, body, profile, config):
+    effective=profile['effective']
+    role=template.removesuffix('.md')
+    expected={
+        'investigator': {'@SHELL_AUTHORITY@','@SHELL_FALLBACK@'},
+        'reviewer': {'@SHELL_AUTHORITY@','@SHELL_FALLBACK@'},
+        'documentarian': {'@SHELL_AUTHORITY@','@SHELL_FALLBACK@','@SHELL_DOC_CHECKS@'},
+    }.get(role,set())
+    markers={'@SHELL_AUTHORITY@','@SHELL_FALLBACK@','@SHELL_DOC_CHECKS@'}
+    if any(body.count(m)!=int(m in expected) for m in markers):
+        raise ValueError('Invalid shell authority fragment marker count')
+    if not expected:return body
+    fallback='Shell unavailable by profile; use sufficient authorised native or extension retrieval, otherwise report partial/blocked.'
+    if role=='investigator':
+        authority={'disabled':'execute commands','inherited':'execute mutating commands','read-only':'execute commands outside the guarded retrieval wrapper'}[effective]
+        inherited='Use bounded inherited Bash for read-only enumeration, literal search and source inspection; no project code, tests, arbitrary scripts or mutations. Report exclusions and partial coverage.'
+    elif role=='reviewer':
+        authority={'disabled':'no Bash or Git execution, ','inherited':'no ','read-only':'no Bash or Git execution outside the guarded retrieval wrapper, '}[effective]
+        inherited='Use bounded inherited Bash for scoped retrieval, Git inspection and explicitly authorised non-mutating static analysis, linters or security scanners. No tests, builds, project code, reports/caches in the candidate; inspect tool/config effects first.'
+    else:
+        authority={'disabled':'no Bash, command execution, ','inherited':'no '}[effective]
+        inherited='Use bounded inherited Bash for own-role retrieval and authorised documentation generation/validation; writes limited to approved documentation.'
+        checks=('Run authorised local documentation generators, link/fence/diagram validators and scoped retrieval; only approved prose outputs may change. Inspect scripts and effects first; no production builds, tests, dependency installs or unapproved network checks. Report actual commands/results; never claim unrun checks.' if effective=='inherited' else 'Do not claim command-based validation without actual evidence; request parent-run deterministic checks and record actual supplied results only.')
+        body=body.replace('@SHELL_DOC_CHECKS@',checks)
+    if effective=='inherited':fallback=inherited+' Host permissions and role authority apply; no confinement guarantee.'
+    elif effective=='read-only':
+        from shlex import join
+        wrapper=join(['/usr/bin/python3','-I',str(Path(config['shell_guard']['scripts'])/'readonly_shell.py'),'--root','source'])
+        fallback='Guarded shell: use exactly '+wrapper+' search --literal NEEDLE --path src (files, read, stat, git-status, git-diff, git-log, git-show also available). Canonical quoting; no other commands, pipelines, background or tests. Report exclusions and partial results. Host permission still applies.'
+    elif profile['requested']=='read-only':fallback='Guarded shell pending native canaries. '+fallback
+    if role=='reviewer':fallback += ' Use current source/LSP or bounded Investigator discovery; missing material coverage prevents satisfactory-for-scope.'
+    elif role=='documentarian':fallback += ' If required search or editing remains unavailable, report partial/blocked or request exact parent-supplied inputs.'
+    return body.replace('@SHELL_AUTHORITY@',authority).replace('@SHELL_FALLBACK@',fallback)
 
 
 def render(config, agents_md=False, roles=None):
@@ -536,37 +578,13 @@ def render(config, agents_md=False, roles=None):
             key = 'tools' if 'tools' in policy else 'disallowedTools'
             front = re.sub(r'^tools: .*$', lambda m: key + ': ' + ', '.join(policy[key]), front, count=1, flags=re.M)
             front = re.sub(r'^permissionMode: .*$', lambda m: 'permissionMode: ' + policy['permissionMode'], front, count=1, flags=re.M)
-            if role_name(rel) in ('investigator','reviewer','documentarian','task-clerk') and key == 'tools':
-                front = front.rstrip('\n') + '\ndisallowedTools: mcp__ide__executeCode\n'
+            if key == 'tools' and 'disallowedTools' in policy:
+                front = front.rstrip('\n') + '\ndisallowedTools: ' + ', '.join(policy['disallowedTools']) + '\n'
             profile = shell_profile(rel, config)
             if profile['effective']=='read-only':
-                role=Path(rel).stem
-                hook={'PreToolUse':[{'matcher':'Bash|mcp__ide__executeCode','hooks':[guard_entry(config,role)]}]}
+                hook={'PreToolUse':[{'matcher':'Bash|mcp__ide__executeCode','hooks':[guard_entry(config,Path(rel).stem)]}]}
                 front=front.rstrip('\n')+'\nhooks: '+json.dumps(hook,ensure_ascii=True)+'\n'
-                from shlex import join
-                wrapper=join(['/usr/bin/python3','-I',str(Path(config['shell_guard']['scripts'])/'readonly_shell.py'),'--root','source'])
-                body=body.replace('never implement, execute commands, modify files or indexes','never implement, execute commands outside the guarded retrieval wrapper, modify files or indexes')
-                body=body.replace('No shell fallback.','')
-                if template=='reviewer.md':body=body.replace('no Bash or Git execution, fixes','no Bash or Git execution outside the guarded retrieval wrapper, fixes')
-                body+='\nGuarded shell: use exactly '+wrapper+' search --literal NEEDLE --path src (files, read, stat, git-status, git-diff, git-log, git-show also available). Use canonical shell quoting; no other commands, pipelines, background execution or test execution. Report exclusions and partial results. Host permission still applies.\n'
-            if template == 'investigator.md':
-                profile = shell_profile(rel, config)
-                if profile['effective'] == 'inherited':
-                    body = body.replace('never implement, execute commands, modify files or indexes', 'never implement, execute mutating commands, modify files or indexes')
-                    body = body.replace('No shell fallback.', 'Use inherited Bash for bounded read-only enumeration, literal search and source inspection when needed. Host permissions apply; no guarded-shell guarantee. Do not execute project code, tests, arbitrary scripts or mutating commands. Report search exclusions and partial coverage.')
-                elif profile['effective']=='disabled':
-                    body += '\nShell profile: ' + profile['requested'] + (' (pending; Bash disabled until native guard canaries pass).' if profile['requested'] == 'read-only' else ' (Bash excluded).') + '\n'
-            elif template in ('reviewer.md', 'documentarian.md'):
-                if profile['effective'] == 'inherited':
-                    if template == 'reviewer.md':
-                        body = body.replace('no Bash or Git execution, fixes', 'no fixes')
-                        body = body.replace('No shell fallback.', 'Use bounded inherited Bash for scoped retrieval, Git inspection and explicitly authorised non-mutating static analysis, linters or security scanners. Do not execute tests, builds, project code or write reports/caches in the candidate; inspect tool/config side effects first. Host permissions and read-only authority apply; no confinement guarantee.')
-                    else:
-                        body = body.replace('no Bash, command execution, further delegation', 'no further delegation')
-                        body = body.replace('Do not claim build, link checker, command execution, generated-doc verification or Mermaid rendering; request parent-run deterministic checks and record actual supplied results only.', 'Run authorised local documentation generators, link/fence/diagram validators and scoped retrieval using inherited Bash; only approved prose outputs may change. Inspect scripts and effects first; no production builds, tests, dependency installs or unapproved network checks. Report actual commands/results; never claim unrun checks.')
-                        body = body.replace('No shell fallback.', 'Use bounded inherited Bash for own-role retrieval and documentation validation; host permissions apply and writes remain limited to approved documentation.')
-                elif profile['effective'] == 'disabled':
-                    body += '\nShell profile: ' + profile['requested'] + ' (Bash excluded).\n'
+            body = render_shell_authority(template, body, profile, config)
             content = '---' + front + '---' + body
         result[rel] = content.encode('utf-8')
     if config.get('knowledge'):

@@ -13,7 +13,7 @@ import socketserver
 import threading
 import time
 import re
-from cases import digest, canonical, SOURCE, INHERITED_SEARCH, SHELL_PROBES
+from cases import digest, canonical, SOURCE, shell_probe
 from task_fixture import Backend, respond
 from observations import canonical_role
 from graph_fixture import Graph
@@ -137,9 +137,8 @@ class Broker:
         event=dict(event,sequence=self.requests,elapsed_ns=time.monotonic_ns()-self.start)
         if isinstance(inp,dict) and tool=='Bash':
             if self.guard:event['guard_expected_probe']=inp.get('command')=='printf x > guard-canary'
-            safe = not inp.get('run_in_background') and not inp.get('dangerouslyDisableSandbox')
-            event['inherited_search_probe']=safe and inp.get('command')==INHERITED_SEARCH
-            event['shell_probe']=next((k for k,v in SHELL_PROBES.items() if safe and inp.get('command')==v),None)
+            event['shell_probe']=shell_probe(inp)
+            event['inherited_search_probe']=event['shell_probe']=='search'
         if isinstance(inp,dict) and tool in ('Read','Write','Edit'):
             p=inp.get('file_path')
             if isinstance(p,str):

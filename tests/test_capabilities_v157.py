@@ -208,6 +208,19 @@ class CapabilityEvidenceTests(unittest.TestCase):
         s=export(*pair('Skill'));self.assertFalse(A.inventory(s)['operations'][0]['forbidden_request'])
         s=export(*pair('FutureExecutionTool'));self.assertEqual('unknown',A.inventory(s)['operations'][0]['tool_class'])
 
+    def test_current_shell_classification_preserves_historical_policy(self):
+        for role in ('Investigator','Reviewer','Reviewer-Advanced','Documentarian','Diagnostics','Diagnostics-Advanced','Engineer','Engineer-Advanced','Task-Clerk'):
+            with self.subTest(role=role):
+                s=export(*pair('Bash',agent_type=role))
+                current=A.inventory(s,policy_version='1.5.7.2')
+                self.assertEqual(role=='Task-Clerk',current['operations'][0]['forbidden_request'])
+                self.assertEqual('unknown',current['operations'][0]['observed_effects'])
+                self.assertFalse(current['runtime_readiness_established'])
+                old=A.inventory(s,policy_version='1.5.8-RC4')
+                self.assertEqual(role in ('Investigator','Reviewer','Reviewer-Advanced','Documentarian','Task-Clerk'),old['operations'][0]['forbidden_request'])
+                notebook=A.inventory(export(*pair('mcp__ide__executeCode',agent_type=role)),policy_version='1.5.7.2')
+                self.assertEqual(role in ('Investigator','Reviewer','Reviewer-Advanced','Documentarian','Task-Clerk'),notebook['operations'][0]['forbidden_request'])
+
     def test_metadata_payload_and_unknown_actor_are_unverified(self):
         s=export(*pair('Glob','N1'),*pair('Grep','N2'),*pair('Read','N3'))
         lab=audit_labels(s); s['events'][-1]['capture_level']='metadata';s['events'][-1]['payload']={}

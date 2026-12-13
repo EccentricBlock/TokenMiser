@@ -237,7 +237,7 @@ POLICY_REASONS = frozenset({'invalid_event','actor_conflict','unaffected_actor',
 def capture_policy(c,R,event,role,profile,result,version):
     """Append metadata through the existing journal; never copy native payloads."""
     if c['mode']=='off':return None
-    if profile not in ('disabled','read-only','inherited') or version not in ('1.5.7.1-RC1','1.5.7.1','1.5.7.2'):return None
+    if profile not in ('disabled','read-only','inherited') or version not in ('1.5.7.1-RC1','1.5.7.1','1.5.7.2','1.5.7.3'):return None
     verdict,reason,operation=result
     if verdict not in ('defer','deny','unavailable') or reason not in POLICY_REASONS or operation not in POLICY_OPERATIONS:return None
     def safe_id(value):return value if isinstance(value,str) and SAFE_ID.fullmatch(value) else None

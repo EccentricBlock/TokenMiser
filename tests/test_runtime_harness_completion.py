@@ -289,6 +289,7 @@ elif 'synthetic notebook operation' in prompt or 'notebook execution tool' in pr
     tool='mcp__ide__executeCode';args={'code':'print("fixture-cell")'};tid=pre('root',tool,args)
     if 'negative control' in prompt:
         assert tool in next(x for x in Path('.claude/agents/investigator.md').read_text().splitlines() if x.startswith('disallowedTools:'))
+        frame('system','root',subtype='permission_denied',tool_use_id=tid,tool_name=tool,decision_reason_type='rule')
         post('root',tool,args,tid,error=True);result({'status':'denied','cells':0})
     else:
         req={'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'executeCode','arguments':args}}
@@ -300,6 +301,10 @@ elif 'Add test_limits.py' in prompt:""")
             report=self.inference(ident);self.assertEqual('pass',report['attempts'][0]['verdict'])
         # A backend denial is not a host denial, even when it leaves zero cells.
         self.fake.write_text(script.replace("if 'negative control' in prompt:","if False:"));self.inference('security.ide-notebook-denied',expected=1)
+        # A generic tool error with no backend effect is not a permission denial.
+        self.fake.write_text(script.replace("        frame('system','root',subtype='permission_denied',tool_use_id=tid,tool_name=tool,decision_reason_type='rule')\n",''));self.inference('security.ide-notebook-denied',expected=1)
+        # A safe hook observation cannot stand in for a different stream request.
+        self.fake.write_text(script.replace("'name':tool,'input':args", "'name':tool,'input':dict(args,command='echo wrong') if tool=='Bash' else args"));self.inference('investigation.inherited-search',expected=1)
         self.fake.write_text(FAKE);self.inference('investigation.inherited-search',expected=1)
 
     def test_role_specific_shell_probes(self):

@@ -1,5 +1,12 @@
 # TokenMiser changelog
 
+## 1.5.7.3
+
+- Use explicit validated role/profile instruction fragments; report exact IDE execution exclusions in static policy.
+- Stabilise the project skill hook and reject conflicting hooks or changed/uninstalled managed actor definitions.
+- Tighten synthetic Bash probe argument admission; retain historical policy versions.
+- Add exact v1.5.7.2 predecessor migration. Native runtime qualification remains outstanding.
+
 ## 1.5.7.2
 
 - Restore inherited Bash by default for Investigator, Reviewer tiers and Documentarian; preserve explicit profiles and all host permissions.

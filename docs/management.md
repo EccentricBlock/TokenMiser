@@ -53,6 +53,6 @@ Engineer selection bundles Engineer-Advanced (explicit parent approval only); bo
 
 For schema-4 ownership and exact RC6 upgrade/rollback, see [evaluation harness](evaluation-harness.md#ownership-and-rollback).
 
-See [read-only shell](readonly-shell.md) for v1.5.7.2 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.5.7.3 profile configuration, policy observations and current qualification limitations.
 
 For shell-profile management, migration from RC1, and effective vs requested authority, see [shell profiles](readonly-shell.md). Deactivate using the owning release before replacing active guarded hooks.

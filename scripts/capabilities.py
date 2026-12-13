@@ -166,7 +166,7 @@ def status(target, registered=None, required_task=None, discover_project=False, 
             native = list(install.NATIVE[role])
             if shell['effective'] in ('read-only', 'inherited') and 'Bash' not in native:
                 native.append('Bash')
-            if 'disallowedTools' in policy:
+            if 'tools' not in policy:
                 warnings.append('Host-inherited pool: native search and effective tools unverified; no TokenMiser server allowlist')
             elif 'mcp__*' in policy['tools']:
                 warnings.append('global MCP selector: validate against target client')
@@ -205,7 +205,7 @@ def status(target, registered=None, required_task=None, discover_project=False, 
                            'requested_native': [t for t in native if t in policy.get('tools', [])],
                            'native_expectation': native,
                            'skill_identity_policy': 'unrestricted-on-demand',
-                           'skill_request': 'inherited' if 'disallowedTools' in policy else 'explicit',
+                           'skill_request': 'inherited' if 'tools' not in policy else 'explicit',
                            'file_status': 'missing-or-pending' if rel in pending else 'owned-bytes-match',
                            'effective_tools': 'unknown', 'effective_model_effort_mode': 'unknown',
                            'runtime_warnings': warnings})

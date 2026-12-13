@@ -195,5 +195,9 @@ class RC4UpgradeTests(unittest.TestCase):
                 if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk'):
                     self.assertEqual(1,new_front.count(b'mcp__ide__executeCode'))
                     new_front=new_front.replace(b', mcp__ide__executeCode',b'')
+                if I.role_name(rel) in ('investigator','reviewer','documentarian'):
+                    self.assertNotIn(b', Bash',new_front)
+                    self.assertEqual(1,old_front.count(b', Bash'))
+                    old_front=old_front.replace(b', Bash',b'')
                 self.assertEqual(re.sub(rb"(?m)^description:.*$", b"",old_front),re.sub(rb"(?m)^description:.*$", b"",new_front))
         self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot()); self.assertEqual(modes,self.modes())

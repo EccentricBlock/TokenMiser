@@ -229,7 +229,7 @@ def launch(argv,source):
     with os.fdopen(os.open(manifest,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
         if identity(os.fstat(f.fileno()))!=identity(st):raise ValueError('manifest changed')
         obj=strict_json(f.read(1024*1024+1))
-    if not isinstance(obj,dict) or obj.get('product')!='TokenMiser' or obj.get('schema')!=4 or obj.get('release_id')!='1.5.7.2':raise ValueError('owning harness manifest required')
+    if not isinstance(obj,dict) or obj.get('product')!='TokenMiser' or obj.get('schema')!=4 or obj.get('release_id')!='1.5.7.3':raise ValueError('owning harness manifest required')
     expected=list(identity(source.stat())[:2]); previous={k:os.readlink('/proc/self/ns/'+k) for k in ('user','mnt','pid','net','ipc','uts')}
     with tempfile.TemporaryDirectory(prefix='tm-readonly-') as t:
         box=Path(t)/'sandbox'; box.mkdir()

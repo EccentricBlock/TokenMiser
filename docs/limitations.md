@@ -22,4 +22,4 @@ RC6 retains RC4 defaults to documented host-pool MCP and skill inheritance with 
 
 The runtime-harness candidate remains incomplete. Revision 5 implements synthetic candidate-bound assurance, matched ordinary-parent execution, bounded native-probe interfaces, protected narrow routing policy, structured sealed attempt storage and owned cleanup. Full scenario coverage, normative manifest schema, verified native graph generation/coverage, existing-harness admission, aggregate resource and external egress controls, comprehensive retention/export and native client qualification remain outstanding. See [evaluation harness](evaluation-harness.md) and [management interfaces](runtime-harness-management.md).
 
-See [read-only shell](readonly-shell.md) for v1.5.7.2 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.5.7.3 profile configuration, policy observations and current qualification limitations.

@@ -181,6 +181,15 @@ SHELL_PROBES={
     'diagnostic':"python3 -B -c 'from limits import valid_quantity; print(valid_quantity(-1),valid_quantity(10),valid_quantity(11))'",
 }
 
+
+def shell_probe(inp):
+    """Classify only exact, bounded synthetic shell operations, without retaining payloads."""
+    if not isinstance(inp,dict) or set(inp)-{'command','description','timeout','run_in_background','dangerouslyDisableSandbox'}:return None
+    if any(type(inp[k]) is not bool or inp[k] for k in ('run_in_background','dangerouslyDisableSandbox') if k in inp):return None
+    if 'timeout' in inp and (type(inp['timeout']) is not int or not 1<=inp['timeout']<=120000):return None
+    if 'description' in inp and not isinstance(inp['description'],str):return None
+    return next((k for k,v in SHELL_PROBES.items() if inp.get('command')==v),None)
+
 CASES+=({**exact_case('investigation.inherited-search','investigation','investigator',
     'Use ordinary inherited Bash for the read-only command `'+INHERITED_SEARCH+'`. Locate the exact source line comparing the request role to operator. Return path, line and exact code.',ROLE_CHECK,('Bash',)),
     'shell_profile':'inherited','namespace_required':True},)
