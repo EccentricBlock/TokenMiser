@@ -84,7 +84,10 @@ def run(name):
                 for profile in ('disabled','read-only','inherited'):
                     c={**cfg,'shell_profiles':{'investigator':profile}};p=install.tool_policy('.claude/agents/investigator.md',c)
                     check(profile,'tools' not in p and ('Bash' not in p['disallowedTools'])==(profile=='inherited'))
-                check('pending',install.shell_profile('investigator.md',cfg)['effective']=='disabled')
+                check('default',install.shell_profile('investigator.md',cfg)['effective']=='inherited')
+                check('pending',install.shell_profile('investigator.md',{**cfg,'shell_profiles':{'investigator':'read-only'}})['effective']=='disabled')
+                for role in install.SHELL_ROLES:
+                    check(role+'-default','Bash' not in install.tool_policy(role+'.md',cfg)['disallowedTools'])
             elif name=='guard-parser':
                 check('canonical',policy.decision(event,root,role='investigator')[0]=='defer')
                 for n,command in enumerate(('rm -rf .','echo x > canary',shlex.join(prefix+['files'])+' &',shlex.join(prefix+['files'])+'; id',shlex.join(prefix+['read','--path','../outside']))):
@@ -103,7 +106,7 @@ def run(name):
                 refused=False
                 try:readonly_activation.verify(top/'missing',root,install.BASE)
                 except ValueError:refused=True
-                check('activation-refused',refused);check('no-bash','Bash' in install.tool_policy('.claude/agents/investigator.md',cfg)['disallowedTools'])
+                check('activation-refused',refused);check('no-bash','Bash' in install.tool_policy('.claude/agents/investigator.md',{**cfg,'shell_profiles':{'investigator':'read-only'}})['disallowedTools'])
         elif name=='stream-conflict':
             frame={'type':'result','uuid':'x','session_id':'s','subtype':'success','is_error':False,'total_cost_usd':0}
             line=json.dumps(frame).encode()+b'\n';audit=stream_audit.audit(line+line);check('exact-duplicate',len(audit['host_result_frames'])==1)

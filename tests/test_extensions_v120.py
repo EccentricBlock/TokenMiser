@@ -28,7 +28,7 @@ class ExtensionsTests(unittest.TestCase):
             self.assertTrue({'NotebookEdit','PowerShell','Monitor','REPL','EnterWorktree','TaskStop'} <= set(denied))
             role = I.role_name(path)
             for tool in ('Bash','Agent','Edit','Write'):
-                self.assertEqual(tool not in I.NATIVE[role], tool in denied)
+                self.assertEqual(tool not in I.NATIVE[role] and not (tool=='Bash' and role!='task-clerk'), tool in denied)
         self.assertIn('effort: medium', (self.root / I.TASK_CLERK).read_text())
         self.run_cli('check')
         before = self.snapshot()

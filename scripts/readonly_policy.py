@@ -17,7 +17,7 @@ from readonly_shell import parse, strict_json
 ROLES={'investigator','reviewer','reviewer-advanced','documentarian','task-clerk'}
 OTHER={'engineer','engineer-advanced','diagnostics','diagnostics-advanced'}
 NOTEBOOK='mcp__ide__executeCode'
-POLICY_VERSION='1.5.7.1'
+POLICY_VERSION='1.5.7.2'
 
 
 def command_args(command,helper):
@@ -41,14 +41,14 @@ def decision(event,project,profile='read-only',role=None,helper=None):
         return 'deny','actor_conflict','unknown'
     if role is not None:actor=role # role-local hook is a separate source of scope
     if kind=='PreSkillShellCommand':
-        if actor in OTHER or actor=='investigator' and profile=='inherited':return 'defer','unaffected_actor','skill.injection'
+        if actor in OTHER or actor in ('investigator','reviewer','reviewer-advanced','documentarian') and profile=='inherited':return 'defer','unaffected_actor','skill.injection'
         return 'deny','skill_shell_not_authorised' if actor else 'unknown_actor','skill.injection'
     if kind!='PreToolUse':return 'deny','invalid_event','unknown'
     tool=event.get('tool_name')
     if tool==NOTEBOOK:
         return ('deny','ide_execution_not_authorised','ide.execution') if actor in ROLES or not actor else ('defer','unaffected_actor','ide.execution')
     if tool!='Bash':return 'deny','unexpected_tool','unknown'
-    if actor in OTHER or actor=='investigator' and profile=='inherited':return 'defer','unaffected_actor','shell'
+    if actor in OTHER or actor in ('investigator','reviewer','reviewer-advanced','documentarian') and profile=='inherited':return 'defer','unaffected_actor','shell'
     if actor not in ('investigator','reviewer','reviewer-advanced') or profile!='read-only':return 'deny','shell_disabled','shell'
     inp=event.get('tool_input')
     if not isinstance(inp,dict) or set(inp)-{'command','description','timeout','run_in_background','dangerouslyDisableSandbox'}:
@@ -81,6 +81,7 @@ def deployment_binding(project, role, profile):
         raise ValueError('guard profile drift')
     # Verify the separately owned project skill hook has not disappeared or changed.
     install.guard_settings_change(project,config,config)
+    return config
 
 
 def record(event,project,role,profile,result):
@@ -112,12 +113,18 @@ def main():
         if len(raw)>65536:raise ValueError('input bound')
         event=strict_json(raw)
         if not a.project.is_absolute() or a.project.resolve()!=a.project:raise ValueError('unsafe project')
-        deployment_binding(a.project,a.role,a.profile)
-        result=decision(event,a.project,a.profile,a.role)
+        config=deployment_binding(a.project,a.role,a.profile)
+        profile=a.profile
+        if a.role is None and isinstance(event,dict) and isinstance(event.get('agent_type'),str):
+            import install
+            actor=event['agent_type'].lower()
+            if actor in install.SHELL_ROLES:
+                profile=install.shell_profile(actor+'.md',config)['effective']
+        result=decision(event,a.project,profile,a.role)
     except (ValueError,OSError,TypeError,RecursionError,UnicodeError,KeyError,ImportError):
         print('TokenMiser policy: invalid event.',file=sys.stderr);return 2
     if isinstance(event,dict):
-        try:record(event,a.project,a.role,a.profile,result)
+        try:record(event,a.project,a.role,profile,result)
         except Exception:pass  # optional logging is never an execution precondition
     if result[0]=='deny':print('TokenMiser policy: '+result[1],file=sys.stderr);return 2
     return 0

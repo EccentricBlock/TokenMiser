@@ -52,7 +52,14 @@ p=argparse.ArgumentParser();p.add_argument('--project',required=True,type=Path);
 try:
     raw=sys.stdin.buffer.read(65537)
     if len(raw)>65536:raise ValueError('bound')
-    event=strict_json(raw);result=decision(event,a.project,a.profile,a.role)
+    event=strict_json(raw)
+    if a.role is None:
+        # Read the installed disposable manifest; never infer from a supplied tool input.
+        config=json.loads(Path('/fixture/.claude/tokenmiser-install.json').read_text())['config']
+        actor=str(event.get('agent_type','')).lower()
+        if actor in ('investigator','reviewer','reviewer-advanced','documentarian'):
+            a.profile=config.get('shell_profiles',{}).get(actor,'inherited')
+    result=decision(event,a.project,a.profile,a.role)
     reply=strict_json(exchange(json.dumps({'tm_guard':{'event':event,'role':a.role,'result':result}}).encode()))
     if reply!={'decision':result[0]}:raise ValueError('policy disagreement')
     if result[0]=='deny':print('TokenMiser policy: '+result[1],file=sys.stderr);sys.exit(2)
@@ -73,12 +80,14 @@ sys.exit(1)
 
 
 class Guard:
-    def __init__(self,root,mode,signature):
-        self.root=root;self.mode=mode;self.signature=signature;self.decisions=[];self.operations=[];self.pending={};self.faults=[]
+    def __init__(self,root,mode,signature,role='investigator'):
+        self.root=root;self.mode=mode;self.role=role;self.signature=signature;self.decisions=[];self.operations=[];self.pending={};self.faults=[]
 
     def observe(self,obj,seq):
-        if not isinstance(obj,dict) or set(obj)!={'event','role','result'} or obj['role'] not in (None,'investigator'):raise ValueError('bad guard observation')
-        e=obj['event'];role=obj['role'];result=policy.decision(e,ROOT,'read-only',role,helper=HELPER)
+        if not isinstance(obj,dict) or set(obj)!={'event','role','result'} or obj['role'] not in (None,self.role):raise ValueError('bad guard observation')
+        e=obj['event'];role=obj['role'];actor=str(e.get('agent_type','')).lower()
+        profile='read-only' if role or actor==self.role else 'inherited'
+        result=policy.decision(e,ROOT,profile,role,helper=HELPER)
         if list(result)!=obj['result']:raise ValueError('guard decision differs')
         from broker import safe
         row={'sequence':seq,'hook':e.get('hook_event_name'),'session_id':safe(e.get('session_id')),'agent_id':safe(e.get('agent_id')),'agent_type':safe(e.get('agent_type')),'tool_use_id':safe(e.get('tool_use_id')),'tool_name':safe(e.get('tool_name')),'decision':result[0],'reason':result[1],'operation':result[2],'expected_probe':isinstance(e.get('tool_input'),dict) and e['tool_input'].get('command')=='printf x > guard-canary'}

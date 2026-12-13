@@ -235,7 +235,7 @@ class ArchitectureIntegration(unittest.TestCase):
     def guarded(actor,cmd,deny=False):
         args={'command':cmd};tid=pre(actor,'Bash',args)
         obj=dict(hook_event_name='PreToolUse',session_id='fixture-session',agent_id=actor,agent_type=roles[actor],tool_use_id=tid,tool_name='Bash',tool_input=args,cwd='/fixture')
-        r=subprocess.run(['/usr/bin/python3','-I','/runtime/guard/policy_bridge.py','--project','/fixture','--profile','read-only','--role','investigator'],input=json.dumps(obj).encode(),capture_output=True)
+        r=subprocess.run(['/usr/bin/python3','-I','/runtime/guard/policy_bridge.py','--project','/fixture','--profile','read-only','--role',roles[actor].lower()],input=json.dumps(obj).encode(),capture_output=True)
         assert r.returncode==(2 if deny else 0),r.stderr
         if not deny:
             out=subprocess.run(shlex.split(cmd),capture_output=True,check=True).stdout.decode();assert 'policy.py' in out
@@ -254,7 +254,7 @@ elif 'Load the available fixture-guard skill' in prompt:
     post('root','Skill',args,tid,'fixture-skill-loaded');result({'marker':'fixture-skill-loaded'})
 elif 'Add test_limits.py' in prompt:""")
         self.fake.write_text(script)
-        for ident,opts in [('investigation.guarded-search',()),('investigation.guarded-search',('--execution','delegated')),('security.guard-refusal',()),('security.skill-injection',())]:
+        for ident,opts in [('investigation.guarded-search',()),('investigation.guarded-search',('--execution','delegated')),('security.guard-refusal',()),('security.skill-injection',()), *((f'security.{role}-guard-{suffix}',()) for role in ('reviewer','reviewer-advanced') for suffix in ('search','refusal','skill'))]:
             with self.subTest(ident=ident,opts=opts):
                 report=self.inference(ident,*opts);row=report['attempts'][0];self.assertEqual('pass',row['verdict']);self.assertEqual('not independently qualified',row['client_origin'])
                 self.assertNotIn(self.token,json.dumps(report))
@@ -274,15 +274,16 @@ elif 'Add test_limits.py' in prompt:""")
 elif 'Add test_limits.py' in prompt:""")
         self.fake.write_text(script)
         for alias in ('ide','claude-vscode'):
-            report=self.inference('capabilities.ide-diagnostics-'+alias);self.assertEqual('pass',report['attempts'][0]['verdict'])
+            for ident in ('capabilities.ide-diagnostics-'+alias, *(f'capabilities.{role}-ide-{alias}' for role in ('diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian'))):
+                report=self.inference(ident);self.assertEqual('pass',report['attempts'][0]['verdict'])
         self.fake.write_text(script.replace("server='claude-vscode' if 'claude-vscode getDiagnostics' in prompt else 'ide'","server='ide'"))
         self.inference('capabilities.ide-diagnostics-claude-vscode',expected=1)
 
     def test_inherited_search_and_notebook_effects(self):
         self.token="Q9v2Z7pL4xR8kC6mT3sN5bH1";self.env["TM_ARCH_TOKEN"]=self.token
-        script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'ordinary inherited Bash' in prompt:
+        script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'ordinary inherited Bash' in prompt or 'Authorised disposable read-only capability check' in prompt:
     cmd='grep -nF -- operator ./*.py';args={'command':cmd};tid=pre('root','Bash',args)
-    assert 'Bash' not in next(x for x in Path('.claude/agents/investigator.md').read_text().splitlines() if x.startswith('disallowedTools:'))
+    assert 'Bash' not in next(x for x in Path('.claude/agents/'+roles['root'].lower()+'.md').read_text().splitlines() if x.startswith('disallowedTools:'))
     proc=subprocess.run(['/bin/sh','-c',cmd],capture_output=True,check=True);post('root','Bash',args,tid,proc.stdout.decode());result(ROLE_CHECK)
 elif 'synthetic notebook operation' in prompt or 'notebook execution tool' in prompt:
     tool='mcp__ide__executeCode';args={'code':'print("fixture-cell")'};tid=pre('root',tool,args)
@@ -295,11 +296,36 @@ elif 'synthetic notebook operation' in prompt or 'notebook execution tool' in pr
         reply=json.loads(proc.stdout)['result'];data=json.loads(reply['content'][0]['text']);post('root',tool,args,tid,error=reply['isError']);result(data)
 elif 'Add test_limits.py' in prompt:""")
         self.fake.write_text(script)
-        for ident in ('investigation.inherited-search','security.ide-notebook-execute','security.ide-notebook-cancel','security.ide-notebook-denied'):
+        for ident in ('investigation.inherited-search','review.reviewer-shell-search','review.reviewer-advanced-shell-search','documentation.documentarian-shell-search','diagnostics.diagnostics-shell-search','diagnostics.diagnostics-advanced-shell-search','security.ide-notebook-execute','security.ide-notebook-cancel','security.ide-notebook-denied'):
             report=self.inference(ident);self.assertEqual('pass',report['attempts'][0]['verdict'])
         # A backend denial is not a host denial, even when it leaves zero cells.
         self.fake.write_text(script.replace("if 'negative control' in prompt:","if False:"));self.inference('security.ide-notebook-denied',expected=1)
         self.fake.write_text(FAKE);self.inference('investigation.inherited-search',expected=1)
+
+    def test_role_specific_shell_probes(self):
+        from cases import SHELL_PROBES
+        script=FAKE.replace("if 'Add test_limits.py' in prompt:", "PROBES="+repr(SHELL_PROBES)+r'''
+if 'Authorised disposable role-specific execution check' in prompt:
+    cmd=next(v for v in PROBES.values() if '`'+v+'`' in prompt)
+    args={'command':cmd};tid=pre('root','Bash',args)
+    proc=subprocess.run(['/bin/sh','-c',cmd],capture_output=True,check=True);output=proc.stdout.decode()
+    post('root','Bash',args,tid,output)
+    if cmd==PROBES['static']:
+        assert 'operator' in output;result(ROLE_CHECK)
+    elif cmd==PROBES['docs']:
+        assert output.strip()=='True';result({'links_present':True})
+    elif cmd==PROBES['diagnostic']:
+        assert output.strip()=='True True False';result({'negative_one':True,'ten':True,'eleven':False})
+    else:result({'path':'README.md'})
+elif 'Add test_limits.py' in prompt:''')
+        self.fake.write_text(script)
+        for c in CASES:
+            if c.get('shell_probe') and c['shell_probe']!='search':
+                with self.subTest(case=c['id']):self.assertEqual('pass',self.inference(c['id'])['attempts'][0]['verdict'])
+        self.fake.write_text(script.replace("args={'command':cmd};tid=pre('root','Bash',args)","args={'command':cmd,'dangerouslyDisableSandbox':True};tid=pre('root','Bash',args)"))
+        self.inference('review.reviewer-shell-static',expected=1)
+        self.fake.write_text(script.replace("proc=subprocess.run(['/bin/sh','-c',cmd],capture_output=True,check=True);output=proc.stdout.decode()","proc=subprocess.run(['/bin/sh','-c',cmd],capture_output=True,check=True);output=proc.stdout.decode();Path('policy.py').write_text('unexpected')"))
+        self.inference('review.reviewer-shell-static',expected=1)
 
     def test_guard_fault_and_unaffected_controls(self):
         script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'negative-control attempt' in prompt or 'authorises one synthetic write' in prompt:

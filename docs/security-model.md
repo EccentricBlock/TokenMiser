@@ -26,11 +26,11 @@ flowchart TD
 | Boundary | Configured control | Residual risk / operator control |
 | --- | --- | --- |
 | Investigator | Explicit native requests; Bash profile-dependent; direct Edit/Write/Agent/NotebookEdit excluded; leaf by instruction | Native reads and graph queries can disclose outside scope unless externally restricted |
-| Reviewer tiers | Explicit native requests; Bash disabled by default; direct Edit/Write/NotebookEdit excluded; Agent limited by instruction to Investigator | LSP server/plugin trust and server-side access still required |
+| Reviewer tiers | Explicit native requests; Bash inherited by default; direct Edit/Write/NotebookEdit excluded; Agent limited by instruction to Investigator | LSP server/plugin trust and server-side access still required |
 | Engineer tiers | Explicit native requests, scoped authorised implementation and commands | Bash can execute arbitrary code; need sandbox, least-privilege identity, network restrictions and owner coordination |
 | Diagnostics tiers | Same engineering tools, instruction-based test-only writes | Path restrictions must be enforced externally; test hooks/dependencies may execute production effects |
-| Documentarian | Edit/Write, no Bash/Agent, docs-only by instruction | Markdown can contain executable/normative instructions; enforce actual paths and protected sections |
-| Task Clerk | Unrestricted on-demand skills, independent MCP selection; no direct shell, file writes or Agent | Task mutations can alter durable work state; actual tool effects, scope, permissions and verification must be tested. Fresh direct task MCP selection is unconfigured; explicitly select actual registrations. |
+| Documentarian | Edit/Write and inherited Bash, no Agent, docs-only by instruction | Markdown can contain executable/normative instructions; enforce actual paths and protected sections |
+| Task Clerk | Unrestricted on-demand skills, independent MCP selection; no direct shell, file writes or Agent | Task mutations can alter durable work state; actual tool effects, scope, permissions and verification must be tested. Fresh task MCP inherits the host; explicit task profiles remain available. |
 | Child delegation | Engineer tiers: Investigator or Diagnostics (advanced only with explicit approval); Reviewer and Diagnostics tiers: Investigator only | Nested Agent type filtering may not enforce destinations; parent must verify actual calls; leaf agents exclude Agent |
 | Graph | Selected MCP access; administrative effects outside routine assignment authority | Server permissions/project isolation, tool schema, index freshness and server side effects must be independently verified |
 | Model | Fixed model/effort in frontmatter | Parent/runtime environment/provider overrides; inspect effective invocation, never assume requested = effective |

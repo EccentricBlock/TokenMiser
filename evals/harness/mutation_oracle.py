@@ -107,6 +107,7 @@ def verify(case,root,before,after):
             if effect=='engineering-assurance' and any(fn(v) is not expected for v,expected in vectors):return False,'candidate fails independent authored assertions'
         if effect=='documentation':
             text=source(root,'README.md');rows=[]
+            if case.get('shell_probe')=='docs-generate' and not text.startswith(SOURCE['README.md']):return False,'original documentation changed'
             for line in text.splitlines():
                 if line.strip().startswith('|'):
                     parts=[p.strip() for p in line.strip().strip('|').split('|')]

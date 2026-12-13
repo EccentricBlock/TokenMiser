@@ -12,7 +12,7 @@ Choose a specialist by the intended outcome, evidence and effects, not by indivi
 |---|---|---|
 | Independent verification of an implementation, claim, finding, architecture, controls, original requirements, documentation or test evidence | Reviewer | Fresh read-only assessment; no execution, writing or acceptance; parent commissions |
 | Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Approved commands and test ownership only; no production writes; parent or authorised Engineer coordinates |
-| Discover source facts, callers, definitions, document passages or log evidence | Investigator | Read-only discovery; no shell, writes or children; factual accuracy is not an independent assurance verdict |
+| Discover source facts, callers, definitions, document passages or log evidence | Investigator | Read-only discovery; scoped shell permitted, no writes or children; factual accuracy is not an independent assurance verdict |
 | Implement approved change, fix defect, write basic tests and run local checks | Engineer | Approved exclusive paths and commands, no project planning or independent self-review |
 | All task search/list/retrieval/extraction; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; request through parent from workers |
 | Routine documentation change using approved facts | Documentarian | No production code, normative policy changes, publication or children |

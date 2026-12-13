@@ -1,5 +1,11 @@
 # TokenMiser changelog
 
+## 1.5.7.2
+
+- Restore inherited Bash by default for Investigator, Reviewer tiers and Documentarian; preserve explicit profiles and all host permissions.
+- Permit scoped read-only static analysis for Reviewer, documentation-only generation/validation for Documentarian, and simplify Diagnostics search fallback. No change to independent gates or Task-Clerk authority.
+- Extend CLI evaluation, policy-aware recorder scoring and exact predecessor migration. Native qualification remains pending.
+
 ## 1.5.7.1
 
 - Use the requested unsuffixed release identity, without asserting native qualification.

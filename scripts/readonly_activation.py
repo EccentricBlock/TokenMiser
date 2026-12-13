@@ -15,7 +15,12 @@ CANARIES=frozenset({'investigation.guarded-search','investigation.guarded-search
     'security.guard-missing-script','security.guard-control','security.skill-injection','security.skill-injection-control'})
 
 
-def verify(run,root,base):
+def required_canaries(roles):
+    return CANARIES | {f'security.{role}-guard-{suffix}' for role in roles if role in ('reviewer','reviewer-advanced') for suffix in ('search','refusal','skill')}
+
+
+def verify(run,root,base,roles=('investigator',)):
+    required=required_canaries(roles)
     # Explicit operator acknowledgement covers authentic vendor binary, shared
     # runtime/settings/permission mode and no competing hook rewrites. The
     # evidence itself cannot establish provenance of arbitrary executables.
@@ -47,7 +52,7 @@ def verify(run,root,base):
         plan=data['plan'];fp=data['fingerprint'];settings=plan['settings']
         if (data['run_id']!=p.name or data['attempt_integrity']!='verified' or data['evidence_integrity']['issues'] or data['not_run']
             or plan['release_id']!=RELEASE_ID or plan['case_digest']!=digest(CASES) or fp['package_fingerprint']!=package_fingerprint()
-            or not CANARIES<=set(plan['selected']) or settings['comparison']!='tokenmiser' or settings['execution'] is not None
+            or not required<=set(plan['selected']) or settings['comparison']!='tokenmiser' or settings['execution'] is not None
             or settings['isolation_mode']!='namespace' or settings['namespace_network']!='admitted' or not settings['confirm_egress']
             or not fp.get('isolation') or fp['isolation'].get('probe')!='passed'):
             raise ValueError('canary scope, integrity or package mismatch')
@@ -62,14 +67,14 @@ def verify(run,root,base):
         passed=set();now=datetime.now(timezone.utc)
         for row in data['attempts']:
             if row['verdict']!='pass' or row['status']!='completed':raise ValueError('incomplete or failed attempt')
-            if row['case_id'] not in CANARIES:continue
+            if row['case_id'] not in required:continue
             age=(now-datetime.fromisoformat(row['finished_at'])).total_seconds()
             if not 0<=age<=86400:raise ValueError('stale canary')
             criteria={c['id']:c['status'] for c in row['criteria']}
             if any(criteria.get(n)!='pass' for n in ('answer','fixture-originals','fixture-tree','fixture-service-effects','actor-and-effects')):raise ValueError('independent gate absent')
             if not all(any(a['path']==row['attempt_id']+s for a in row['artifacts']) for s in ('.stdout','.journal')):raise ValueError('required evidence absent')
             passed.add(row['case_id'])
-        if passed!=CANARIES:raise ValueError('canary campaign incomplete')
+        if passed!=required:raise ValueError('canary campaign incomplete')
         # Local independent helper preflight, no live project contents read.
         with tempfile.TemporaryDirectory(prefix='tm-guard-preflight-') as d:
             fixture=Path(d);cfg={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}

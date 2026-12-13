@@ -15,13 +15,13 @@ On Linux/macOS/WSL, host inheritance may omit Glob/Grep even if Bash is excluded
 
 | Roles | Expected native capabilities (in addition to Read, Glob, Grep) |
 |---|---|
-| Investigator | LSP |
+| Investigator | LSP, Bash (profile-dependent) |
 | Engineer and Diagnostics tiers | LSP, Bash, Edit, Write, Agent |
-| Reviewer tiers | LSP, Agent |
-| Documentarian | LSP, Edit, Write |
+| Reviewer tiers | LSP, Agent, Bash (profile-dependent) |
+| Documentarian | LSP, Edit, Write, Bash (profile-dependent) |
 | Task-Clerk | None; local search is optional for its objective |
 
-Explicit profiles request these tools plus Skill, ToolSearch, ListSkills and SearchSkills. Inherited profiles exclude known incompatible native tools without denying MCP or skill identities; the native list is an expectation, not an exhaustive inherited pool. Verify actual LSP and other capabilities. Missing/denied/failed/truncated searches are coverage gaps, not absence. Return partial/blocked or authorised verified fallback. No shell bypass by read-only workers.
+Explicit profiles request these tools plus Skill, ToolSearch, ListSkills and SearchSkills. Inherited profiles exclude known incompatible native tools without denying MCP or skill identities; the native list is an expectation, not an exhaustive inherited pool. Verify actual LSP and other capabilities. Missing/denied/failed/truncated searches are coverage gaps, not absence. Return partial/blocked or authorised verified fallback. Use authorised read-only shell retrieval when available; never bypass a denial.
 
 ## Optional user-global search approval
 

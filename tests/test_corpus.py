@@ -195,8 +195,8 @@ class InstallerRegressionTests(unittest.TestCase):
         path = '.claude/tokenmiser/corpus.py'
         self.assertEqual((BASE/'templates/corpus.py').read_bytes(),(self.root/path).read_bytes())
         front = (self.root/AGENT).read_text().split('---')[1]
-        self.assertIn('tools: Read, Grep, Glob, LSP, mcp__codebase-memory-mcp__*, Skill, ToolSearch, ListSkills, SearchSkills',front)
-        self.assertNotRegex(front, r'(?m)^tools:.*(?:Bash|Agent|Edit|Write|NotebookEdit)')
+        self.assertIn('tools: Read, Grep, Glob, LSP, Bash, mcp__codebase-memory-mcp__*, Skill, ToolSearch, ListSkills, SearchSkills',front)
+        self.assertNotRegex(front, r'(?m)^tools:.*(?:Agent|Edit|Write|NotebookEdit)')
         self.assertNotIn('corpus.py',front)
         self.run_cli('uninstall')
         self.assertFalse((self.root/path).exists())

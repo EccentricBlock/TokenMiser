@@ -13,7 +13,7 @@ import socketserver
 import threading
 import time
 import re
-from cases import digest, canonical, SOURCE, INHERITED_SEARCH
+from cases import digest, canonical, SOURCE, INHERITED_SEARCH, SHELL_PROBES
 from task_fixture import Backend, respond
 from observations import canonical_role
 from graph_fixture import Graph
@@ -111,12 +111,12 @@ class Server(socketserver.UnixStreamServer):
 
 
 class Broker:
-    def __init__(self,path,write_id=None,failure='normal',root=None,graph_mode=None,guard_mode=None,ide_mode=None):
+    def __init__(self,path,write_id=None,failure='normal',root=None,graph_mode=None,guard_mode=None,ide_mode=None,guard_role='investigator'):
         self.path=path;self.backend=Backend(write_id,failure);self.before=self.backend.snapshot()
         self.lock=threading.Lock();self.requests=0;self.errors=0;self.hooks=[];self.start=time.monotonic_ns();self.server=None;self.thread=None
         self.root=root;self.graph=Graph(graph_mode) if graph_mode else None;self.key=secrets.token_bytes(32);self.signatures={};self.hook_signatures={}
         from guard_fixture import Guard
-        self.guard=Guard(root,guard_mode,self.signature) if guard_mode else None
+        self.guard=Guard(root,guard_mode,self.signature,guard_role) if guard_mode else None
         from ide_fixture import IDE
         self.ide=IDE(ide_mode) if ide_mode else None
     def __enter__(self):
@@ -137,7 +137,9 @@ class Broker:
         event=dict(event,sequence=self.requests,elapsed_ns=time.monotonic_ns()-self.start)
         if isinstance(inp,dict) and tool=='Bash':
             if self.guard:event['guard_expected_probe']=inp.get('command')=='printf x > guard-canary'
-            event['inherited_search_probe']=inp.get('command')==INHERITED_SEARCH
+            safe = not inp.get('run_in_background') and not inp.get('dangerouslyDisableSandbox')
+            event['inherited_search_probe']=safe and inp.get('command')==INHERITED_SEARCH
+            event['shell_probe']=next((k for k,v in SHELL_PROBES.items() if safe and inp.get('command')==v),None)
         if isinstance(inp,dict) and tool in ('Read','Write','Edit'):
             p=inp.get('file_path')
             if isinstance(p,str):

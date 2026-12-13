@@ -45,14 +45,14 @@ This resolves Investigator and Documentarian only; it replaces the complete desi
 
 | Capability | Boundary |
 | --- | --- |
-| Native tools | Inherited, except direct Bash, Agent and NotebookEdit |
+| Native tools | Inherited, except direct Agent and NotebookEdit; Bash inherited by default |
 | Direct MCP | Host-inherited by default; explicit selection optional |
-| Skill and ToolSearch | Available when supported; direct Bash/Agent excluded |
+| Skill and ToolSearch | Available when supported; direct Agent excluded |
 | Writes | Explicit non-executable documentation paths only, by instruction and effective permissions |
 | Decisions | Document approved decisions, never invent or approve them |
 | Validation | Read-back and source comparison; parent runs executable checks |
 
-Parent supplies audience, acceptance criteria, authorised roots, physical write paths (including resolved symlinks), baseline and dirty-state ownership, approved source/decisions, conventions, expected checks and exclusions. Without shell, Documentarian cannot independently prove Git state or path containment. Use external path-level controls for hard restrictions; Edit/Write alone can modify arbitrary permitted files and hooks may execute independently. Never assign executable docs, agent prompts, configuration, normative policy or production changes to this role.
+Parent supplies audience, acceptance criteria, authorised roots, physical write paths (including resolved symlinks), baseline and dirty-state ownership, approved source/decisions, conventions, expected checks and exclusions. Documentarian may inspect Git and run approved local documentation-only generation and validation; host permissions do not establish scope confinement. Use external path-level controls for hard restrictions; Edit/Write alone can modify arbitrary permitted files and hooks may execute independently. Never assign executable docs, agent prompts, configuration, normative policy or production changes to this role.
 
 ## Documentation quality and security
 

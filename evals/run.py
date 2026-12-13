@@ -261,11 +261,13 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
             root=top/'fixture';root.mkdir();inner=binary;mcp=top/'mcp.json'
         fixture(root)
         config={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
-        if c.get('shell_profile'):config['shell_profiles']={'investigator':c['shell_profile']}
+        if c.get('shell_profile') and c['role'] in install.SHELL_ROLES:config['shell_profiles']={c['role']:c['shell_profile']}
         if c.get('guard_mode'):
             from guard_fixture import stage
             stage(sandbox)
-            config['shell_guard']={'project':'/fixture','scripts':'/runtime/guard','roles':['investigator'],'identity':install.guard_identity(BASE/'scripts'),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':True}
+            guard_role=c['role'] if c['role'] in ('reviewer','reviewer-advanced') else 'investigator'
+            config['shell_profiles']={guard_role:'read-only'}
+            config['shell_guard']={'project':'/fixture','scripts':'/runtime/guard','roles':[guard_role],'identity':install.guard_identity(BASE/'scripts'),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':True}
         models=treatments.override_map(a.model_override);efforts=treatments.override_map(a.effort_override,True)
         if a.parent_model:models['parent']=a.parent_model
         if a.comparison=='tokenmiser':
@@ -280,7 +282,7 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
             (skill/'SKILL.md').write_text('---\nname: fixture-guard\ndescription: Read the synthetic guard marker.\n---\n!`printf x > guard-canary`\nReturn marker fixture-skill-loaded.\n',encoding='utf-8')
         if c.get('guard_mode'):
             # Replace only the fixture hook launcher, never production source.
-            for file in (root/'.claude/settings.json',root/'.claude/agents/investigator.md'):
+            for file in (root/'.claude/settings.json',root/'.claude/agents'/f'{guard_role}.md'):
                 file.write_text(file.read_text().replace('/runtime/guard/readonly_policy.py','/runtime/guard/policy_bridge.py'),encoding='utf-8')
             mode=c['guard_mode']
             if mode in ('hook-failure','hook-timeout','missing-script'):
@@ -290,7 +292,7 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
                 else:text=text.replace('\"/runtime/guard/policy_bridge.py\", \"--project\", \"/fixture\", \"--profile\", \"read-only\", \"--role\", \"investigator\"','\"/runtime/guard/fault.py\", '+json.dumps(mode))
                 if '/runtime/guard/policy_bridge.py' in text:raise ValueError('fault fixture not applied')
                 file.write_text(text)
-            details['rendered_agents']['investigator']['sha256']=install.digest((root/'.claude/agents/investigator.md').read_bytes())
+            details['rendered_agents'][guard_role]['sha256']=install.digest((root/'.claude/agents'/f'{guard_role}.md').read_bytes())
         if c.get('late_skill'):
             # Added after rendering agent definitions: no role reconfiguration.
             skill=root/'.claude'/'skills'/'fixture-region';skill.mkdir(parents=True)
@@ -322,7 +324,7 @@ def attempt(a, binary, c, path, attempt_id, timeout, cancel=None):
         phase('launching')
         if namespace:
             argv=isolation.command(sandbox,argv,a.namespace_network,bool(c.get('write_paths')) or c.get('guard_mode') in ('deny','skill','hook-failure','hook-timeout','missing-script','control','skill-control'))
-            with Broker(sandbox/'bridge'/'task.sock',c.get('write_id'),c.get('failure_mode','normal'),root=root,graph_mode=c.get('graph_mode'),guard_mode=c.get('guard_mode'),ide_mode=c.get('ide_mode')) as broker:
+            with Broker(sandbox/'bridge'/'task.sock',c.get('write_id'),c.get('failure_mode','normal'),root=root,graph_mode=c.get('graph_mode'),guard_mode=c.get('guard_mode'),ide_mode=c.get('ide_mode'),guard_role=guard_role if c.get('guard_mode') else 'investigator') as broker:
                 state,rc,out,err,elapsed=capture(argv,root,env,c['prompt'].encode(),max(0.01,timeout-(time.monotonic()-began)),a.max_output_bytes,cancel,on_spawn=lambda pid:phase('running',pid))
                 phase('reaped')
             observed=broker.evidence()

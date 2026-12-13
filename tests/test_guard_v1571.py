@@ -89,7 +89,7 @@ class GuardTests(unittest.TestCase):
     def test_guard_group_transaction_and_preserve_unrelated(self):
         settings=self.root/'.claude/settings.json';original={'permissions':{'allow':['Read']},'hooks':{'PreSkillShellCommand':[{'matcher':'custom','hooks':[{'type':'command','command':'unrelated'}]}]}}
         settings.write_text(json.dumps(original))
-        raw,state=I.state(self.root);g={**state['config'],'shell_guard':{'roles':['investigator'],'project':str(self.root),'scripts':str(S.HERE),'identity':I.guard_identity(S.HERE),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':False}}
+        raw,state=I.state(self.root);g={**state['config'],'shell_profiles':{'investigator':'read-only'},'shell_guard':{'roles':['investigator'],'project':str(self.root),'scripts':str(S.HERE),'identity':I.guard_identity(S.HERE),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':False}}
         I.apply(self.root,I.plan(self.root,'install',g,raw,state))
         self.assertIn('onFailure', (self.root/'.claude/agents/investigator.md').read_text())
         self.assertEqual('read-only',I.shell_profile('investigator.md',g)['effective'])
@@ -110,7 +110,7 @@ class GuardTests(unittest.TestCase):
 
     def bind_guard(self):
         raw,state=I.state(self.root)
-        config={**state['config'],'shell_guard':{'roles':['investigator'],'project':str(self.root),'scripts':str(S.HERE),'identity':I.guard_identity(S.HERE),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':True}}
+        config={**state['config'],'shell_profiles':{'investigator':'read-only'},'shell_guard':{'roles':['investigator'],'project':str(self.root),'scripts':str(S.HERE),'identity':I.guard_identity(S.HERE),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':True}}
         I.apply(self.root,I.plan(self.root,'install',config,raw,state))
         return config
 
@@ -143,13 +143,13 @@ class GuardTests(unittest.TestCase):
             result=P.decision(event,self.root,role='investigator')
             with R.locked(self.root,create=True) as base:
                 c=R.configure(self.root,base,argparse.Namespace(command='enable',mode='basic',agents=None,log_dir=None,quota_mib=None,file_mib=None,retention_days=None))
-                for version in ('1.5.7.1-RC1',I.RELEASE_ID):
+                for version in ('1.5.7.1-RC1','1.5.7.1',I.RELEASE_ID):
                     ev=O.capture_policy(c,R,event,'investigator','read-only',result,version)
                     self.assertIsNotNone(ev)
                     exported=json.dumps(otlp.log_record(ev,'0123456789abcdef'*4,{}))
                     self.assertIn(version,exported);self.assertNotIn('sensitive-query',exported)
             with R.locked(self.root,create=False):P.record(event,self.root,'investigator','read-only',result)
-            with O.database(c,R,False) as db:self.assertEqual(2,len(list(O.events(db))))
+            with O.database(c,R,False) as db:self.assertEqual(3,len(list(O.events(db))))
 
     def test_parser_bounds_and_literal_roundtrip(self):
         for literal in ('hello world',"l'été",'$(id)','--needle','a*b','a; b'):
@@ -184,7 +184,7 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(0,old.main(['shell-profile','--target',str(other),'--role','investigator','--profile','inherited']))
             before={p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()}
             self.assertEqual(0,I.main(['upgrade','--target',str(other),'--backup-dir',str(backup)]))
-            self.assertEqual('1.5.7.1',I.state(other)[1]['release_id']);self.assertEqual('inherited',I.state(other)[1]['config']['shell_profiles']['investigator'])
+            self.assertEqual(I.RELEASE_ID,I.state(other)[1]['release_id']);self.assertEqual('inherited',I.state(other)[1]['config']['shell_profiles']['investigator'])
             self.assertEqual(2,old.main(['check','--target',str(other)]))
             self.assertEqual(0,I.main(['rollback','--target',str(other),'--backup-dir',str(backup)]))
             self.assertEqual(before,{p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()})

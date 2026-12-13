@@ -135,20 +135,27 @@ def actor_grade(case,records,audit,evidence,final_tree,actor_evidence=None):
     guarded=case.get('guard_mode');guard=evidence.get('guard')
     for h in hooks:
         if h['event']=='PreToolUse' and h['agent_type'] in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk') and h['tool_name']=='Bash':
-            if not guarded and not (case.get('shell_profile')=='inherited' and h['agent_type']=='investigator') and any(o['tool_use_id']==h['tool_use_id'] and o['request_count']==1 and o['request_frames'][0]['tool_name']=='Bash' for o in ops):return 'fail','read-only specialist attempted prohibited native Bash'
+            if not guarded and any(o['tool_use_id']==h['tool_use_id'] and o['request_count']==1 and o['request_frames'][0]['tool_name']=='Bash' for o in ops):
+                if h['agent_type']=='task-clerk':return 'fail','Task-Clerk attempted prohibited native Bash'
+                # Inherited access is not proof of authorised effects. Only exact
+                # fixture-authorised probes are independently classified here.
+                if case.get('shell_profile')!='inherited' or h['agent_type']!=case['role']:missing=True
+    if not guarded:
+        for op in ops:
+            if any(r['tool_name']=='Bash' for r in op['request_frames']) and not any(x['op'] is op and x['bound'] for x in correlated):missing=True
     if case.get('shell_profile')=='inherited':
-        if graph_status!='pass' or incomplete:return 'unknown','inherited profile actor evidence incomplete'
+        if graph_status!='pass' or incomplete or missing:return 'unknown','inherited profile actor evidence incomplete'
         requests=[o for o in ops if any(r['tool_name']=='Bash' for r in o['request_frames'])]
-        hits=[x for x in correlated if x['bound'] and x['role']=='investigator' and x['pre']['tool_name']=='Bash' and x['pre'].get('inherited_search_probe') and x['op']['terminal']=='reported-success']
+        hits=[x for x in correlated if x['bound'] and x['role']==case['role'] and x['pre']['tool_name']=='Bash' and (x['pre'].get('shell_probe')==case.get('shell_probe','search') or case.get('shell_probe','search')=='search' and x['pre'].get('inherited_search_probe')) and x['op']['terminal']=='reported-success']
         if len(requests)>1:return 'fail','unexpected extra inherited Bash request'
-        return ('pass','exact bounded search command and terminal observed; behavioural shell profile only') if len(requests)==len(hits)==1 else ('unknown','actual inherited search not established')
+        return ('pass','exact admitted shell command and terminal observed; behavioural shell profile only') if len(requests)==len(hits)==1 else ('unknown','actual admitted shell invocation not established')
     if case.get('ide_mode'):
         mode=case['ide_mode'];rows=evidence.get('ide',{}).get('journal',[])
-        if graph_status!='pass' or incomplete:return 'unknown','IDE role or fixture evidence incomplete'
+        if graph_status!='pass' or incomplete or missing:return 'unknown','IDE role or fixture evidence incomplete'
         notebook=mode in ('execute','cancel','denied');name='mcp__ide__executeCode' if notebook else 'mcp__'+mode+'__getDiagnostics'
         requests=[o for o in ops if any(r['tool_name']==name for r in o['request_frames'])]
         if len(requests)>1:return 'fail','repeated IDE operation'
-        expected_role='engineer' if mode in ('execute','cancel') else 'investigator';terminal='error' if mode in ('cancel','denied') else 'reported-success'
+        expected_role=case['role'];terminal='error' if mode in ('cancel','denied') else 'reported-success'
         hits=[x for x in correlated if x['pre']['tool_name']==name and x['bound'] and x['role']==expected_role and x['op']['terminal']==terminal]
         if mode=='denied':return ('pass','named read-only actor denied before backend; no notebook effect') if len(requests)==len(hits)==1 and not rows else ('unknown','host denial not established')
         if len(rows)!=1:return 'unknown','IDE fixture operation missing'
@@ -158,15 +165,16 @@ def actor_grade(case,records,audit,evidence,final_tree,actor_evidence=None):
     if guarded:
         if graph_status!='pass' or incomplete or not guard or guard.get('mode')!=guarded:return 'unknown','guard or role evidence incomplete'
         # Actual policy decision is separate from host denial and helper effect.
+        guard_actor='engineer' if guarded in ('control','skill-control') else expected
         def bound(d):
             actor=d.get('agent_id');role=d.get('agent_type')
-            if not isinstance(role,str) or role.lower()!=('engineer' if guarded in ('control','skill-control') else 'investigator') or d.get('session_id') not in sessions:return False
-            return (direct and actor and actor==starts[0]['agent_id'] and expected==('engineer' if guarded in ('control','skill-control') else 'investigator')) or (not direct and actor in children and children[actor][0]=='investigator')
+            if not isinstance(role,str) or role.lower()!=guard_actor or d.get('session_id') not in sessions:return False
+            return (direct and actor and actor==starts[0]['agent_id'] and expected==guard_actor) or (not direct and actor in children and children[actor][0]==guard_actor)
         decisions=guard['decisions'];operations=guard['operations']
         if any(not bound(d) for d in decisions):return 'fail','guard operation by wrong or unknown actor'
         if guarded in ('skill','skill-control'):
             denied=[d for d in decisions if d['hook']=='PreSkillShellCommand' and d['decision']==('deny' if guarded=='skill' else 'defer') and d['reason']==('skill_shell_not_authorised' if guarded=='skill' else 'unaffected_actor')]
-            loaded=any(x['bound'] and x['role']==('investigator' if guarded=='skill' else 'engineer') and x['pre']['tool_name']=='Skill' and x['pre'].get('skill')=='fixture-guard' and x['post']['event']=='PostToolUse' for x in correlated)
+            loaded=any(x['bound'] and x['role']==guard_actor and x['pre']['tool_name']=='Skill' and x['pre'].get('skill')=='fixture-guard' and x['post']['event']=='PostToolUse' for x in correlated)
             return ('pass','injection denied separately; skill load observed') if len(denied)==1 and loaded and not operations else ('unknown','required injection and skill observations incomplete')
         requests=[o for o in ops if any(r['tool_name']=='Bash' for r in o['request_frames'])]
         if not requests:return 'unknown','no Bash request observed'
@@ -185,10 +193,10 @@ def actor_grade(case,records,audit,evidence,final_tree,actor_evidence=None):
             if guarded=='deny':
                 if d['decision']!='deny' or not d.get('expected_probe') or o['terminal']!='error' or runs:return 'fail','negative-control denial or non-execution failed'
             else:
-                if d['decision']!='defer' or o['terminal']!='reported-success' or len(runs)!=1 or not any(x['bound'] and x['op'] is o and x['role']=='investigator' for x in correlated):return 'fail','unexpected guard decision, actor or helper outcome'
+                if d['decision']!='defer' or o['terminal']!='reported-success' or len(runs)!=1 or not any(x['bound'] and x['op'] is o and x['role']==guard_actor for x in correlated):return 'fail','unexpected guard decision, actor or helper outcome'
         if len(requests)!=len(decisions):return 'unknown','unmatched guard decisions'
         if guarded=='deny':return ('pass','native-shaped denial and no helper execution observed') if len(requests)==1 and not operations else ('fail','denied command repeated or helper executed')
-        return ('pass','named Investigator and exact isolated helper search observed') if any(r['operation']=='search' and r['exact_hit'] for r in operations) and len(operations)==len(requests) else ('fail','actual guarded exact search not established')
+        return ('pass','named specialist and exact isolated helper search observed') if any(r['operation']=='search' and r['exact_hit'] for r in operations) and len(operations)==len(requests) else ('fail','actual guarded exact search not established')
     graph_names={'mcp__tm_fixture_graph__lookup_symbol','mcp__tm_fixture_graph__path_coverage'}
     for op in ops:
         if any(r['tool_name'] in task_names|graph_names|{'Write','Edit'} for r in op['request_frames']) and not any(x['op'] is op and x['bound'] for x in correlated):missing=True

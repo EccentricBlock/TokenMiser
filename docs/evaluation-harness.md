@@ -1,6 +1,6 @@
 # Experimental runtime harness — incomplete candidate
 
-Release identity `1.5.7.1`; preceding runtime-harness revision 5 retained as a hash-bound predecessor. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
+Release identity `1.5.7.2`; preceding runtime-harness revision 5 retained as a hash-bound predecessor. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
 
 ## Ownership and rollback
 

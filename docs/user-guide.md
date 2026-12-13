@@ -106,8 +106,8 @@ Use the existing main agent with an explicit named delegation and objective. [Sp
 - Investigator: `/investigate Trace all authorisation call paths in repos/demo, targeted coverage, include exact code ranges, counterevidence and trust boundaries.` For exhaustive KB reviews supply exact authorised roots, suffixes, exclusions and stable inventory; see [large-file investigation](investigator.md) and [corpus planner](corpus-planner.md).
 - Engineer: `Use Engineer to implement the approved validation change in the specified checkout. Write only the assigned paths. Preserve the security invariant and run the approved tests.` Provide original requirements, exclusive ownership and baseline; Engineer delegates independent testing for substantive changes.
 - Diagnostics: `Use Diagnostics to independently test the approved tenant isolation and conservation requirements. Only modify tests/..., run the listed local test commands; report product defects separately.` If unresolved, requester decides whether Diagnostics-Advanced is warranted.
-- Reviewer: `Use Reviewer against the original requirement IDs, verified complete diff including untracked files, current source and actual test results; report blocking findings and limitations.` No shell or writes; only direct bounded Investigator discovery, with parent fallback. Parent supplies further evidence. Use Reviewer-Advanced only for authorised high-risk/model-limited work.
-- Documentarian: `Use Documentarian to update docs/usage.md from approved changes; keep normative requirements and executable sections unchanged, provide source references and unrun checks.` No shell or direct delegation. Parent validates links, executable examples and rendering.
+- Reviewer: `Use Reviewer against the original requirement IDs, verified complete diff including untracked files, current source and actual test results; report blocking findings and limitations.` Scoped read-only shell/static analysis, no writes or test execution; only direct bounded Investigator discovery, with parent fallback. Parent supplies further evidence. Use Reviewer-Advanced only for authorised high-risk/model-limited work.
+- Documentarian: `Use Documentarian to update docs/usage.md from approved changes; keep normative requirements and executable sections unchanged, provide source references and unrun checks.` Scoped shell for documentation generation/validation; no direct delegation. Parent independently verifies required checks and acceptance.
 
 ## Handoff, review and incident handling
 
@@ -179,4 +179,4 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 
 See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
-See [read-only shell](readonly-shell.md) for v1.5.7.1 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.5.7.2 profile configuration, policy observations and current qualification limitations.

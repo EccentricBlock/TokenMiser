@@ -1,4 +1,4 @@
-# Investigator shell profiles — 1.5.7.1
+# Specialist shell profiles — 1.5.7.2
 
 This is the requested unsuffixed distribution; native qualification and remaining specification gates are incomplete. The existing inherited native tool pool, on-demand skills and MCP servers remain independent of shell authority. No positive tool allowlist is introduced by default. Known IDE notebook execution (`mcp__ide__executeCode`) is excluded for read-only roles; the diagnostic tool identities `mcp__ide__getDiagnostics` and `mcp__claude-vscode__getDiagnostics` are not blocked. Other extensions retain their existing trust boundary. VS Code panel deployment smoke is optional, not a separate evaluator.
 
@@ -11,7 +11,7 @@ python3 -B .agents/skills/tokenmiser/scripts/install.py shell-profile \
   --target . --role investigator --profile inherited --dry-run
 ```
 
-Remove `--dry-run` to apply. This explicit profile restores ordinary Bash requests; host permission and role instructions apply, **not OS read-only enforcement**. Restart the entire Claude session/VS Code panel. Default `read-only` is requested but effective `disabled` until canaries are admitted. Select `disabled` explicitly to keep Bash excluded. Reviewer tiers default disabled; guarded Reviewer activation is not implemented in this candidate. No host permission escalation. Check `scripts/capabilities.py status --target .` and the owning installer `check`; static configuration is not runtime proof.
+Remove `--dry-run` to apply. This explicit profile restores ordinary Bash requests; host permission and role instructions apply, **not OS read-only enforcement**. Restart the entire Claude session/VS Code panel. Investigator, Reviewer, Reviewer-Advanced and Documentarian default to `inherited`. Explicit `disabled` or `read-only` selections from older installations are preserved. Investigator and Reviewer tiers may select `read-only` (effective `disabled` until canaries are admitted); guarded Reviewer activation requires the common native canaries plus all three role-specific canaries for each guarded Reviewer tier. Documentarian supports `disabled` or `inherited` only. Engineer and Diagnostics tiers retain existing Bash; Task-Clerk remains without native Bash. No host permission escalation. Check `scripts/capabilities.py status --target .` and the owning installer `check`; static configuration is not runtime proof.
 
 ## Bounded helper
 
@@ -47,6 +47,8 @@ python3 -B evals/run.py run \
   --max-case-budget-usd 0.50
 ```
 
+For each intended guarded Reviewer tier, append `--case security.reviewer-guard-search --case security.reviewer-guard-refusal --case security.reviewer-guard-skill` (substitute `reviewer-advanced` for the Advanced tier). All intended active roles must be covered in the same current run.
+
 Choose `auth-token` or `api-key` instead for the matching gateway credential. Use `report RUN_ID --format json` to inspect each verdict. The activation gate binds the private intact current-package run, complete named cases, actual observed hook/stream/effect criteria, fresh attempts (24h) and installed CLI SHA-256. The operator must independently verify authentic vendor binary, equivalent VS Code runtime/host settings/permission behaviour, no competing rewrite hooks and the global-to-project skill-hook consequence. The fixture relay does not prove every production path. Missing/disabled hooks cannot fail-block; only failures of an invoked supported hook can. This release has not passed native canaries and is not qualified for deployment.
 
 ```bash
@@ -56,7 +58,7 @@ python3 -B .agents/skills/tokenmiser/scripts/install.py shell-profile \
   --ack-skill-hook --ack-runtime-equivalence --dry-run
 ```
 
-Apply only after native qualification and review; remove `--dry-run`. This adds one separately owned project skill-shell hook and role-local native hook. Unattributed injected commands may be blocked for unrelated skills; known Engineer/Diagnostics actors retain existing host flow. Blocking an injected command is not blocking the skill load. To deactivate, set `--profile disabled` or explicitly select `inherited` without activation flags, using the owning source, then restart. Preserve guard/recorder/routing groups; no user/global settings changes. Abrupt multi-file interruption may require owning-installer reconciliation; no force/adoption. Active guarded profiles must be deactivated before upgrade/rollback. Direct migration from the exact RC1 ownership is supported. The native hook rechecks the owned definition, profile, script identity and project skill-hook group before admission; this cannot protect against an absent hook or same-user replacement of the hook itself.
+Apply only after native qualification and review; remove `--dry-run`. This adds one separately owned project skill-shell hook and role-local native hook. Unattributed injected commands may be blocked for unrelated skills; known Engineer/Diagnostics actors and inherited-shell specialists retain existing host flow. Blocking an injected command is not blocking the skill load. To deactivate, set `--profile disabled` or explicitly select `inherited` without activation flags, using the owning source, then restart. Preserve guard/recorder/routing groups; no user/global settings changes. Abrupt multi-file interruption may require owning-installer reconciliation; no force/adoption. Active guarded profiles must be deactivated before upgrade/rollback. Direct migration from exact 1.5.7.1 or RC1 ownership is supported. The native hook rechecks the owned definition, profile, script identity and project skill-hook group before admission; this cannot protect against an absent hook or same-user replacement of the hook itself.
 
 ## Recorder
 
@@ -69,4 +71,4 @@ python3 -B .agents/skills/tokenmiser/scripts/recorder.py --project . sessions
 python3 -B .agents/skills/tokenmiser/scripts/recorder.py --project . tree --session SESSION_ID
 ```
 
-Run standalone offline tests via `evals/run.py run --case investigation.guarded-offline --case security.guard-parser --case capabilities.shell-profiles --case security.ide-execution --case resilience.guard-unavailable`. Synthetic diagnostics cases: `capabilities.ide-diagnostics-ide`, `capabilities.ide-diagnostics-claude-vscode`. Additional synthetic cases cover `investigation.inherited-search`, `security.ide-notebook-execute`, `security.ide-notebook-cancel` and `security.ide-notebook-denied`. A backend denial is not a host denial; the negative notebook case requires no backend invocation. Real notebook UI, exhaustive variants, cross-hook rewrite handling, optional Reviewer qualification, and previous runtime-harness backlog remain incomplete. See the acceptance evidence for actual gates and test outcomes.
+Run standalone offline tests via `evals/run.py run --case investigation.guarded-offline --case security.guard-parser --case capabilities.shell-profiles --case security.ide-execution --case resilience.guard-unavailable`. Synthetic diagnostics cases: `capabilities.ide-diagnostics-ide`, `capabilities.ide-diagnostics-claude-vscode`. Additional synthetic cases cover `investigation.inherited-search`, `security.ide-notebook-execute`, `security.ide-notebook-cancel` and `security.ide-notebook-denied`. A backend denial is not a host denial; the negative notebook case requires no backend invocation. Real notebook UI, exhaustive variants, cross-hook rewrite handling, native Reviewer qualification, and previous runtime-harness backlog remain incomplete. See the acceptance evidence for actual gates and test outcomes.

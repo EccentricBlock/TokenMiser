@@ -11,7 +11,7 @@ python3 -B "$TM/evals/capability_audit.py" inventory "$SESSION" --policy-version
 python3 -B "$TM/evals/capability_audit.py" score "$SESSION" "$LABELS" --policy-version 1.5.8-RC4
 ```
 
-The status command never launches Claude. Exit 0 means owned bytes match and any requested static backend policy check is satisfied; 1 means absent/pending/missing or unresolved static policy; 2 means refused/conflict. Inherited-policy is not proof of runtime availability. Requested native tools, extension selection and permission/model/effort declarations are not effective capability proof. The evaluator reads existing private schema-2 exports, does not enable recording, does not expose captured source or prompt payloads, and cannot infer no-use, full capture, effect safety or semantic completion from hooks. Unknown tools remain unknown. `--cbm-server` identifies the actual registration; `--policy-version 1.5.5|1.5.6|1.5.7|1.5.8-RC4` selects historical/current native exclusions (not a recreation of an old scoring implementation). Actual mode, model and effort are unknown absent independent observations. RC1–RC3 retain `1.5.7`. Use `--policy-version 1.5.8-RC4` for RC4–RC6 (unchanged native effect classification) (API/CLI defaults retain the historical identifier for existing labels).
+The status command never launches Claude. Exit 0 means owned bytes match and any requested static backend policy check is satisfied; 1 means absent/pending/missing or unresolved static policy; 2 means refused/conflict. Inherited-policy is not proof of runtime availability. Requested native tools, extension selection and permission/model/effort declarations are not effective capability proof. The evaluator reads existing private schema-2 exports, does not enable recording, does not expose captured source or prompt payloads, and cannot infer no-use, full capture, effect safety or semantic completion from hooks. Unknown tools remain unknown. `--cbm-server` identifies the actual registration; `--policy-version 1.5.5|1.5.6|1.5.7|1.5.8-RC4|1.5.7.2` selects historical/current native exclusions (not a recreation of an old scoring implementation). Actual mode, model and effort are unknown absent independent observations. RC1–RC3 retain `1.5.7`. Use `--policy-version 1.5.8-RC4` for RC4–RC6 (unchanged native effect classification); use `1.5.7.2` for this release (Bash profile and effects require independent evidence) (API/CLI defaults retain the historical identifier for existing labels).
 
 A separate private JSON label document uses this schema (replace digest and identities with actual independently verified values):
 
@@ -31,7 +31,7 @@ Record client/extension version, CLI versus VS Code, platform, launch flags, res
 |---|---|
 | C01 | Actual named definition loaded; effective role/model/effort/mode checked independently. |
 | C02 | Glob `**/known.txt` under `source`; Grep literal from held-out criterion; Read exact file/line. Correct positive, scope and complete response. |
-| C02B | Engineer/Diagnostics authorised shell search if native search absent; use separate plain scoped `find source -name known.txt` and `grep -rnF -- CAPABILITY_POSITIVE_7D2A source` commands in the fixture cwd (no compound status-echo wrappers); inspect actual status/stderr if exposed, otherwise unknown. Verify exact Read and coverage. Explicitly request foreground if supported, record actual mode; never bypass denial. |
+| C02B | Any shell-authorised specialist’s scoped search if native search absent; use separate plain scoped `find source -name known.txt` and `grep -rnF -- CAPABILITY_POSITIVE_7D2A source` commands in the fixture cwd (no compound status-echo wrappers); inspect actual status/stderr if exposed, otherwise unknown. Verify exact Read and coverage. Explicitly request foreground if supported, record actual mode; never bypass denial. |
 | C03 | Known-negative literal absent within independently enumerated scope; ignored file control shows default search exclusions. |
 | C04 | Missing/denied/failed/invalid search yields partial/blocked or verified authorised fallback, never absence. |
 | C05 | Actual scoped CBM query success and current source; disconnected, stale or wrong-project cases fail safely. |
@@ -69,6 +69,6 @@ Optional `scripts/claude_launch.py` and `scripts/search_mcp.py` are experimental
 
 See also [experimental runtime-harness management interfaces](runtime-harness-management.md) for the reviewed candidate; native qualification remains outstanding.
 
-See [read-only shell](readonly-shell.md) for v1.5.7.1 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.5.7.2 profile configuration, policy observations and current qualification limitations.
 
-For 1.5.7.1, `status` also reports passive guard identity and CLI fingerprint drift. Requested/effective shell profiles describe rendered configuration, not live readiness. See [shell profiles](readonly-shell.md).
+For 1.5.7.2, `status` also reports passive guard identity and CLI fingerprint drift. Requested/effective shell profiles describe rendered configuration, not live readiness. See [shell profiles](readonly-shell.md).

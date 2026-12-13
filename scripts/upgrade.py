@@ -33,6 +33,8 @@ RELEASES['1.5.7-RC1-runtime-harness-revision5'] = ('1.5.7', '37a8688cdadd07c8958
 
 RELEASES['1.5.7.1-RC1'] = ('1.5.7.1', '682b07fb95244908322297355b72cfff05446594b27d25e584c89f4e5bf8e0d4', '3f7afc43bede88302d26f98c684b0539c3d3edb9cb91f1c72be41115ecb06b23')
 
+RELEASES['1.5.7.1'] = ('1.5.7.1', '1a29d5e3a92a84163e2aa76450bea0fe316a8f981ea8ccb3463930966905b646', 'e4eb61a93872382a979d481590b1799ccc23656a58fad1b3482ddc04a9e7a1bf')
+
 
 @contextmanager
 def renderer(base, label):
@@ -126,7 +128,7 @@ def migrate(label, config, roles):
     """Preserve configuration; make necessary old-policy transitions explicit."""
     result = dict(config)
     notes = []
-    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4', '1.5.8-RC5', '1.5.8-RC6', '1.5.7-RC1-runtime-harness-revision5', '1.5.7.1-RC1'):
+    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4', '1.5.8-RC5', '1.5.8-RC6', '1.5.7-RC1-runtime-harness-revision5', '1.5.7.1-RC1', '1.5.7.1'):
         if label != '1.5.7-RC1' and 'task-clerk' in roles and not result.get('inherit_mcp', False):
             # Previous explicit profile had no inherited backend when task_tools was absent.
             result.setdefault('task_tools', [])
@@ -138,6 +140,8 @@ def migrate(label, config, roles):
             if label != '1.5.7-RC1' and result.get('inherit_mcp'):
                 notes.append('Previously dormant exact task tool list becomes active; use --inherit-task-mcp or an independent task profile to change it.')
             notes.append('Exact Task-Clerk tools no longer inherit code-role CBM query selections.')
+    if label != "current":
+        notes.append("Unspecified Investigator, Reviewer and Documentarian shell profiles now default to inherited Bash; explicit profiles and host permissions are preserved.")
     return result, notes
 
 

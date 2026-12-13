@@ -13,8 +13,8 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.7.1'
-DISPLAY_RELEASE = '1.5.7.1'
+VERSION = '1.5.7.2'
+DISPLAY_RELEASE = '1.5.7.2'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -216,11 +216,14 @@ def state(root):
     return raw, obj
 
 
+SHELL_ROLES = ('investigator', 'reviewer', 'reviewer-advanced', 'documentarian')
+
+
 def shell_profile(rel, config):
     name = Path(rel).stem
-    requested = config.get('shell_profiles', {}).get(name, 'read-only' if name == 'investigator' else 'disabled')
-    if name not in ('investigator', 'reviewer', 'reviewer-advanced'):
-        return {'requested': 'unchanged', 'effective': 'unchanged'}
+    requested = config.get('shell_profiles', {}).get(name, 'inherited')
+    if name not in SHELL_ROLES:
+        return {'requested': 'unchanged', 'effective': 'inherited' if name in ('engineer','engineer-advanced','diagnostics','diagnostics-advanced') else 'disabled', 'qualification':'not-applicable'}
     active = name in config.get('shell_guard',{}).get('roles',[])
     return {'requested': requested, 'effective': 'disabled' if requested == 'read-only' and not active else requested,
             'qualification': ('configured-from-canaries; fresh-session verification required' if active else 'pending-native-canaries') if requested == 'read-only' else 'not-applicable'}
@@ -228,13 +231,13 @@ def shell_profile(rel, config):
 
 def validate(config):
     profiles = config.get('shell_profiles', {})
-    if not isinstance(profiles, dict) or any(k not in ('investigator','reviewer','reviewer-advanced') or v not in ('disabled','read-only','inherited') or k != 'investigator' and v == 'inherited' for k,v in profiles.items()):
+    if not isinstance(profiles, dict) or any(k not in SHELL_ROLES or v not in ('disabled','read-only','inherited') or k == 'documentarian' and v == 'read-only' for k,v in profiles.items()):
         raise ValueError('Invalid shell profile')
     guard=config.get('shell_guard')
     if guard is not None:
         if (not isinstance(guard,dict) or set(guard)!={'roles','project','scripts','identity','run_id','cli_sha256','created_settings'}
             or not isinstance(guard['roles'],list) or not guard['roles'] or sorted(set(guard['roles']))!=guard['roles']
-            or any(r not in ('investigator','reviewer','reviewer-advanced') or profiles.get(r,'read-only' if r=='investigator' else 'disabled')!='read-only' for r in guard['roles'])
+            or any(r not in ('investigator','reviewer','reviewer-advanced') or profiles.get(r,'inherited')!='read-only' for r in guard['roles'])
             or any(not isinstance(guard[k],str) or not Path(guard[k]).is_absolute() or '..' in Path(guard[k]).parts or any(ord(c)<32 for c in guard[k]) for k in ('project','scripts'))
             or any(not isinstance(guard[k],str) or not re.fullmatch(r'[a-f0-9]{64}',guard[k]) for k in ('identity','cli_sha256'))
             or not isinstance(guard['run_id'],str) or not re.fullmatch(r'[a-f0-9]{32}',guard['run_id'])
@@ -319,7 +322,7 @@ def tool_policy(rel, config):
     task = role == 'task-clerk'
     inherited = 'task_tools' not in config if task else config.get('inherit_mcp', False)
     native = list(NATIVE[role])
-    if shell_profile(rel, config)['effective'] in ('inherited','read-only'):
+    if shell_profile(rel, config)['effective'] in ('inherited','read-only') and 'Bash' not in native:
         native.append('Bash')
     mode = config.get('permission_mode', 'default')
     task_mode = config.get('task_mcp_mode') if task else None
@@ -553,6 +556,17 @@ def render(config, agents_md=False, roles=None):
                     body = body.replace('No shell fallback.', 'Use inherited Bash for bounded read-only enumeration, literal search and source inspection when needed. Host permissions apply; no guarded-shell guarantee. Do not execute project code, tests, arbitrary scripts or mutating commands. Report search exclusions and partial coverage.')
                 elif profile['effective']=='disabled':
                     body += '\nShell profile: ' + profile['requested'] + (' (pending; Bash disabled until native guard canaries pass).' if profile['requested'] == 'read-only' else ' (Bash excluded).') + '\n'
+            elif template in ('reviewer.md', 'documentarian.md'):
+                if profile['effective'] == 'inherited':
+                    if template == 'reviewer.md':
+                        body = body.replace('no Bash or Git execution, fixes', 'no fixes')
+                        body = body.replace('No shell fallback.', 'Use bounded inherited Bash for scoped retrieval, Git inspection and explicitly authorised non-mutating static analysis, linters or security scanners. Do not execute tests, builds, project code or write reports/caches in the candidate; inspect tool/config side effects first. Host permissions and read-only authority apply; no confinement guarantee.')
+                    else:
+                        body = body.replace('no Bash, command execution, further delegation', 'no further delegation')
+                        body = body.replace('Do not claim build, link checker, command execution, generated-doc verification or Mermaid rendering; request parent-run deterministic checks and record actual supplied results only.', 'Run authorised local documentation generators, link/fence/diagram validators and scoped retrieval using inherited Bash; only approved prose outputs may change. Inspect scripts and effects first; no production builds, tests, dependency installs or unapproved network checks. Report actual commands/results; never claim unrun checks.')
+                        body = body.replace('No shell fallback.', 'Use bounded inherited Bash for own-role retrieval and documentation validation; host permissions apply and writes remain limited to approved documentation.')
+                elif profile['effective'] == 'disabled':
+                    body += '\nShell profile: ' + profile['requested'] + ' (Bash excluded).\n'
             content = '---' + front + '---' + body
         result[rel] = content.encode('utf-8')
     if config.get('knowledge'):
@@ -911,7 +925,7 @@ def main(argv=None):
                            help='Remove owned knowledge skill files; retain global knowledge')
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
     parser.add_argument('--allow-global-search', action='store_true', help='With global-search only: add exact Glob/Grep to user-scope permissions.allow (does not restore omitted tools)')
-    parser.add_argument('--role', choices=('investigator','reviewer','reviewer-advanced'))
+    parser.add_argument('--role', choices=SHELL_ROLES)
     parser.add_argument('--profile', choices=('disabled','read-only','inherited'))
     parser.add_argument('--activate', action='store_true')
     parser.add_argument('--canary-run', type=Path)
@@ -1017,11 +1031,11 @@ def main(argv=None):
                 if args.activate:
                     if args.profile!='read-only' or not args.canary_run or not args.ack_skill_hook or not args.ack_runtime_equivalence:
                         raise ValueError('Guard activation requires read-only, verified CLI canary run and both explicit acknowledgements')
-                    if args.role!='investigator':raise ValueError('Reviewer activation requires role-specific canaries, not yet implemented')
+                    if args.role=='documentarian':raise ValueError('Documentarian supports inherited or disabled shell only')
                     from importlib.util import spec_from_file_location,module_from_spec
                     spec=spec_from_file_location('tm_guard_activation',BASE/'scripts/readonly_activation.py');activation=module_from_spec(spec);spec.loader.exec_module(activation)
-                    binding=activation.verify(args.canary_run,root,BASE)
                     prior=config.get('shell_guard',{})
+                    binding=activation.verify(args.canary_run,root,BASE,sorted(set(prior.get('roles',[]))|{args.role}))
                     config['shell_guard']={**binding,'roles':sorted(set(prior.get('roles',[]))|{args.role}),
                         'created_settings':prior.get('created_settings',read(root,GUARD_SETTINGS) is None)}
                 elif args.canary_run or args.ack_skill_hook or args.ack_runtime_equivalence:
@@ -1059,7 +1073,7 @@ def main(argv=None):
                                   'code_mcp_selection': mcp_selection(ENGINEER, config),
                                   'task_mcp_selection': mcp_selection(TASK_CLERK, config) if owned and 'task-clerk' in owned['roles'] else None,
                                   'permission_mode': config.get('permission_mode', 'default'),
-                                  'shell_profiles': {r:shell_profile(r+'.md',config) for r in ('investigator','reviewer','reviewer-advanced')},
+                                  'shell_profiles': {r:shell_profile(r+'.md',config) for r in SHELL_ROLES},
                                   'inherited_server_selectors': config.get('mcp_servers'),
                                   'target': str(root), 'manifest': STATE, 'owned_files': inventory,
                                   'owns_agents_md_block': bool(owned and owned.get('agents_md') is not None),

@@ -84,6 +84,7 @@ class RenderTests(unittest.TestCase):
                                 if name.startswith('Reviewer'): native+=['Agent']
                                 elif name=='Documentarian': native+=['Edit','Write']
                                 elif name.startswith(('Engineer','Diagnostics')): native+=['Edit','Write','Bash','Agent']
+                                if name!='Task-Clerk' and 'Bash' not in native: native+=['Bash']
                                 task_mode=config.get('task_mcp_mode') if name=='Task-Clerk' else None
                                 legacy=task_mode=='legacy' if task_mode else bool(config.get('legacy_inherit'))
                                 if inherited and legacy:

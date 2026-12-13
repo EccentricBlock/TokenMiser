@@ -172,6 +172,7 @@ def status(target, registered=None, required_task=None, discover_project=False, 
                 warnings.append('global MCP selector: validate against target client')
             if 'Bash' in native:
                 warnings.append('Linux may omit Glob/Grep with Bash; verify authorised search alternative')
+                if shell['effective']=='inherited':warnings.append('Inherited shell authority is behavioural, not filesystem confinement; host permissions still apply')
             if 'Agent' in install.NATIVE[role]:
                 warnings.append('nested Agent/depth and effective child identity require validation')
             selection = install.mcp_selection(rel, config)

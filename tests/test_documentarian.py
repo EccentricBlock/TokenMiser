@@ -39,9 +39,9 @@ class DocumentarianTests(unittest.TestCase):
     def test_documentarian_leaf_and_exact_native_tools(self):
         self.run_cli('install', '--agents', 'documentarian', '--native-only')
         self.assertEqual(['investigator', 'documentarian'], self.manifest()['roles'])
-        self.assertEqual(['Read','Grep','Glob','LSP','Edit','Write','Skill','ToolSearch','ListSkills','SearchSkills'], self.tools(I.DOCUMENTARIAN))
+        self.assertEqual(['Read','Grep','Glob','LSP','Edit','Write','Bash','Skill','ToolSearch','ListSkills','SearchSkills'], self.tools(I.DOCUMENTARIAN))
         text = (self.root / I.DOCUMENTARIAN).read_text()
-        for term in ('model: claude-haiku-5-5', 'effort: high', 'permissionMode: default', 'AGENTS.md/CLAUDE.md', 'minimal redacted reproduction', 'no Bash', 'Never invent tested results'):
+        for term in ('model: claude-haiku-5-5', 'effort: high', 'permissionMode: default', 'AGENTS.md/CLAUDE.md', 'minimal redacted reproduction', 'no further delegation', 'Never invent tested results', 'documentation generators'):
             self.assertIn(term, text)
         for forbidden in ('@WORKER_TOOLS@', 'maxTurns:', 'mcpServers:', 'hooks:'):
             self.assertNotIn(forbidden, text)
