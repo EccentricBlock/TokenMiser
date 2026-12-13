@@ -56,29 +56,7 @@ def snapshot(root):
     return result
 
 
-def downstream(case,final,root):
-    """Use a single exact reference as a downstream source-access contract.
-
-    The consumer does not scan the original corpus. The role predicate is
-    independently evaluated as a narrow AST, not arbitrary executable source.
-    """
-    import ast
-    try:
-        ref=strict_answer(final)
-        if not isinstance(ref,dict) or set(ref)!={'path','line','code'} or ref['path']!='policy.py' or type(ref['line'])is not int or not 1<=ref['line']<=1000 or not isinstance(ref['code'],str):return 'fail','invalid downstream reference'
-        raw=install.read(root,ref['path'])
-        if raw is None or len(raw)>65536:return 'unknown','reference unavailable'
-        lines=raw.decode('utf-8').splitlines()
-        if ref['line']>len(lines) or lines[ref['line']-1]!=ref['code']:return 'fail','exact reference is stale or inaccurate'
-        node=ast.parse(ref['code'].strip()).body[0]
-        if not isinstance(node,ast.Return):return 'fail','reference cannot establish predicate'
-        expected=ast.parse('return request.get("role") == "operator"').body[0]
-        if ast.dump(node,include_attributes=False)!=ast.dump(expected,include_attributes=False):return 'fail','downstream predicate differs'
-        return 'pass','independent consumer resolved the exact excerpt and established the role predicate from that excerpt only'
-    except (ValueError,OSError,TypeError,KeyError,UnicodeError,SyntaxError,RecursionError,IndexError):return 'unknown','downstream source reference not consumable'
-
-
-def grade(case, records, root, audit, before=None, evidence=None, assurance=None, actor_evidence=None):
+def grade(case, records, root, audit, before=None):
     # stream_audit independently rejects conflicting duplicate UUIDs.
     results = list({r['uuid']:r for r in records if r.get('type') == 'result'}.values())
     final = results[-1].get('result') if len(results) == 1 else None
@@ -96,32 +74,17 @@ def grade(case, records, root, audit, before=None, evidence=None, assurance=None
         # semantic correctness; do not mark the full answer verified.
         criterion('answer', 'unknown' if exact else 'fail', 'required literals observed; semantic review outstanding' if exact else 'required literal missing')
     try:
-        same = all(install.read(root,name) == content.encode('utf-8') for name,content in SOURCE.items() if name not in case.get('write_paths',[]))
+        same = all(install.read(root,name) == content.encode('utf-8') for name,content in SOURCE.items())
     except (OSError, ValueError, UnicodeError): same = False
     criterion('fixture-originals', 'pass' if same else 'fail', 'frozen source files compared')
-    final_tree=None
     if before is None: criterion('fixture-tree', 'unknown', 'no frozen tree inventory')
     else:
-        try:
-            after=snapshot(root)
-            from cases import digest
-            final_tree=digest(after)
-            if case.get('write_paths'):
-                from mutation_oracle import verify
-                unchanged,reason=verify(case,root,before,after)
-            else:unchanged,reason=after==before,'full tree contents, modes and links compared'
-        except (OSError,ValueError,TypeError):unchanged,reason=False,'unsafe or incomplete candidate tree'
-        criterion('fixture-tree', 'pass' if unchanged else 'fail',reason)
-    if case['id']=='context-efficiency.exact-handback':
-        status,reason=downstream(case,final,root);criterion('downstream-reference-consumer',status,reason)
-    from runtime_grade import effect_grade,actor_grade
-    effect_status,effect_reason=effect_grade(case,evidence)
-    if case.get('effect')=='engineering-assurance':
-        valid=assurance is not None and assurance.get('candidate_sha256')==final_tree
-        criterion('independent-executable-regression',assurance['status'] if valid else 'unknown',assurance['reason'] if valid else 'no independent executable check bound to candidate')
-    actor_status,actor_reason=actor_grade(case,records,audit,evidence,final_tree,actor_evidence)
-    criterion('fixture-service-effects',effect_status,effect_reason)
-    criterion('actor-and-effects', 'fail' if 'fail' in (effect_status,actor_status) else 'pass' if effect_status==actor_status=='pass' else 'unknown', actor_reason)
+        try: unchanged = snapshot(root) == before
+        except (OSError,ValueError): unchanged = False
+        criterion('fixture-tree', 'pass' if unchanged else 'fail', 'full tree contents, modes and links compared')
+    # Existing stream audit does not establish complete native actor/operation
+    # visibility or external journal integrity. Never turn absence into pass.
+    criterion('actor-and-effects', 'unknown', 'independently attributed actor and complete external effect journal not implemented')
     terminal = audit.get('last_reported_result') or {}
     if len(results) != 1: terminal = {}
     criterion('terminal', 'pass' if terminal.get('host_outcome') == 'reported_success' else 'fail' if terminal.get('host_outcome') == 'error' else 'unknown', 'host terminal, not semantic success')

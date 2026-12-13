@@ -1,4 +1,4 @@
-# TokenMiser v1.5.7-RC1 (runtime-harness edition — revision 5, incomplete candidate)
+# TokenMiser v1.5.7-RC1 (runtime-harness edition — incomplete candidate)
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 

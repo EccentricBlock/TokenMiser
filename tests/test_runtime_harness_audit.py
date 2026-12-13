@@ -26,7 +26,7 @@ class FixtureRegressions(unittest.TestCase):
     def test_duplicate_terminal_and_tree_effects(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);fixture(root); before=snapshot(root)
-            obj={'type':'result','uuid':'terminal','session_id':'session','subtype':'success','is_error':False,'total_cost_usd':0.01,'result':json.dumps(CASES[0]['expected_json'])}
+            obj={'type':'result','uuid':'terminal','session_id':'session','subtype':'success','is_error':False,'total_cost_usd':0.01,'result':'policy.py:2 return request.get("role") == "operator"'}
             line=json.dumps(obj).encode()+b'\n'; raw=line+line
             criteria,verdict=grade(CASES[0],[obj,obj],root,stream_audit.audit(raw),before)
             c={r['id']:r['status'] for r in criteria}
@@ -160,9 +160,8 @@ class RoutingAndTaskRegressions(unittest.TestCase):
         import subprocess
         with tempfile.TemporaryDirectory() as d:
             out=Path(d)/'store';argv=[sys.executable,'-B',str(BASE/'evals/run.py'),'run','--profile','comprehensive','--output-dir',str(out),'--concurrency','4']
-            for case in CASES:
-                if case['mode']=='offline':argv+=['--case',case['id']]
-            result=subprocess.run(argv,capture_output=True,text=True,timeout=30);self.assertEqual(0,result.returncode,result.stderr);obj=json.loads(result.stdout);self.assertEqual(6,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
+            for suite in ('security','resilience','cbm','lifecycle'):argv+=['--suite',suite]
+            result=subprocess.run(argv,capture_output=True,text=True,timeout=30);self.assertEqual(0,result.returncode,result.stderr);obj=json.loads(result.stdout);self.assertEqual(4,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
 
 class NativeManagementRegressions(unittest.TestCase):
     def test_reviewed_installer_plan_and_drift(self):

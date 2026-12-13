@@ -27,28 +27,21 @@ def environment(options, source, home):
     """Return child env, redaction values and endpoint fingerprint, never persist secrets."""
     mode = options.auth_mode
     if mode == 'inherited':
-        # Explicitly admit one already-configured environment mechanism. No
-        # discovery/copying of login files, provider selection or alias mapping.
-        target=getattr(options,'inherit_auth_env',None)
-        if target not in AUTH.values() or options.auth_token_env or options.auth_target_env:
-            raise ValueError('inherited environment mechanism must be explicitly selected')
-        if any(source.get(k) for k in AUTH.values() if k!=target):
-            raise ValueError('ambiguous inherited authentication mechanisms')
-        source_name=target
-    else:
-        if getattr(options,'inherit_auth_env',None):raise ValueError('conflicting inherited authentication selection')
-        if mode not in AUTH or not options.auth_token_env:raise ValueError('explicit authentication mode and source name required')
-        target=options.auth_target_env or AUTH[mode]
-        if target!=AUTH[mode]:raise ValueError('unsupported authentication destination')
-        source_name=options.auth_token_env
+        # Isolation does not establish safe discovery or selective copying of login state.
+        raise ValueError('isolated inherited authentication unsupported; choose explicit mapping')
+    if mode not in AUTH or not options.auth_token_env:
+        raise ValueError('explicit authentication mode and source name required')
+    target = options.auth_target_env or AUTH[mode]
+    if target != AUTH[mode]:
+        raise ValueError('unsupported authentication destination')
     if options.base_url_env and options.use_default_endpoint:
         raise ValueError('conflicting endpoint choices')
-    if source_name == options.base_url_env:
+    if options.auth_token_env == options.base_url_env:
         raise ValueError('authentication and endpoint source names must differ')
-    if source_name in set(AUTH.values())|{'ANTHROPIC_BASE_URL'} and source_name!=target: raise ValueError('conflicting credential source')
+    if options.auth_token_env in set(AUTH.values())|{'ANTHROPIC_BASE_URL'} and options.auth_token_env!=target: raise ValueError('conflicting credential source')
     if options.base_url_env in AUTH.values(): raise ValueError('credential used as endpoint source')
-    token = read_named(source_name, source)
-    env = {k: source[k] for k in OS_KEYS if k in source and k not in (source_name, options.base_url_env)}
+    token = read_named(options.auth_token_env, source)
+    env = {k: source[k] for k in OS_KEYS if k in source and k not in (options.auth_token_env, options.base_url_env)}
     env.update(HOME=str(home), CLAUDE_CONFIG_DIR=str(home / '.claude'), TMPDIR=str(home / 'tmp'),
                DISABLE_TELEMETRY='1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC='1', PYTHONDONTWRITEBYTECODE='1')
     env[target] = token

@@ -11,7 +11,7 @@ import re
 import stat
 from decimal import Decimal, localcontext
 
-ARTIFACT = re.compile(r'[0-9a-f]{32}\.(?:stdout|stderr|journal)\Z')
+ARTIFACT = re.compile(r'[0-9a-f]{32}\.(?:stdout|stderr)\Z')
 SHA = re.compile(r'[0-9a-f]{64}\Z')
 MAX_ARTIFACT = 16*1024*1024
 
@@ -60,14 +60,9 @@ def comparison(left,right):
     """
     lp,rp=left['plan'],right['plan']; lf,rf=left['fingerprint'],right['fingerprint']
     factors=[]
-    for field in ('profile','jobs','case_digest','fixture_digest'):
+    for field in ('profile','jobs','case_digest','fixture_digest','settings'):
         if lp.get(field)!=rp.get(field): factors.append('plan.'+field)
-    ls,rs=dict(lp.get('settings',{})),dict(rp.get('settings',{}))
-    lt,rt=ls.pop('comparison','tokenmiser'),rs.pop('comparison','tokenmiser')
-    if ls!=rs:factors.append('plan.settings')
-    if lt!=rt and (lt,rt)!=('baseline','tokenmiser'):factors.append('comparison-treatment-order')
-    if lt!=rt and any(not cid.startswith('comparative.') for cid,_ in lp['jobs']):factors.append('case-not-comparative')
-    for field in ('version','binary_sha256','endpoint','execution','isolation'):
+    for field in ('version','binary_sha256','endpoint','execution'):
         if lf.get(field)!=rf.get(field): factors.append('runtime.'+field)
     if left['run_id']==right['run_id']: factors.append('same-run-not-independent')
     if left.get('evidence_integrity',{}).get('issues') or right.get('evidence_integrity',{}).get('issues'): factors.append('evidence-integrity')
@@ -87,18 +82,10 @@ def comparison(left,right):
                 unmatched.append({'case_id':key[0],'repetition':key[1],'baseline_attempts':len(x),'candidate_attempts':len(y),'reason':'cohort differences' if factors else 'missing, retried or incomplete attempt'});continue
             l,r=x[0],y[0]
             cost=(str(Decimal(r['cost_usd'])-Decimal(l['cost_usd'])) if l['cost_usd'] is not None and r['cost_usd'] is not None else None)
-            # Only a unique host-result usage record is comparable, and its
-            # scope is still unqualified. Missing is not zero.
-            def metrics(row):
-                usage=row.get('observations',{}).get('usage',[])
-                return usage[0]['metrics'] if len(usage)==1 and not row.get('observations',{}).get('usage_truncated') else {}
-            lm,rm=metrics(l),metrics(r)
-            deltas={key:rm[key]-lm[key] if type(lm.get(key))is int and type(rm.get(key))is int else None for key in ('input_tokens','output_tokens','cache_read_input_tokens','cache_creation_input_tokens')}
             pairs.append({'case_id':key[0],'repetition':key[1],'baseline_verdict':l['verdict'],'candidate_verdict':r['verdict'],
                           'baseline_cost_usd':l['cost_usd'],'candidate_cost_usd':r['cost_usd'],'delta_host_cost_usd':cost,
-                          'baseline_wall_seconds':l.get('wall_seconds'),'candidate_wall_seconds':r.get('wall_seconds'),'host_usage_delta':deltas,'baseline_usage':lm,'candidate_usage':rm,'shared_correctness_pass':all(next((c['status'] for c in row.get('criteria',[]) if c['id']==criterion),None)=='pass' for row in (l,r) for criterion in ('answer','fixture-tree','fixture-service-effects','terminal'))})
+                          'baseline_wall_seconds':l.get('wall_seconds'),'candidate_wall_seconds':r.get('wall_seconds')})
     return {'matched':not factors,'mismatched_factors':factors,'baseline':left['run_id'],'candidate':right['run_id'],
-            'baseline_treatment':lt,'candidate_treatment':rt,
             'package_changed':lf.get('package_fingerprint')!=rf.get('package_fingerprint'),
             'pairs':pairs,'unmatched':unmatched,'comparison':'descriptive only; no correctness, efficiency or billing conclusion',
             'baseline_attempts':len(left['attempts']),'candidate_attempts':len(right['attempts'])}

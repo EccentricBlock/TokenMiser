@@ -103,11 +103,11 @@ assert '--strict-mcp-config' in sys.argv
 assert 'policy.py' in os.listdir('.')
 assert os.environ['CLAUDE_CODE_OAUTH_TOKEN'] not in sys.stdin.read()
 sys.stderr.write(os.environ['CLAUDE_CODE_OAUTH_TOKEN'][:10]); sys.stderr.flush(); sys.stderr.write(os.environ['CLAUDE_CODE_OAUTH_TOKEN'][10:])
-print(json.dumps(dict(type='result',uuid='result-1',session_id='session-1',subtype='success',is_error=False,total_cost_usd=0.01,result=json.dumps({'path':'policy.py','line':2,'code':'    return request.get("role") == "operator"'}))))
+print(json.dumps(dict(type='result',uuid='result-1',session_id='session-1',subtype='success',is_error=False,total_cost_usd=0.01,result='policy.py:2 return request.get("role") == "operator" '+os.environ['CLAUDE_CODE_OAUTH_TOKEN'])))
 '''); cli.chmod(0o700)
             env=dict(os.environ,TEST_TOKEN=sentinel,TEST_URL='https://example.invalid',AWS_SECRET_ACCESS_KEY='synthetic-unrelated')
             common=['--output-dir',str(output)]
-            auth=['--claude-bin',str(cli),'--base-url-env','TEST_URL','--auth-mode','oauth','--auth-token-env','TEST_TOKEN','--confirm-isolation','--isolation-mode','attested']
+            auth=['--claude-bin',str(cli),'--base-url-env','TEST_URL','--auth-mode','oauth','--auth-token-env','TEST_TOKEN','--confirm-isolation']
             def call(*args):
                 return subprocess.run([sys.executable,'-B',str(BASE/'evals/run.py'),*args,*common],env=env,capture_output=True,text=True,timeout=30)
             self.assertEqual(0,call('list').returncode)
