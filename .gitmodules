@@ -1,0 +1,4 @@
+[submodule "skills/taskmaster"]
+	path = skills/taskmaster
+	url = git@github.com:EccentricBlock/TaskMaster.git
+	branch = main
