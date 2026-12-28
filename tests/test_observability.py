@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import threading
@@ -76,7 +77,7 @@ class ObservabilityTests(unittest.TestCase):
         self.assertNotIn('excluded content',json.dumps(self.rows()))
 
     def test_transcript_bounds_and_identity(self):
-        self.c['mode']='full'; projectdir=str(self.project).replace('/','-'); path=self.root/'claude/projects'/projectdir/'s.jsonl'; path.parent.mkdir(parents=True); path.write_text('{"type":"assistant"}\n')
+        self.c['mode']='full'; projectdir=re.sub(r'[^A-Za-z0-9_-]','-',str(self.project)); path=self.root/'claude/projects'/projectdir/'s.jsonl'; path.parent.mkdir(parents=True); path.write_text('{"type":"assistant"}\n')
         e=self.capture(self.event('Stop',transcript_path=str(path)))
         self.assertEqual(path.read_text(),e['payload']['transcript_snapshot']['text']); self.assertFalse(e['payload']['transcript_snapshot']['complete'])
         other=path.parent/'other.jsonl'; other.write_text('secret')

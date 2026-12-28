@@ -20,6 +20,7 @@ from grade import grade, snapshot
 from security import sanitise_streams
 from run import charge_attempt
 from decimal import Decimal
+from ns_probe import namespace_available
 
 
 class FixtureRegressions(unittest.TestCase):
@@ -156,13 +157,22 @@ class RoutingAndTaskRegressions(unittest.TestCase):
         self.assertFalse(exact_value(strict_answer('{"priority":true}'),{'priority':1}))
         with self.assertRaises(ValueError):strict_answer('{"priority":2,"priority":3}')
         self.assertEqual(set(SUITES),{c['suite'] for c in CASES});self.assertLess(len(PROFILES['smoke']),len(PROFILES['standard']));self.assertLess(len(PROFILES['standard']),len(PROFILES['comprehensive']))
-    def test_offline_cases_and_scheduler(self):
+    def run_offline(self,ids):
         import subprocess
         with tempfile.TemporaryDirectory() as d:
             out=Path(d)/'store';argv=[sys.executable,'-B',str(BASE/'evals/run.py'),'run','--profile','comprehensive','--output-dir',str(out),'--concurrency','4']
-            for case in CASES:
-                if case['mode']=='offline':argv+=['--case',case['id']]
-            result=subprocess.run(argv,capture_output=True,text=True,timeout=30);self.assertEqual(0,result.returncode,result.stderr);obj=json.loads(result.stdout);self.assertEqual(11,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
+            for cid in ids:argv+=['--case',cid]
+            result=subprocess.run(argv,capture_output=True,text=True,timeout=30);self.assertEqual(0,result.returncode,result.stderr);return json.loads(result.stdout)
+    def test_offline_cases_and_scheduler(self):
+        # investigation.guarded-offline needs an unprivileged Linux namespace and has its own test below, which reports it as skipped where unavailable.
+        selected=[case['id'] for case in CASES if case['mode']=='offline' and case['id']!='investigation.guarded-offline']
+        self.assertEqual(10,len(selected))
+        obj=self.run_offline(selected);self.assertEqual(10,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
+    def test_guarded_offline_case_with_all_offline_cases(self):
+        if not namespace_available():self.skipTest('unprivileged Linux user namespaces are unavailable; investigation.guarded-offline and the full 11-case offline run were not executed')
+        selected=[case['id'] for case in CASES if case['mode']=='offline']
+        self.assertIn('investigation.guarded-offline',selected)
+        obj=self.run_offline(selected);self.assertEqual(11,len(selected));self.assertEqual(11,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
 
 class NativeManagementRegressions(unittest.TestCase):
     def test_reviewed_installer_plan_and_drift(self):

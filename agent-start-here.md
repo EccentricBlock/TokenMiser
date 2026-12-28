@@ -28,7 +28,7 @@ Paths abbreviated within each row refer to the same directory as the preceding f
 
 ## Change and validate
 
-1. Inspect the relevant source, immediate callers, contracts and regression cases. Establish a baseline with `python3 -B -m unittest discover -s tests -v` in a disposable environment.
+1. Inspect the relevant source, immediate callers, contracts and regression cases. Establish a baseline with `python3 -B -m unittest discover -s tests -v` in a disposable environment. Before running it, read the [test procedure](docs/maintenance.md#test-procedure) for the umask, `TMPDIR` and skipped-test requirements.
 2. Reproduce the defect or define acceptance checks; implement the smallest authorised change. Cover normal, boundary, malformed/adversarial, failure, rollback and integration paths as applicable. Preserve regression coverage and source-derived evidence.
 3. Run focused and full regression, inspect the diff and ownership/render impact. Update authoritative docs and report gaps. Native/empirical validation is separate, never inferred from synthetic results.
 4. Follow [release checklist](docs/maintenance.md#release-checklist): verify archive and clean extraction, record exact commands/results/limitations. Retain the owning prior package. Do not change version without authority or commit/push without instruction.

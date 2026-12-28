@@ -62,17 +62,40 @@ flowchart TD
 
 ## Test procedure
 
+Run these commands from the package root under `umask 022`. In the verified run (Linux, Python 3.14.4), `umask 0007` caused many failures, mostly `group/world writable path refused`. Use a subshell so the session umask is unchanged.
+
 ```bash
-python3 -B -m unittest discover -s tests -v
-python3 -B -m unittest discover -s tests -p 'test_clean_release.py' -v
-python3 -B scripts/install.py --help
+(umask 022 && python3 -B -m unittest discover -s tests -v)
+(umask 022 && python3 -B -m unittest discover -s tests -p 'test_clean_release.py' -v)
+(umask 022 && python3 -B scripts/install.py --help)
 ```
 
 Unit tests use temporary fixture harnesses; no Claude client required. The evidence lifecycle tests also require the local Git executable; they initialise only disposable repositories and do not touch user repositories. `tests/diagnostics_oracle.py` executes candidate Python tests in disposable copied fixtures against reference and mutants; `tests/engineer_oracle.py` imports candidate Python. They are **not sandboxes**. Only run inspected tests and code in isolated environments. `tests/documentarian_oracle.py` compares fixed fixture bytes/known wording; it cannot establish general semantic correctness. Run live cases separately using [runtime acceptance](runtime-validation.md), and track quality/cost as in [evaluation](evaluation.md). For YAML parsing use an available trusted parser in development (e.g. PyYAML, optional, not a runtime dependency) on *rendered* definitions in all default/native/subset layouts; verify exact tool list and no unresolved placeholders. A syntactic parse is not Claude runtime validation. Check relative Markdown links and Mermaid diagrams; use trusted renderer in an isolated environment if available; never claim rendering if not executed.
 
+### Environment
+
+- **Umask.** Use `umask 022` as shown above. Do not run the suite under a group- or world-writable umask such as `0007`.
+- **TMPDIR.** Leave `TMPDIR` unset, so the system `/tmp` (sticky bit set) is used, or point it at a directory with mode `0700` whose parent directories are not group- or world-writable (a root-owned sticky directory such as `/tmp` is accepted). In the verified run, `TMPDIR` modes `0770` and `0777` each caused many failures. `mktemp -d` creates a suitable directory. Remove it after the run:
+
+  ```bash
+  tmp="$(mktemp -d)"
+  (umask 022 && TMPDIR="$tmp" python3 -B -m unittest discover -s tests -v)
+  rm -rf -- "$tmp"
+  ```
+
+- **`/tmp`.** Keep `/tmp` writable. The socket test in `tests/test_specialist_capability_review.py` creates its socket under `/tmp` because pathname Unix socket paths have a short length limit. A `TMPDIR` path of 117 characters made no difference to the tests that ran; the skipped namespace tests and checkout path length are untested.
+
+### Skipped tests
+
+Some tests need unprivileged Linux user namespaces. Where the host does not allow them (for example, when AppArmor restricts them), these tests are skipped with a reason. A skipped test has not run and must not be reported as passed. Record it as unrun, with its reason. Do not change host security settings to make these tests run.
+
+- `tests/test_guard_v1571.py`: three methods that need a namespace are skipped.
+- `tests/test_runtime_harness_audit.py`: the full 11-case offline evaluation is skipped. The other 10 cases still run.
+- Three integration classes are skipped in `setUpClass`, so all their tests are skipped: `ComputationIntegration` (`tests/test_computation_v1574.py`), `ArchitectureIntegration` (`tests/test_runtime_harness_completion.py`, which `ComputationIntegration` reuses) and `NamespaceIntegration` (`tests/test_runtime_harness_namespace.py`).
+
 ## Release checklist
 
-- All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
+- All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures. `tests/fixtures/harness/kb/ignored/` is ignored by its own fixture rule, so add files there with `git add -f`.
 - Change `VERSION` only when authorised, and update release identity consistently (installer `1.5.7.5`, release ID `1.5.7.5`, ownership schema 4; recorder independently `1.5.2`, config schema 1 and session export schema 2). Release candidates can share installer version but have distinct release identities and ownership hashes. Ordinary operations reject previous ownership even when version numbers match. For `upgrade`, verify each supported prior renderer snapshot, exact archive digest, configuration mapping, both rule destinations, alias layout, backup replay, interrupted application and drift refusal. Retain previous archives for unsupported releases and recovery. Explain all migration decisions.
 - Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical logs are not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.

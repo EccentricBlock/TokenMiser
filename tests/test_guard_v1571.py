@@ -16,6 +16,10 @@ import readonly_policy as P
 import install as I
 import recorder as R
 import observability as O
+from ns_probe import namespace_available
+
+NAMESPACE=namespace_available()
+NEEDS_NAMESPACE=unittest.skipUnless(NAMESPACE,'Linux user namespaces unavailable; read-only shell launch not verified')
 
 CFG={'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True}
 
@@ -55,6 +59,7 @@ class GuardTests(unittest.TestCase):
                 self.assertEqual(want,P.decision(self.event(hook_event_name='PreSkillShellCommand',agent_type=actor),self.root,profile)[0])
         self.assertEqual('deny',P.decision(self.event(tool_name=P.NOTEBOOK),self.root,'inherited',role='investigator')[0])
         self.assertEqual('defer',P.decision(self.event(tool_name=P.NOTEBOOK,agent_type='Diagnostics'),self.root)[0])
+    @NEEDS_NAMESPACE
     def test_actual_namespace_exact_and_protected(self):
         outside=self.top/'outside';outside.write_text('secret marker')
         (self.root/'good.txt').write_text('intro\nneedle é\n');(self.root/'alias').symlink_to(outside);(self.root/'.env').write_text('needle secret marker')
@@ -65,6 +70,7 @@ class GuardTests(unittest.TestCase):
         for bad in ('alias','.env','fifo','../outside'):
             with self.subTest(bad=bad),self.assertRaises(ValueError):S.launch(['--root','source','read','--path',bad],self.root)
         self.assertEqual('secret marker',outside.read_text())
+    @NEEDS_NAMESPACE
     def test_git_no_mutation_and_config_refusal(self):
         env={**S.ENV,'HOME':str(self.top)}
         def git(*args):return subprocess.run(['/usr/bin/git','-C',str(self.root),*args],env=env,check=True,capture_output=True).stdout
@@ -158,6 +164,7 @@ class GuardTests(unittest.TestCase):
         for args in (['search','--literal='],['search','--literal='+'a'*1025],['files','--glob','../*'],['files','--glob','/etc/*'],['files','--glob','a'*257]):
             with self.subTest(args=args):self.assertEqual('deny',P.decision(self.event(args),self.root,role='investigator')[0])
 
+    @NEEDS_NAMESPACE
     def test_contained_worktree_staged_history_and_escape(self):
         env={**S.ENV,'HOME':str(self.top)}
         repo=self.root/'repo';repo.mkdir()
