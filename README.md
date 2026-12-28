@@ -33,11 +33,13 @@ Arrows indicate permitted delegation, not runtime enforcement. Classify and comm
 | Selectable group | Definitions and requested model/effort | Role guide |
 |---|---|---|
 | `investigator` | Investigator — Haiku 5.5 High | [Investigation](docs/investigator.md) |
-| `engineer` | Engineer — Sonnet 5.5 High; Engineer-Advanced — Opus 5.5 High | [Engineering](docs/engineering.md), [advanced](docs/engineer-advanced.md) |
-| `diagnostics` | Diagnostics — Sonnet 5.5 High; Diagnostics-Advanced — Opus 5.5 High | [Diagnostics](docs/diagnostics.md), [advanced](docs/diagnostics-advanced.md) |
-| `reviewer` | Reviewer — Sonnet 5.5 High; Reviewer-Advanced — Opus 5.5 High | [Review](docs/reviewer.md), [advanced](docs/reviewer-advanced.md) |
+| `engineer` | Engineer — Sonnet 5.6 High; Engineer-Advanced — Opus 5.6 High | [Engineering](docs/engineering.md), [advanced](docs/engineer-advanced.md) |
+| `diagnostics` | Diagnostics — Sonnet 5.6 High; Diagnostics-Advanced — Opus 5.6 High | [Diagnostics](docs/diagnostics.md), [advanced](docs/diagnostics-advanced.md) |
+| `reviewer` | Reviewer — Sonnet 5.6 High; Reviewer-Advanced — Opus 5.6 High | [Review](docs/reviewer.md), [advanced](docs/reviewer-advanced.md) |
 | `documentarian` | Documentarian — Haiku 5.5 High | [Documentation](docs/documentarian.md) |
 | `task-clerk` | Task-Clerk — Haiku 5.5 Medium | [Task administration](docs/task-clerk.md) |
+
+Sonnet tiers request `claude-sonnet-5-6`, Advanced tiers request `claude-opus-5-6` and Haiku tiers request `claude-haiku-5-5`. Sonnet 5.6 and Opus 5.6 need Claude Code v2.1.354 or later. Opus 5.6 is a Covered Model: unless your organisation qualifies under zero data retention, it requires 30-day data retention, so the Advanced tiers need that eligibility. See [model and Claude Code prerequisites](docs/operator-setup.md#model-and-claude-code-prerequisites).
 
 [Specialist routing](docs/specialist-routing.md) · [Evidence-preserving retrieval](references/retrieval.md). Retrieve narrowly without losing exact IDs, code, relationships or provenance. Use CBM for suitable structural work; reuse references only with authorised access and verified candidate identity.
 

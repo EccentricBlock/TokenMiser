@@ -38,8 +38,8 @@ class ReviewerTests(unittest.TestCase):
     def test_default_all_and_exact_read_only_reviewers(self):
         self.run_cli('install', '--all-mcp-tools')
         self.assertEqual(list(I.ROLES), self.manifest()['roles'])
-        for path, model, name in ((I.REVIEWER, 'claude-sonnet-5-5', 'Reviewer'),
-                                  (I.REVIEWER_ADVANCED, 'claude-opus-5-5', 'Reviewer-Advanced')):
+        for path, model, name in ((I.REVIEWER, 'claude-sonnet-5-6', 'Reviewer'),
+                                  (I.REVIEWER_ADVANCED, 'claude-opus-5-6', 'Reviewer-Advanced')):
             text = (self.root / path).read_text()
             front = text.split('---')[1]
             self.assertIn(f'name: {name}\n', front)

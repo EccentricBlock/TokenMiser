@@ -599,19 +599,19 @@ def render(config, agents_md=False, roles=None):
         if template == 'engineer.md':
             advanced = rel == ENGINEER_ADVANCED
             content = (content.replace('@ENGINEER_NAME@', 'Engineer-Advanced' if advanced else 'Engineer')
-                       .replace('@ENGINEER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
+                       .replace('@ENGINEER_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
                        .replace('@ENGINEER_DESCRIPTION@', 'Explicit parent-authorised high-risk or model-limited implementation of an approved unit of work; never auto-select for routine work or independent verification.' if advanced else 'Required for approved substantive implementation, defect remediation and behavioural code or configuration changes, including basic regression tests and local checks. Not independent review or project planning; escalate material decisions.')
                        .replace('@ENGINEER_TIER@', 'Opus tier: require explicit parent scope and expenditure approval; no further model escalation.' if advanced else 'Sonnet default: request parent-managed Engineer-Advanced only for model-limited or high-risk work.'))
         if template == 'diagnostics.md':
             advanced = rel == DIAGNOSTICS_ADVANCED
             content = (content.replace('@DIAGNOSTICS_NAME@', 'Diagnostics-Advanced' if advanced else 'Diagnostics')
-                       .replace('@DIAGNOSTICS_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
+                       .replace('@DIAGNOSTICS_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
                        .replace('@DIAGNOSTICS_DESCRIPTION@', 'Explicitly authorised advanced diagnostics, executable validation and independent test engineering for complex or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent requirements-driven test engineering, executable verification, build/test/log troubleshooting and security or invariant testing. Assess tests for this work; independent read-only assurance belongs to Reviewer.')
                        .replace('@DIAGNOSTICS_TIER@', 'Opus escalation tier: consume the prior attempt evidence; do not repeat discovery or escalate to another agent.' if advanced else 'Sonnet default tier: request parent-managed Opus escalation for model-limited blockers.'))
         if template == 'reviewer.md':
             advanced = rel == REVIEWER_ADVANCED
             content = (content.replace('@REVIEWER_NAME@', 'Reviewer-Advanced' if advanced else 'Reviewer')
-                       .replace('@REVIEWER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
+                       .replace('@REVIEWER_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
                        .replace('@REVIEWER_DESCRIPTION@', 'Explicit parent-authorised advanced independent read-only verification and audit for complex, high-risk or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent read-only verification (including "Verify X" against known criteria), review and audit of implementations, agent claims, findings, controls, architecture, documentation and test evidence. No test execution or changes; parent commissions and accepts.')
                        .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: request parent-managed Reviewer-Advanced for model-limited or high-risk review.')
                        )

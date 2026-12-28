@@ -75,8 +75,8 @@ class RenderTests(unittest.TestCase):
                                 front=dict(line.split(': ',1) for line in raw)
                                 self.assertEqual(len(raw),len(front))
                                 self.assertEqual(name,front['name'])
-                                model='opus' if name.endswith('-Advanced') else 'haiku' if name in ('Investigator','Documentarian','Task-Clerk') else 'sonnet'
-                                self.assertEqual('claude-'+model+'-5-5',front['model'])
+                                model='opus-5-6' if name.endswith('-Advanced') else 'haiku-5-5' if name in ('Investigator','Documentarian','Task-Clerk') else 'sonnet-5-6'
+                                self.assertEqual('claude-'+model,front['model'])
                                 self.assertEqual('medium' if name=='Task-Clerk' else 'high',front['effort'])
                                 self.assertNotIn('maxTurns',front)
                                 inherited = 'task_tools' not in config if name=='Task-Clerk' else config['inherit_mcp']

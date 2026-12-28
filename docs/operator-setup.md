@@ -4,6 +4,14 @@
 
 This is a fresh-operator checklist, not permission to modify an existing harness. The agent installer, account-level CBM, managed knowledge, native graph inventory and live client loading are separate. Do not reinstall or reindex an already working subsystem to make the checklist appear complete. The examples assume an ordinary non-root Linux user, the skill at `.agents/skills/tokenmiser`, and `repos/` as a container of independent checkouts. Adjust only explicitly authorised paths. No implicit permissions, commit, push, scope revocation, root unregister, graph deletion, service stop or harness configuration changes. These examples are decision branches: execute one command at a time, inspect the exit and output, and do not paste mutating examples as one script.
 
+## Model and Claude Code prerequisites
+
+These are provider and Claude Code requirements, not TokenMiser controls. The installer does not check them, so confirm them before installing or upgrading agents.
+
+- Sonnet 5.6 and Opus 5.6 need Claude Code v2.1.354 or later. This covers the Engineer, Diagnostics and Reviewer tiers and their Advanced variants. No separate minimum is stated here for the Haiku 5.5 tiers (Investigator, Documentarian and Task-Clerk).
+- Opus 5.6 is a [Covered Model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements). It requires 30-day data retention unless your organisation qualifies to use it under [zero data retention](https://code.claude.com/docs/en/zero-data-retention#model-availability-under-zdr). Engineer-Advanced, Diagnostics-Advanced and Reviewer-Advanced request `claude-opus-5-6` and are installed with the `engineer`, `diagnostics` or `reviewer` groups. For a zero-data-retention organisation they cannot run without that eligibility, so confirm it before authorising an Advanced tier.
+- Claude Sonnet 5.6 is not listed as a Covered Model on those pages (checked 2026-12-28). Model settings are described in the [Claude Code model configuration](https://code.claude.com/docs/en/model-config) page.
+
 ## Establish the actual baseline
 
 Run from the authorised host, not an unrelated execution container. Set `SCRATCH` to the existing session scratchpad (not a guessed `/tmp` path). Keep command output and private internal metadata there. The following commands are read-only in intent. Use `git --no-optional-locks` to avoid optional index refresh writes; compare the before and after snapshots. The nested repository status may expose pre-existing work; do not stage or clean it.

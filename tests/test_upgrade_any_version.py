@@ -167,6 +167,42 @@ class AnyVersionTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual(modes, self.modes())
 
+    def test_upgrading_a_real_1575_install_moves_opus_and_sonnet_agents_to_the_56_models_keeping_haiku_and_efforts(self):
+        def models(front_matter_files):
+            found = {}
+            for rel, data in front_matter_files.items():
+                if not rel.startswith('.claude/agents/'):
+                    continue
+                front = dict(line.split(': ', 1) for line in data.decode().split('---', 2)[1].strip().splitlines())
+                found[rel] = (front['model'], front['effort'])
+            return found
+
+        self.real_install('1.5.7.5')
+        old = models(self.snapshot())
+        # The 1.5.7.5 snapshot renders the earlier Opus and Sonnet IDs, and Haiku for the light agents.
+        self.assertEqual({'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'}, {m for m, _ in old.values()})
+        self.assertEqual(9, len(old))
+        done = python_run(BASE / 'scripts/upgrade.py', '--target', self.root, '--backup-dir', self.backup())
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.run_cli('check')
+        new = models(self.snapshot())
+        self.assertEqual(set(old), set(new))
+        retired = {'claude-opus-5-5', 'claude-sonnet-5-5'}
+        self.assertFalse(retired & {m for m, _ in new.values()})
+        for rel, (model, effort) in old.items():
+            expected = {'claude-opus-5-5': 'claude-opus-5-6', 'claude-sonnet-5-5': 'claude-sonnet-5-6'}.get(model, model)
+            self.assertEqual((expected, effort), new[rel], rel)
+        for rel in (I.ENGINEER_ADVANCED, I.DIAGNOSTICS_ADVANCED, I.REVIEWER_ADVANCED):
+            self.assertEqual('claude-opus-5-6', new[rel][0])
+        for rel in (I.ENGINEER, I.DIAGNOSTICS, I.REVIEWER):
+            self.assertEqual('claude-sonnet-5-6', new[rel][0])
+        for rel in ('.claude/agents/investigator.md', I.DOCUMENTARIAN, I.TASK_CLERK):
+            self.assertEqual('claude-haiku-5-5', new[rel][0])
+        for path, data in self.snapshot().items():
+            if path.startswith('.claude/agents/'):
+                self.assertNotIn(b'claude-opus-5-5', data)
+                self.assertNotIn(b'claude-sonnet-5-5', data)
+
     def test_script_requires_a_target_and_shares_the_installer_code_path(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
             U.main(['--dry-run'])

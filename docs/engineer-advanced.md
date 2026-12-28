@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Engineer contract](engineering.md) · [Normative specification](specifications/tokenmiser-v1.5.0-engineer-reviewer-spec.md)
 
-Bundled with `--agents engineer`; exact requested `claude-opus-5-5`, high effort, same tools, permission mode and shared body as Engineer. No extra authority or turn cap. Parent explicitly approves tier, objective, physical scope and expenditure for complex/high-risk/model-limited work. Sonnet remains default; no automatic escalation. A direct advanced assignment need not first fail Sonnet.
+Bundled with `--agents engineer`; exact requested `claude-opus-5-6`, high effort, same tools, permission mode and shared body as Engineer. No extra authority or turn cap. Parent explicitly approves tier, objective, physical scope and expenditure for complex/high-risk/model-limited work. Sonnet remains default; no automatic escalation. A direct advanced assignment need not first fail Sonnet. Opus 5.6 is a Covered Model; confirm retention eligibility before approval ([prerequisites](operator-setup.md#model-and-claude-code-prerequisites)).
 
 ```mermaid
 flowchart TD

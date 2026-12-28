@@ -13,6 +13,7 @@ Unreleased beta candidate. Native runtime qualification remains pending.
 - Add `compat/1.5.7.3.zip` as the 1.5.7.3 renderer snapshot (the ZIP was absent at HEAD) and add `compat/1.5.7.5.zip` for 1.5.7.5. Remove the 1.5.7.4 snapshot registration, because its ZIP is not in the repository; 1.5.7.4 installations use the manifest path. `compat/` ships in release archives.
 - Record read-only policy version `1.6-Beta1` in shell policy, audit scoring and recorder/observability projection. The exclusions match 1.5.7.4 and 1.5.7.5.
 - Update user, operator, security, maintenance and documentation statements to the 1.6-Beta1 release identity and the new upgrade behaviour.
+- Agent requests use `claude-sonnet-5-6` (Engineer, Diagnostics, Reviewer) and `claude-opus-5-6` (Engineer-Advanced, Diagnostics-Advanced, Reviewer-Advanced). `claude-haiku-5-5` and all effort settings are unchanged. Sonnet 5.6 and Opus 5.6 need Claude Code v2.1.354 or later. Opus 5.6 is a Covered Model: it requires 30-day data retention unless the organisation qualifies under zero data retention, so the Advanced tiers need that eligibility. See [prerequisites](docs/operator-setup.md#model-and-claude-code-prerequisites).
 
 ## 1.5.7.5
 

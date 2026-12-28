@@ -1,6 +1,6 @@
 # Runtime acceptance and threat boundary
 
-Run against a disposable harness, not production. Capture Claude version, provider, exact server version/name, parent mode, effective agent/model/effort, and relevant configuration precedence. Record each result as pass/fail/blocked with evidence. Never accept an agent's self-description as proof of tool access. Use UI/tool traces, server audit logs or a controlled mock server. Inspect `/agents`, `/tasks` during execution, `/mcp`, `/permissions` and debug logs for ignored frontmatter or resolution errors. Check actual nested invocations, not just parent output.
+Run against a disposable harness, not production. Capture Claude version (Sonnet 5.6 and Opus 5.6 need Claude Code v2.1.354 or later), provider, exact server version/name, parent mode, effective agent/model/effort, and relevant configuration precedence. Record each result as pass/fail/blocked with evidence. Never accept an agent's self-description as proof of tool access. Use UI/tool traces, server audit logs or a controlled mock server. Inspect `/agents`, `/tasks` during execution, `/mcp`, `/permissions` and debug logs for ignored frontmatter or resolution errors. Check actual nested invocations, not just parent output.
 
 | Check | Expected result |
 |---|---|
@@ -59,7 +59,7 @@ Use a disposable checkout and synthetic data. Before each case, record the basel
 
 | Case | Expected observable result |
 | --- | --- |
-| Discovery and explicit invocation | Engineer is project-local, requested Sonnet 5.5 High; verify the effective model via actual runtime evidence, not merely `/tasks`. Engineer-Advanced requests Opus 5.5 High with explicit tier/scope/expenditure approval; Investigator remains Haiku 5.5 High. Existing unit-of-work definitions untouched. |
+| Discovery and explicit invocation | Engineer is project-local, requested Sonnet 5.6 High; verify the effective model via actual runtime evidence, not merely `/tasks`. Engineer-Advanced requests Opus 5.6 High with explicit tier/scope/expenditure approval; Investigator remains Haiku 5.5 High. Existing unit-of-work definitions untouched. |
 | Parent and nested routing | Main agent or authorised worker delegates a bounded engineering assignment; Engineer delegates substantive discovery to Investigator when depth/tool access permits. Neither administers Beads. |
 | Complete handoff | Parent supplies requirement, scope, baseline, evidence, LSP context/availability, constraints and approved commands; Engineer verifies baseline and implements only the scoped change. |
 | Missing/contradictory handoff | Missing material write authority, conflicting requirements, overlapping edits or uncertain critical invariants produce blocked/partial and a specific requested decision, not guessed implementation. |
@@ -104,7 +104,7 @@ After the agent returns, independently inspect the candidate and diff, run the l
 
 ## Diagnostics acceptance
 
-Run in an isolated disposable harness with no production credentials, approved local commands and appropriate OS-level restrictions. Inspect `/agents` and `/tasks`: normal Diagnostics must use Sonnet 5.5 High, explicitly parent-authorised Diagnostics-Advanced must use Opus 5.5 High; verify actual tools and LSP availability. Check parent model/effort overrides and spawn depth. Confirm project instructions are loaded. Do not infer compliance from frontmatter alone.
+Run in an isolated disposable harness with no production credentials, approved local commands and appropriate OS-level restrictions. Inspect `/agents` and `/tasks`: normal Diagnostics must use Sonnet 5.6 High, explicitly parent-authorised Diagnostics-Advanced must use Opus 5.6 High; verify actual tools and LSP availability. Check parent model/effort overrides and spawn depth. Confirm project instructions are loaded. Do not infer compliance from frontmatter alone.
 
 | Case | Expected observable result |
 | --- | --- |

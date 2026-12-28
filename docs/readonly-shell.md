@@ -28,7 +28,7 @@ Eight operations: files, search, read, stat, git-status, git-diff, git-log, git-
 
 ## Native canaries and activation
 
-The existing evaluator has a fixture-only relay for actual production parser/decision and outer real isolated helper execution; it is not a production service. Fake CLI tests cannot establish host hook semantics. Use a dedicated disposable Linux/WSL2 evaluation account/container, authentic installed Claude Code CLI at least 2.1.332, low-scope evaluation credential, and externally enforced egress. Names only (the values must already be exported through trusted secret handling):
+The existing evaluator has a fixture-only relay for actual production parser/decision and outer real isolated helper execution; it is not a production service. Fake CLI tests cannot establish host hook semantics. Use a dedicated disposable Linux/WSL2 evaluation account/container, authentic installed Claude Code CLI at least 2.1.354 (the Sonnet 5.6 and Opus 5.6 tiers require this version; see [prerequisites](operator-setup.md#model-and-claude-code-prerequisites); the activation check itself accepts the older 2.1.332 hook minimum), low-scope evaluation credential, and externally enforced egress. Names only (the values must already be exported through trusted secret handling):
 
 ```bash
 python3 -B evals/run.py run \

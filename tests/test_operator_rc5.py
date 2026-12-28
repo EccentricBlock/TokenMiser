@@ -199,5 +199,5 @@ class RC4UpgradeTests(unittest.TestCase):
                     self.assertNotIn(b', Bash',new_front)
                     self.assertEqual(1,old_front.count(b', Bash'))
                     old_front=old_front.replace(b', Bash',b'')
-                self.assertEqual(re.sub(rb"(?m)^description:.*$", b"",old_front),re.sub(rb"(?m)^description:.*$", b"",new_front))
+                self.assertEqual(re.sub(rb"(?m)^description:.*$", b"",old_front).replace(b"claude-opus-5-5",b"claude-opus-5-6").replace(b"claude-sonnet-5-5",b"claude-sonnet-5-6"),re.sub(rb"(?m)^description:.*$", b"",new_front))
         self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot()); self.assertEqual(modes,self.modes())

@@ -29,7 +29,7 @@ flowchart TD
 
 Install `--agents engineer` (includes Engineer-Advanced, Investigator and both Diagnostics tiers). Ask the parent to invoke Engineer with approved requirements, write ownership and commands; do not invoke a generic fork. Engineer has direct inherited MCP and Skill access; broad or exhaustive discovery routes through Investigator. Parent coordinates any high-risk decision, Reviewer and final acceptance. No Beads administration.
 
-Engineer is a Sonnet 5.5 High unit-of-work executor (with explicitly authorised [Engineer-Advanced](engineer-advanced.md) for complex work), not a Beads worker, orchestrator or independent security reviewer. It receives a bounded assignment and returns implementation evidence. The parent may be Opus, a unit-of-work agent or another eligible requester. Do not automatically route small edits if the cost of reconstructing context exceeds the expected benefit. Refer unresolved design decisions to the parent; use an explicitly authorised Opus tier for high-risk implementation/review where warranted.
+Engineer is a Sonnet 5.6 High unit-of-work executor (with explicitly authorised [Engineer-Advanced](engineer-advanced.md) for complex work), not a Beads worker, orchestrator or independent security reviewer. It receives a bounded assignment and returns implementation evidence. The parent may be Opus, a unit-of-work agent or another eligible requester. Do not automatically route small edits if the cost of reconstructing context exceeds the expected benefit. Refer unresolved design decisions to the parent; use an explicitly authorised Opus tier for high-risk implementation/review where warranted.
 
 ## Handoff template
 

@@ -22,8 +22,8 @@ class DiagnosticsInstallerTests(unittest.TestCase):
 
     def test_exact_fixed_model_definitions(self):
         self.run_cli('install', '--all-mcp-tools')
-        for rel, name, model in ((I.DIAGNOSTICS, 'Diagnostics', 'claude-sonnet-5-5'),
-                                 (I.DIAGNOSTICS_ADVANCED, 'Diagnostics-Advanced', 'claude-opus-5-5')):
+        for rel, name, model in ((I.DIAGNOSTICS, 'Diagnostics', 'claude-sonnet-5-6'),
+                                 (I.DIAGNOSTICS_ADVANCED, 'Diagnostics-Advanced', 'claude-opus-5-6')):
             text = (self.root / rel).read_text()
             front = text.split('---')[1]
             self.assertIn(f'name: {name}\n', front)
