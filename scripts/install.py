@@ -11,10 +11,11 @@ import re
 import stat
 import sys
 import tempfile
+import unicodedata
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.7.5'
-DISPLAY_RELEASE = '1.5.7.5'
+VERSION = '1.6-Beta1'
+DISPLAY_RELEASE = '1.6-Beta1'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -47,6 +48,15 @@ KNOWLEDGE_FILES = {'.claude/skills/tokenmiser-knowledge/'+name: 'skills/tokenmis
                    for name in ('SKILL.md','references/consume.md','references/contribute.md',
                                 'references/curate.md','references/provenance.md','references/applicability.md','references/lifecycle.md')}
 ALL_FILES = set(FILES) | set(KNOWLEDGE_FILES)
+# Knowledge files that every release offering the knowledge option rendered (a test recomputes this from the
+# snapshots). An installation that records the option must own all of them; do not grow this set for new files.
+KNOWLEDGE_REQUIRED = frozenset(KNOWLEDGE_FILES)
+# Managed paths that an earlier release shipped and a later one dropped: the union of FILES and
+# KNOWLEDGE_FILES over every compat snapshot, minus ALL_FILES (a test recomputes it). Empty today.
+# An upgrade may delete such a path when the old manifest lists it; it is never otherwise adopted.
+RETIRED_FILES = frozenset()
+CONFIG_KEYS = frozenset({'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit',
+                         'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode', 'shell_profiles', 'shell_guard'})
 ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')
 DEPENDENCIES = {'investigator': (), 'diagnostics': ('investigator',),
                 'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}
@@ -135,6 +145,17 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def display(text):
+    """Make text that came from an unverified manifest or block safe to print.
+
+    Control characters other than newline and tab are shown as escapes, so hostile text cannot drive the
+    terminal; CRLF prints as a newline. Only what is printed changes, never what is stored.
+    """
+    text = text.replace('\r\n', '\n')
+    return ''.join(c if c in '\n\t' or unicodedata.category(c) != 'Cc'
+                   else f'\\x{ord(c):02x}' if ord(c) < 256 else f'\\u{ord(c):04x}' for c in text)
+
+
 def reject_constant(value):
     raise ValueError('Invalid non-finite JSON constant')
 
@@ -176,6 +197,27 @@ def owned_roles(owned):
     return owned['roles'] if owned else None
 
 
+def managed_selection(roles, agents_md, config):
+    """Files that a manifest's own roles, delegation location and config select."""
+    return selected_files(roles, agents_md is not None) | (set(KNOWLEDGE_FILES) if config.get('knowledge') is True else set())
+
+
+def check_listed(owned):
+    """An unverified manifest may list only paths its own selection owns, or retired paths.
+
+    Never bypassed: a forged manifest must not be able to name (and so delete) a user's file.
+    """
+    outside = sorted(set(owned['files']) - managed_selection(owned['roles'], owned['agents_md'], owned['config']) - RETIRED_FILES)
+    if outside:
+        raise ValueError('Manifest lists paths that its own agent selection and configuration do not own; refusing: '
+                         + ', '.join(ascii(p) for p in outside))
+    absent = sorted(KNOWLEDGE_REQUIRED - set(owned['files'])) if owned['config'].get('knowledge') is True else []
+    if absent:
+        # Otherwise the upgrade would create the knowledge skill without the knowledge prerequisite check.
+        raise ValueError('Manifest records the knowledge option but does not list its knowledge files; refusing: '
+                         + ', '.join(ascii(p) for p in absent))
+
+
 def delegation_text(roles=None):
     prefixes = {'- Investigation.': 'investigator', '- Engineering.': 'engineer',
                 '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk'}
@@ -205,7 +247,7 @@ def state(root):
     if obj['layout'] != layout(root):
         raise ValueError('Managed directory layout changed; restore original layout before proceeding')
     config = obj['config']
-    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit', 'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode', 'shell_profiles', 'shell_guard'}:
+    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - CONFIG_KEYS:
         raise ValueError('Invalid manifest config')
     validate(config)
     if obj['agents_md'] is not None:
@@ -702,6 +744,36 @@ def remove_block(data, meta, roles=None):
     return None if meta['created'] and not remaining else remaining
 
 
+def structural_region(data, meta):
+    """Locate the managed AGENTS.md block without knowing its text; return (start, end) spans.
+
+    Requires exactly one begin marker, one end marker and one anchor, each on its own line and in that
+    order, plus the recorded separator before the begin marker. A structural failure is final.
+    """
+    validate_block_metadata(meta)
+    if data is None:
+        raise ValueError('Managed AGENTS.md block missing; reconcile manually')
+    valid_document(data)
+    if data.count(BEGIN) != 1 or data.count(END) != 1 or data.count(ANCHOR) != 1 or anchor_count(data) != 1:
+        raise ValueError('Managed AGENTS.md block markers missing or duplicated; reconcile manually')
+    begin, end, anchor = data.index(BEGIN), data.index(END), data.index(ANCHOR)
+    def own_line(at, marker):
+        tail = data[at + len(marker):at + len(marker) + 2]
+        return (at == 0 or data[at - 1:at] == b'\n') and (tail == b'' or tail[:1] == b'\n' or tail == b'\r\n')
+    if not (begin < anchor < end) or not own_line(begin, BEGIN) or not own_line(end, END):
+        raise ValueError('Managed AGENTS.md block markers are not each on their own line in order; reconcile manually')
+    prefix = newline_for(meta) * meta['separator']
+    start = begin - len(prefix)
+    if start < 0 or data[start:begin] != prefix:
+        raise ValueError('Managed AGENTS.md block separator differs from the recorded metadata; reconcile manually')
+    stop = end + len(END)
+    for newline in (b'\r\n', b'\n'):
+        if data[stop:stop + len(newline)] == newline:
+            stop += len(newline)
+            break
+    return start, stop
+
+
 def selected_agent_names(roles=None):
     return sorted(Path(p).stem for p in selected_files(roles) if p.startswith('.claude/agents/'))
 
@@ -740,7 +812,9 @@ def conflicts(root, roles=None):
             raise ValueError(f'Competing manual command: {command}')
 
 
-def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=None):
+def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=None, unverified=None):
+    """Plan a change set. ``unverified`` is None for a fresh install or a snapshot-verified predecessor;
+    otherwise {'ignore_hashes': bool, 'differing': [], 'old_block': None}, for a manifest read without a snapshot."""
     old_block = owned.get('agents_md') if owned else None
     prior_block = previous.block_bytes if previous is not None else block_bytes
     prior_remove = previous.remove_block if previous is not None else remove_block
@@ -768,15 +842,22 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
     desired = render(config, use_agents_md, roles)
     # Inspect only desired destinations and previously owned files; never adopt/delete unselected files.
     relevant = set(desired) | (set(owned['files']) if owned else set()) | {RULE}
-    if not relevant <= ALL_FILES:
+    managed = ALL_FILES | RETIRED_FILES
+    if not relevant <= managed:
         raise ValueError('Predecessor contains unsupported managed paths; refusing upgrade')
-    before = {p: read(root, p) for p in sorted(ALL_FILES) if p in relevant}
+    if unverified is not None:
+        check_listed(owned)
+    before = {p: read(root, p) for p in sorted(managed) if p in relevant}
     if owned:
         for p, data in before.items():
             if p not in owned['files'] and data is not None:
                 raise ValueError(f'Unowned destination file: {p}; refusing overwrite')
             if p in owned['files'] and data is not None and digest(data) != owned['files'][p]:
-                raise ValueError(f'Modified managed file: {p}; reconcile manually')
+                if unverified is None or not unverified['ignore_hashes']:
+                    raise ValueError(f'Modified managed file: {p}; reconcile manually')
+                unverified['differing'].append((p, 'modified'))
+            elif p in owned['files'] and data is None and unverified is not None and unverified['ignore_hashes']:
+                unverified['differing'].append((p, 'missing'))
     elif any(v is not None for v in before.values()):
         raise ValueError('Unowned destination file exists; refusing adoption or overwrite')
     conflicts(root, roles)
@@ -789,7 +870,20 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
     meta = None
     if use_agents_md or old_block is not None:
         original = read(root, AGENTS_MD)
-        if old_block is not None:
+        if old_block is not None and unverified is not None:
+            # The old text is unknown: replace the structurally located region as a whole.
+            first, last = structural_region(original, old_block)
+            unverified['old_block'] = original[first:last]
+            outside = original[:first] + original[last:]
+            if old_block['created'] and not outside:
+                outside = None
+            reject_duplicate(outside or b'', roles)
+            if use_agents_md:
+                check_append_context(original[:first])
+                updated, meta = original[:first] + block_bytes(old_block, roles=roles) + original[last:], old_block
+            else:
+                updated = outside
+        elif old_block is not None:
             outside = prior_remove(original, old_block, previous_roles)
             reject_duplicate(outside or b'', roles)
             if use_agents_md:
@@ -948,6 +1042,8 @@ def main(argv=None):
     knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
                            help='Remove owned knowledge skill files; retain global knowledge')
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
+    parser.add_argument('--ignore-hashes', action='store_true',
+                        help='Upgrade only, needs --backup-dir: skip checksum comparison and overwrite edited or missing managed files; path, ownership and layout checks remain')
     parser.add_argument('--allow-global-search', action='store_true', help='With global-search only: add exact Glob/Grep to user-scope permissions.allow (does not restore omitted tools)')
     parser.add_argument('--role', choices=SHELL_ROLES)
     parser.add_argument('--profile', choices=('disabled','read-only','inherited'))
@@ -959,6 +1055,10 @@ def main(argv=None):
     parser.add_argument('--version', action='version', version=RELEASE_ID)
     args = parser.parse_args(argv)
     try:
+        if args.ignore_hashes and args.action != 'upgrade':
+            raise ValueError('--ignore-hashes is valid only with the upgrade action')
+        if args.ignore_hashes and args.backup_dir is None:
+            raise ValueError('--ignore-hashes requires --backup-dir: the recovery bundle is the only way to get local edits back')
         if args.action == 'global-search':
             if any(v is not None and v is not False for k, v in vars(args).items()
                    if k not in ('action', 'allow_global_search', 'dry_run')):
@@ -1006,6 +1106,9 @@ def main(argv=None):
             current_layout = layout(root)
             upgrading = args.action == 'upgrade'
             previous = None
+            unverified = None
+            chosen = None
+            verification = 'snapshot'
             if upgrading or args.action == 'rollback':
                 # Local import keeps normal install/check independent of the upgrade snapshots.
                 from types import SimpleNamespace
@@ -1018,7 +1121,11 @@ def main(argv=None):
                                       PRODUCT=PRODUCT, VERSION=VERSION, RELEASE=RELEASE, ALL_FILES=ALL_FILES,
                                       AGENTS_MD=AGENTS_MD, unique=unique, reject_constant=reject_constant,
                                       block_bytes=block_bytes, remove_block=remove_block, safe=safe, layout=layout,
-                                      conflicts=conflicts, valid_document=valid_document, reject_duplicate=reject_duplicate)
+                                      conflicts=conflicts, valid_document=valid_document, reject_duplicate=reject_duplicate,
+                                      RETIRED_FILES=RETIRED_FILES, CONFIG_KEYS=CONFIG_KEYS, SHELL_ROLES=SHELL_ROLES,
+                                      check_listed=check_listed, resolve_roles=resolve_roles,
+                                      validate_block_metadata=validate_block_metadata,
+                                      selected_agent_names=selected_agent_names)
                 if args.action == 'rollback':
                     changes, modes, label = upgrade.rollback_plan(args.backup_dir, root, BASE, api, stack)
                     for rel, before, after in changes:
@@ -1032,10 +1139,34 @@ def main(argv=None):
                 if args.backup_dir is not None:
                     upgrade.backup_path(args.backup_dir, root, BASE)
                 raw = read(root, STATE)
-                label, previous, owned = upgrade.match(BASE, root, raw, api, stack)
+                chosen = upgrade.select(BASE, root, raw, api, stack, ignore_hashes=args.ignore_hashes, requested=args.agents)
+                label, previous, owned, verification = chosen.label, chosen.previous, chosen.owned, chosen.verification
                 if owned['config'].get('shell_guard'):raise ValueError('Deactivate guarded shell before upgrade/rollback')
-                config, notes = upgrade.migrate(label, owned['config'], owned['roles'])
-                print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
+                lenient = None
+                if verification != 'snapshot':
+                    if owned['agents_md'] is not None and args.backup_dir is None:
+                        raise ValueError('This installation uses the AGENTS.md block and its text cannot be verified without a release snapshot; '
+                                         'edits inside the block cannot be detected, so --backup-dir is required')
+                    unverified = {'ignore_hashes': verification == 'ignore-hashes', 'differing': [], 'old_block': None}
+                    lenient = {'schema': chosen.schema, 'allowed': CONFIG_KEYS,
+                               'shell_roles': [r for r in SHELL_ROLES if r in selected_agent_names(owned['roles'])]}
+                config, notes = upgrade.migrate(label, owned['config'], owned['roles'], lenient)
+                order = upgrade.direction(chosen.version, VERSION)
+                if verification == 'snapshot':
+                    print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
+                else:
+                    print(f'Upgrade: source version {display(chosen.version)} -> {RELEASE}.')
+                    if verification == 'manifest':
+                        print('NOTICE: no release snapshot exists for this version; release verification was not possible. '
+                              'Every managed file matches the checksum in its own manifest, which shows it is unchanged since installation, not that it is genuine.')
+                    else:
+                        print('WARNING: --ignore-hashes: no checksum comparison was made. Edited or missing managed files are replaced; the recovery bundle holds the old bytes.')
+                if order == 'newer':
+                    print(f'NOTICE: this is a downgrade: installed {display(chosen.version)} is newer than {RELEASE}.')
+                elif order == 'same' and verification != 'snapshot':
+                    print(f'NOTICE: installed version is already {RELEASE}.')
+                elif order is None and verification != 'snapshot':
+                    print(f'NOTICE: {display(chosen.version)} and {RELEASE} cannot be ordered, so this is not described as an upgrade or a downgrade.')
                 for note in notes:
                     print('NOTICE: ' + note)
                 print('NOTICE: Existing MCP selections are preserved. To adopt broad defaults explicitly, pass --inherit-mcp --inherit-task-mcp (for installed Task-Clerk).')
@@ -1250,13 +1381,19 @@ def main(argv=None):
                 # Never recommend session-wide task mutation approvals or wildcard grants.
                 print(json.dumps({'permissions': {'allow': [] if config.get('inherit_mcp') else names(config)}}, indent=2))
                 return 0
-            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles, previous=previous)
-            if upgrading:
+            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles, previous=previous, unverified=unverified)
+            if upgrading and not args.ignore_hashes:
                 planned_before = {rel: before for rel, before, _ in changes}
                 for rel, expected in owned['files'].items():
                     before = planned_before.get(rel)
                     if before is None or digest(before) != expected:
                         raise ValueError(f'Predecessor changed during upgrade planning: {rel}')
+            if unverified is not None:
+                for p, kind in unverified['differing']:
+                    print(f'IGNORED HASH: {p} ({kind}); {"local edits are overwritten" if kind == "modified" else "the file is recreated"}, old bytes kept in the recovery bundle')
+                if unverified['old_block'] is not None:
+                    print('Existing AGENTS.md block, replaced as a whole (also kept in the recovery bundle):')
+                    print(display(unverified['old_block'].decode('utf-8', 'replace')).rstrip('\n'))
             for p, old, new in changes:
                 print(f'{"OK" if old == new else "REMOVE" if new is None else "CREATE" if old is None else "UPDATE"}: {p}')
             print(f'Target: {root}')
@@ -1300,7 +1437,7 @@ def main(argv=None):
                 print('Dry run: no files changed.')
                 return 0
             if upgrading and args.backup_dir is not None:
-                modes = upgrade.create_backup(args.backup_dir, root, BASE, api, label, changes)
+                modes = upgrade.create_backup(args.backup_dir, root, BASE, api, label if verification == 'snapshot' else chosen.version, changes, verification)
                 print(f'Private recovery bundle saved: {args.backup_dir}')
                 count = apply(root, changes, current_layout, desired_modes=modes)
             else:
@@ -1311,7 +1448,7 @@ def main(argv=None):
         print('ERROR: interrupted; inspect installation state', file=sys.stderr)
         return 130
     except (OSError, ValueError, UnicodeError, RecursionError, TypeError, KeyError) as exc:
-        print(f'ERROR: {exc}', file=sys.stderr)
+        print(f'ERROR: {display(str(exc))}', file=sys.stderr)
         return 2
 
 

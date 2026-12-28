@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import test_runtime_harness_completion as harness_tests
+import upgrade_fixtures as fixtures
 BASE, FAKE = harness_tests.BASE, harness_tests.FAKE
 import install
 import upgrade
@@ -66,23 +67,52 @@ COMPUTE_FAKE = FAKE.replace("if 'Add test_limits.py' in prompt:", '''if 'supplie
 elif 'Add test_limits.py' in prompt:''').replace('import json,sys,os,subprocess','import json,sys,os,subprocess\nCOMPUTE_COMMAND='+repr(COMMAND),1).replace("post(actor,'Agent',args,tid,handback,child)", "post(actor,'Agent',args,tid,handback() if callable(handback) else handback,child)")
 
 
+# No 1.5.7.4 release snapshot exists, so there is no renderer to ask for what that release selected.
+# These are the selections it made, written out. Both neighbouring snapshots (1.5.7.3 and 1.5.7.5)
+# return exactly these values for the same configurations.
+CBM_QUERY_TOOLS = tuple('mcp__codebase-memory-mcp__' + name for name in (
+    'list_projects', 'index_status', 'check_index_coverage', 'search_graph', 'search_code', 'trace_path', 'get_code_snippet',
+    'get_file_outline', 'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'compare_graphs'))
+HOST_INHERITED = {'mode': 'host-inherited', 'servers': [], 'selectors': [], 'coverage': 'host-inherited'}
+GLOBAL_SELECTOR = {'mode': 'global-experimental', 'servers': [], 'selectors': ['mcp__*'], 'coverage': 'unknown'}
+TASK_SELECTIONS_1574 = (
+    HOST_INHERITED,
+    GLOBAL_SELECTOR,
+    {'mode': 'named', 'servers': ['tasks'], 'selectors': ['mcp__tasks__*'], 'coverage': 'explicit-only'},
+    {'mode': 'exact', 'servers': ['tasks'], 'selectors': ['mcp__tasks__get_issue'], 'coverage': 'explicit-only'},
+    {'mode': 'unconfigured', 'servers': [], 'selectors': [], 'coverage': 'explicit-only'},
+)
+SELECTIONS_1574 = (
+    ({'mode': 'exact', 'servers': ['codebase-memory-mcp'], 'selectors': list(CBM_QUERY_TOOLS), 'coverage': 'explicit-only'}, GLOBAL_SELECTOR),
+    (HOST_INHERITED, {'mode': 'exact', 'servers': ['tasks'], 'selectors': ['mcp__tasks__get_issue'], 'coverage': 'explicit-only'}),
+    (GLOBAL_SELECTOR, {'mode': 'named', 'servers': ['tasks'], 'selectors': ['mcp__tasks__*'], 'coverage': 'explicit-only'}),
+    ({'mode': 'named', 'servers': ['code', 'other'], 'selectors': ['mcp__code__*', 'mcp__other__*'], 'coverage': 'explicit-only'}, HOST_INHERITED),
+)
+
+
 class ComputationUnit(unittest.TestCase):
     def test_mixed_profiles_migrate_and_rollback(self):
         base={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':False,'legacy_inherit':False}
         profiles=({'task_mcp_mode':'legacy'},{'task_mcp_mode':'global'},{'task_mcp_mode':'named','task_mcp_servers':['tasks']},{'task_tools':['mcp__tasks__get_issue']},{'task_mcp_mode':'unconfigured'})
         for label in ('1.5.7.1-RC1','1.5.7.3','1.5.7.4'):
-            with upgrade.renderer(install.BASE,label) as old:
-                for task in profiles:
-                    cfg={**base,**task,'shell_profiles':{'reviewer':'disabled', **({'task-clerk':'disabled'} if label=='1.5.7.4' else {})}}
-                    with tempfile.TemporaryDirectory() as d:
-                        top=Path(d);root=top/'fixture';root.mkdir();backup=top/'backup'
-                        old.apply(root,old.plan(root,'install',cfg,None,None,False,['all']))
-                        before=snapshot(root)
-                        self.assertEqual(0,install.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))
-                        self.assertEqual(cfg,install.state(root)[1]['config'])
-                        self.assertEqual(old.mcp_selection(old.TASK_CLERK,cfg),install.mcp_selection(install.TASK_CLERK,cfg))
-                        self.assertEqual(0,install.main(['rollback','--target',str(root),'--backup-dir',str(backup)]))
-                        self.assertEqual(before,snapshot(root))
+            for index,task in enumerate(profiles):
+                cfg={**base,**task,'shell_profiles':{'reviewer':'disabled', **({'task-clerk':'disabled'} if label=='1.5.7.4' else {})}}
+                with tempfile.TemporaryDirectory() as d:
+                    top=Path(d);root=top/'fixture';root.mkdir();backup=top/'backup'
+                    if label=='1.5.7.4':
+                        # No renderer exists for this release: install from a fixture manifest, expect literal selections.
+                        fixtures.install_as(root,'1.5.7.4',cfg)
+                        expected=TASK_SELECTIONS_1574[index]
+                    else:
+                        with upgrade.renderer(install.BASE,label) as old:
+                            old.apply(root,old.plan(root,'install',cfg,None,None,False,['all']))
+                            expected=old.mcp_selection(old.TASK_CLERK,cfg)
+                    before=snapshot(root)
+                    self.assertEqual(0,install.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))
+                    self.assertEqual(cfg,install.state(root)[1]['config'])
+                    self.assertEqual(expected,install.mcp_selection(install.TASK_CLERK,cfg))
+                    self.assertEqual(0,install.main(['rollback','--target',str(root),'--backup-dir',str(backup)]))
+                    self.assertEqual(before,snapshot(root))
     def test_v1574_unset_profile_and_independent_code_selection(self):
         base={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP)}
         selections=({'inherit_mcp':False,'legacy_inherit':False},
@@ -91,21 +121,21 @@ class ComputationUnit(unittest.TestCase):
                     {'inherit_mcp':True,'legacy_inherit':False,'mcp_servers':['code','other']})
         tasks=({'task_mcp_mode':'global'},{'task_tools':['mcp__tasks__get_issue']},
                {'task_mcp_mode':'named','task_mcp_servers':['tasks']},{'task_mcp_mode':'legacy'})
-        with upgrade.renderer(install.BASE,'1.5.7.4') as old:
-            for code,task in zip(selections,tasks):
-                cfg={**base,**code,**task}
-                with self.subTest(code=code,task=task), tempfile.TemporaryDirectory() as d:
-                    top=Path(d);root=top/'fixture';root.mkdir();backup=top/'backup'
-                    old.apply(root,old.plan(root,'install',cfg,None,None,False,['all']))
-                    before=snapshot(root)
-                    self.assertEqual(0,install.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))
-                    actual=install.state(root)[1]['config']
-                    self.assertEqual(cfg,actual)
-                    for role in (install.ENGINEER,install.TASK_CLERK):
-                        self.assertEqual(old.mcp_selection(role,cfg),install.mcp_selection(role,actual))
-                    self.assertEqual('inherited',install.shell_profile(install.TASK_CLERK,actual)['effective'])
-                    self.assertEqual(0,install.main(['rollback','--target',str(root),'--backup-dir',str(backup)]))
-                    self.assertEqual(before,snapshot(root))
+        for (code,task),expected in zip(zip(selections,tasks),SELECTIONS_1574):
+            cfg={**base,**code,**task}
+            with self.subTest(code=code,task=task), tempfile.TemporaryDirectory() as d:
+                top=Path(d);root=top/'fixture';root.mkdir();backup=top/'backup'
+                # No 1.5.7.4 renderer exists: install from a fixture manifest and expect literal selections.
+                fixtures.install_as(root,'1.5.7.4',cfg)
+                before=snapshot(root)
+                self.assertEqual(0,install.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))
+                actual=install.state(root)[1]['config']
+                self.assertEqual(cfg,actual)
+                for role,selection in zip((install.ENGINEER,install.TASK_CLERK),expected):
+                    self.assertEqual(selection,install.mcp_selection(role,actual))
+                self.assertEqual('inherited',install.shell_profile(install.TASK_CLERK,actual)['effective'])
+                self.assertEqual(0,install.main(['rollback','--target',str(root),'--backup-dir',str(backup)]))
+                self.assertEqual(before,snapshot(root))
 
     def test_task_clerk_historical_classification(self):
         import cbm_utilisation as audit

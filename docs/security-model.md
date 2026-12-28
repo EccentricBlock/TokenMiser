@@ -34,7 +34,7 @@ flowchart TD
 | Child delegation | Engineer tiers: Investigator or Diagnostics (advanced only with explicit approval); Reviewer and Diagnostics tiers: Investigator only | Nested Agent type filtering may not enforce destinations; parent must verify actual calls; leaf agents exclude Agent |
 | Graph | Selected MCP access; administrative effects outside routine assignment authority | Server permissions/project isolation, tool schema, index freshness and server side effects must be independently verified |
 | Model | Fixed model/effort in frontmatter | Parent/runtime environment/provider overrides; inspect effective invocation, never assume requested = effective |
-| Installer | Current-release manifest, file checks, supported aliases, advisory lock and per-file atomic replace | Trust local administrator; malicious concurrent writer, mount manipulation, ACL/xattr changes, process crash and filesystem failures not fully isolated |
+| Installer | Current-release manifest, file checks, supported aliases, advisory lock and per-file atomic replace; upgrade verifies predecessors by snapshot, manifest checksum or explicit `--ignore-hashes` (see [upgrade verification and recovery](#upgrade-verification-and-recovery)) | Trust local administrator; malicious concurrent writer, mount manipulation, ACL/xattr changes, process crash and filesystem failures not fully isolated. Manifest-path and override upgrades trust the installation's own checksums |
 | Incidents | Redacted evidence and parent-owned persistence | External monitor required for orchestrator crash; no automated logging |
 
 ## Failure and acceptance
@@ -44,6 +44,22 @@ Escalate security-impacting faults immediately. Preserve partial changes and con
 For hard guarantees, explicitly validate effective client tool filtering (including under parent modes), deny access to unrelated projects and prevent CLI/alternate channels, control filesystem/network effects of shell and language-server integrations, and verify that malicious content cannot trigger unauthorised writes or disclosure. Test with synthetic canaries in a disposable environment and fail closed if the runtime cannot meet required controls. See [runtime acceptance](runtime-validation.md) and [incident recording](agent-diagnostics.md).
 
 The evidence verifier reports whether hashes came only from the claims or a separate operator-supplied baseline; separate input is not authentication. The planner/verifier bound accepted input and planning resources and refuse observable changes, but do not offer a stable filesystem snapshot or isolation. Mutation and documentation fixture checks detect certain scope/content/mode changes; neither is a sandbox or tamper-proof test monitor. Advanced-model expenditure requires explicit authority as part of the handoff, not just a nested parent relationship.
+
+## Upgrade verification and recovery
+
+Upgrade verifies the installed predecessor only as far as its path allows, and reports the rest:
+
+- **Predecessor code.** The manifest never supplies an executable path. A registered snapshot is loaded from `compat/` only after its ZIP's SHA-256 matches `scripts/upgrade.py`. Only the installer script and the template, knowledge and task skill files are read from it, and entry names are checked for absolute paths, traversal and duplicates.
+- **Snapshot path.** Every managed file, and the AGENTS.md block if used, must equal the bytes that the snapshot renders. This ties the installation to a known release.
+- **Manifest path.** Each listed file must match the checksum recorded in the same manifest. This detects accidental edits and drift, not tampering, because whoever can rewrite the manifest can rewrite its checksums. The notice printed on this path says so.
+- **Override path.** `--ignore-hashes` performs no checksum comparison and runs no snapshot code. It overwrites edited or missing managed files and deletes edited managed files that the release no longer renders. It is an explicit operator decision, needs a recovery bundle and prints each overwrite.
+- **Scope.** Every path still refuses paths outside the managed set or outside the selection that the old manifest records, unowned destination files, symlinks, hard links, layout drift, a held workspace lock and an active guarded shell.
+
+The recovery directory must be new, private (mode 0700, owned by the operator) and below an owner-controlled parent that is not group- or world-writable. `recovery.json` is created once, exclusively, with mode 0600. It holds the before and after bytes and modes of each changed managed path, including AGENTS.md text when that changes. That text can be sensitive, so the bundle must stay private and must not be shared or committed.
+
+The bundle's SHA-256 covers its canonical record and uses no key. It detects corruption and accidental edits, but anyone who can write the bundle directory can replace the record with a consistent one. For snapshot-verified bundles, rollback re-renders the transition and so also checks that the recorded bytes equal the trusted renderers' output. The record of which kind a bundle is sits inside the same unkeyed record, so a writer can change that too and skip the re-render check. Manifest and override bundles cannot be checked that way, because the old release is not run. They are trusted as private files, and rollback restores only the exact recorded before or after bytes and modes.
+
+Residual risks: the recovery bundle is not a crash-atomic transaction. An interrupted application can leave a mixed state, which rollback restores only where each file matches a recorded state. The advisory lock excludes cooperating installers only. Keep the harness idle during upgrade and rollback.
 
 ## Optional CBM host boundary
 

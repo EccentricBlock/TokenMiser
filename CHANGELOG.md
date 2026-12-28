@@ -1,5 +1,19 @@
 # TokenMiser changelog
 
+## 1.6-Beta1
+
+Unreleased beta candidate. Native runtime qualification remains pending.
+
+- Upgrade verifies an installed predecessor in one of three ways: a registered release snapshot (byte for byte, after the snapshot ZIP's SHA-256 is checked), the checksums in the installation's own manifest for any other version, or an explicit `--ignore-hashes` override.
+- `--ignore-hashes` requires `--backup-dir`. It overwrites edited or missing managed files, deletes edited managed files that the release no longer renders, and replaces the AGENTS.md block as a whole. Each overwrite is printed and the old bytes are kept in the recovery bundle.
+- An AGENTS.md block on the manifest and override paths needs `--backup-dir` and valid markers. Structural failures refuse the upgrade, even with `--ignore-hashes`.
+- Manifests that record no agent groups need `--agents`, and the groups given must own every listed file. Missing `server`, `turns` and `tools` settings take restrictive defaults, unrecognised settings are dropped, and unrecorded shell profiles of an unregistered release are disabled. Each change prints a notice.
+- Recovery bundles record the verification kind (format 2). Format 1 bundles still restore. Rollback of manifest and override bundles restores only files that match their recorded before or after bytes and modes.
+- Add `scripts/upgrade.py` as a command-line entry point to the upgrade path of `install.py upgrade`.
+- Add `compat/1.5.7.3.zip` as the 1.5.7.3 renderer snapshot (the ZIP was absent at HEAD) and add `compat/1.5.7.5.zip` for 1.5.7.5. Remove the 1.5.7.4 snapshot registration, because its ZIP is not in the repository; 1.5.7.4 installations use the manifest path. `compat/` ships in release archives.
+- Record read-only policy version `1.6-Beta1` in shell policy, audit scoring and recorder/observability projection. The exclusions match 1.5.7.4 and 1.5.7.5.
+- Update user, operator, security, maintenance and documentation statements to the 1.6-Beta1 release identity and the new upgrade behaviour.
+
 ## 1.5.7.5
 
 - Require exact Read/Bash request and result evidence, root terminal identity and actual child handback for supplied computation cases; support bounded multi-call evidence and direct-read controls without a production shell classifier.

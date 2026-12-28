@@ -17,7 +17,7 @@ from readonly_shell import parse, strict_json
 ROLES={'investigator','reviewer','reviewer-advanced','documentarian','task-clerk'}
 OTHER={'engineer','engineer-advanced','diagnostics','diagnostics-advanced'}
 NOTEBOOK='mcp__ide__executeCode'
-POLICY_VERSION='1.5.7.5'
+POLICY_VERSION='1.6-Beta1'
 
 
 def command_args(command,helper):

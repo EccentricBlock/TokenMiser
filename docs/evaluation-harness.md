@@ -1,12 +1,12 @@
 # Experimental runtime harness — incomplete candidate
 
-Release identity `1.5.7.5`; preceding runtime-harness revision 5 retained as a hash-bound predecessor. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
+Release identity `1.6-Beta1`; the preceding runtime-harness revision 5 is retained as a hash-bound predecessor snapshot. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
 
 ## Ownership and rollback
 
-Schema 4 contains exactly `product`, `schema`, `version`, `release_id`, `config`, `files`, `layout`, `roles`, `agents_md`; `agents_md` is null for the Claude-rule destination or existing validated block metadata for the embedded destination. Old installers reject schema 4. Existing subsystem schemas are independent. The historical `1.5.7-RC1` is still a predecessor, not the same identity. The RC6 snapshot is hash-bound to the supplied baseline, and earlier compatibility snapshots are untouched. The transition is explicit, not based on numerical version ordering.
+Schema 4 contains exactly `product`, `schema`, `version`, `release_id`, `config`, `files`, `layout`, `roles`, `agents_md`; `agents_md` is null for the Claude-rule destination or existing validated block metadata for the embedded destination. Old installers reject schema 4. Existing subsystem schemas are independent. The historical `1.5.7-RC1` is still a predecessor, not the same identity. Snapshot-verified predecessors are checked byte for byte; other predecessors are checked against their own manifest checksums. Upgrade selection is explicit and does not depend on numerical version ordering, which only names a downgrade. See [in-place upgrade](user-guide.md#in-place-upgrade-preferred) and [upgrade verification](security-model.md#upgrade-verification-and-recovery).
 
-Use only a disposable physical harness initially. Retain the original RC6 distribution, use a fresh private recovery directory outside both harness and skill source, and do not alter managed files between verification and rollback:
+Use only a disposable physical harness initially. Retain the original predecessor distribution, use a fresh private recovery directory outside both harness and skill source, and do not alter managed files between verification and rollback:
 
 ```bash
 python3 -B scripts/install.py upgrade --target "$HARNESS" --backup-dir "$RECOVERY" --dry-run
@@ -16,7 +16,7 @@ python3 -B scripts/install.py rollback --target "$HARNESS" --backup-dir "$RECOVE
 python3 -B scripts/install.py rollback --target "$HARNESS" --backup-dir "$RECOVERY"
 ```
 
-Use the RC6 owning installer after rollback. Legacy manifests do not record an exact machine release identity; ambiguous predecessor renders are refused rather than adopted. Do not remove manifests or use force to repair ownership.
+After rollback, use the installer of the restored predecessor release. Legacy manifests do not record an exact machine release identity; ambiguous predecessor renders are refused rather than adopted. Do not remove manifests or use force to repair ownership.
 
 ## Headless execution subset
 

@@ -1,8 +1,8 @@
-# TokenMiser v1.5.7.5 (runtime qualification pending)
+# TokenMiser v1.6-Beta1 (runtime qualification pending)
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
-**Release status:** incomplete candidate, machine identity `1.5.7.5`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; Task-Clerk inherits Bash for authorised local read-only computation. Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
+**Release status:** incomplete candidate, machine identity `1.6-Beta1`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; Task-Clerk inherits Bash for authorised local read-only computation. Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
 
 ## Specialist architecture
 
@@ -116,7 +116,7 @@ Off by default. Inspect existing overrides and export policy before reconfigurin
 
 ## Upgrading and removal
 
-Upgrade supported releases in place using the new installer; no agent uninstall required. Close active sessions and review the [upgrade guide](docs/user-guide.md#clean-replacement-and-recovery). From an extracted owning successor package, set `NEW` to its absolute root and `HARNESS` to the existing harness. Choose a new private recovery directory outside both trees:
+Upgrade an earlier installation in place using the new installer; no agent uninstall required. The upgrade verifies the installed files by a registered release snapshot, by the checksums in the installation's own manifest, or, only with the explicit `--ignore-hashes` flag and a recovery directory, not at all. Close active sessions and review the [upgrade guide](docs/user-guide.md#in-place-upgrade-preferred). From an extracted owning successor package, set `NEW` to its absolute root and `HARNESS` to the existing harness. Choose a new private recovery directory outside both trees:
 
 ```bash
 mkdir -p -m 700 "$HOME/.local/state/tokenmiser-upgrades"
@@ -126,7 +126,7 @@ python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 ```
 
-Supports the exact revision-5 runtime-harness predecessor, v1.5.5, v1.5.6 RC1/Final, historical v1.5.7 RC1/Final and v1.5.8 RC1–RC6; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
+Registered snapshots cover v1.5.5, v1.5.6 RC1 and Final, v1.5.7 RC1 and Final, the runtime-harness revision 5 predecessor, v1.5.7.1-RC1, v1.5.7.1, v1.5.7.2, v1.5.7.3, v1.5.7.5 and v1.5.8 RC1 to RC6. Other installations, including 1.5.7.4, are checked against their own manifest checksums. An upgrade that cannot verify a file refuses and changes nothing. The optional backup supports explicit `rollback` and is required for `--ignore-hashes`. Retain previous source until verification passes, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
 
 ## Documentation and validation
 
