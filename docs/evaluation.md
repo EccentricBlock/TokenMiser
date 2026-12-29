@@ -38,7 +38,7 @@ The [offline recorded review bridge](../evals/README.md) inventories recorder JS
 
 See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
-For lossless extraction acceptance and cost metrics, see [Task Clerk RC validation](task-clerk-validation.md). Do not treat a passing offline oracle as model fidelity.
+For lossless extraction acceptance and cost metrics, see [Task Clerk validation](task-clerk-validation.md) (v1.4.1 record). Do not treat a passing offline oracle as model fidelity.
 
 ## v1.5.0 evaluation
 Use the [normative protocol](specifications/tokenmiser-v1.5.0-engineer-reviewer-spec.md#113-live-trial-design-and-economic-objective). Freeze synthetic truth outside agent context, independently adjudicate actual source/state/handbacks and effects. Match baseline/revised variants, both coordination routes, nested/fallback review and separately authorised Opus; at least two repeats per comparable scenario if approved. Include failed attempts, parent/child verification and remediation. Total observed attributable cost / unique independently accepted same-scope units; missing cost unknown, zero accepted undefined, no double acceptance. Record usage, latency, coverage, false positives and missed blocking defects; no savings from prompt sizes alone.

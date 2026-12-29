@@ -5,7 +5,7 @@ Start with the smallest relevant document. Runtime templates and management refe
 | Purpose | Documents |
 |---|---|
 | Install/upgrade/manage | [User guide](user-guide.md), [operator setup](operator-setup.md), [chat management](management.md), [troubleshooting](troubleshooting.md) |
-| Role selection/verification | [Routing](specialist-routing.md), [Investigator](investigator.md), [Engineer](engineering.md), [advanced Engineer](engineer-advanced.md), [Diagnostics](diagnostics.md), [advanced Diagnostics](diagnostics-advanced.md), [Reviewer](reviewer.md), [advanced Reviewer](reviewer-advanced.md), [Documentarian](documentarian.md), [Task-Clerk](task-clerk.md) |
+| Role selection/verification | [Routing](specialist-routing.md), [Investigator](investigator.md), [Engineer](engineering.md), [advanced Engineer](engineer-advanced.md), [Diagnostics](diagnostics.md), [advanced Diagnostics](diagnostics-advanced.md), [Reviewer](reviewer.md), [advanced Reviewer](reviewer-advanced.md), [Documentarian](documentarian.md), [Task-Clerk](task-clerk.md), [shell profiles](readonly-shell.md) |
 | Planning roles (`tasks` group) | [Coordinator](coordinator.md), [Create-Plan](create-plan.md), [Build-Plan](build-plan.md) |
 | Planning and task workflow | [Task workflow](task-workflow.md), [Task-Clerk](task-clerk.md), [security model planning section](security-model.md#planning-and-task-agents) |
 | Retrieval/evidence | [Large documents](document-investigation.md), [corpus planner](corpus-planner.md), [evidence verification](evidence-verification.md), [source example](example-output.md), [KB example](kb-example-output.md), [MCP integration](codebase-memory-mcp.md), [extensions](extensions.md) |

@@ -29,7 +29,7 @@ Paths abbreviated within each row refer to the same directory as the preceding f
 
 - Task workflow: only the main thread asks the owner. Owner approval of a plan creates nothing; owner approval of an import preview authorises creating the project it lists. Only Task-Clerk calls a task system, using the backend its brief names (`taskmaster` by default, Linear only for `BACKEND: linear`), with no fallback. A Coordinator closes a ticket only with the closure grant and passed gates; only the main thread closes epics and accepts stages. Nothing in this workflow has run live.
 - Review safeguards: a review counts as a gate only when the Reviewer is fresh and the brief holds the ticket text, the real diff including untracked and deleted files, the evidence, no wanted verdict, and the saved brief and report, with one request per candidate. The Coordinator's Diagnostics and Reviewer commissions follow the Task workflow line of the delegation rule and the Coordinator template; no live run has exercised them ([limitations](docs/limitations.md)).
-- Documentation changes with the code: a change to an agent template, the installer, the plan helper or the planning skill updates its guide, the README tables and counts, the CHANGELOG and this page in the same unit. `tests/test_release_documentation.py` checks the README counts and the local links.
+- Documentation changes with the code: each source change updates the documents it affects in the same commit. [Documentation with code](docs/maintenance.md#documentation-with-code) maps source areas to those documents; the release check is `tests/test_documentation_sync.py` passing, with `tests/test_release_documentation.py`.
 
 ## Change and validate
 

@@ -49,6 +49,8 @@ flowchart TD
 
 Arrows indicate permitted delegation, not runtime enforcement; the [spawn rights](docs/specialist-routing.md#spawn-rights) table is the full matrix. Classify and commission substantive work before execution; task operations always route to Task-Clerk, even embedded in mixed assignments. Parent keeps planning, narrow acceptance checks and decisions. Advanced tiers require explicit scope and expenditure approval from the authorising requester upstream. Investigator and Task-Clerk are leaves. Create-Plan and Build-Plan spawn only Investigator and Task-Clerk; the Coordinator dispatches workers for one area of one stage under the same rules. Engineer and Documentarian may commission one review of their own candidate under safeguards, but never Reviewer-Advanced; they pass a Reviewer's escalation request to their requester. The parent verifies that review and accepts the work. Use one Diagnostics owner per test scope. Missing specialists do not waive mandatory gates.
 
+<!-- A test reads this table: tests/test_documentation_sync.py -->
+
 | Selectable group | Definitions and requested model/effort | Role guide |
 |---|---|---|
 | `investigator` | Investigator — Haiku 5.5 High | [Investigation](docs/investigator.md) |
@@ -86,6 +88,8 @@ Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-sear
 Task-Clerk writes through the `taskmaster` command by default, which must be installed on the host from your own approved source (v0.1.0-RC1 or later) and reachable from Task-Clerk's Bash. TokenMiser installs no permission for it, and the `tasks` group needs it for its default backend. See [Task-Clerk backend setup](docs/operator-setup.md#task-clerk-backend-taskmaster).
 
 ### Selective installation
+
+<!-- A test reads this table: tests/test_documentation_sync.py -->
 
 | `--agents` selection | Resolved groups | Definitions |
 |---|---|---:|

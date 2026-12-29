@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Codebase Memory MCP](codebase-memory-mcp.md) · [Large-document design](document-investigation.md)
 
-Haiku 5.5 High; read-only leaf, no explicit turn cap on a fresh installation. No dependencies; installed automatically with the other groups. Explicitly requests Read/Glob/Grep/LSP, on-demand skills and selected MCP; no direct Agent, editing or NotebookEdit; shell is profile-dependent. See [read-only shell](readonly-shell.md). LSP is optional at runtime. The requester may supply LSP evidence. Repository confinement is instruction-based; verify effective tools and server access separately.
+Haiku 5.5 High; read-only leaf, no explicit turn cap on a fresh installation. No dependencies of its own. It is installed with its own group and automatically with `diagnostics`, `engineer`, `reviewer`, `documentarian` and `tasks`; `task-clerk` does not install it. Explicitly requests Read/Glob/Grep/LSP, on-demand skills and selected MCP; no direct Agent, editing or NotebookEdit; shell is profile-dependent. See [read-only shell](readonly-shell.md). LSP is optional at runtime. The requester may supply LSP evidence. Repository confinement is instruction-based; verify effective tools and server access separately.
 
 ## Architecture
 

@@ -2,16 +2,18 @@
 
 [Home](../README.md) · [Capability validation](capability-validation.md) · [Security model](security-model.md)
 
-RC6 fresh installs inherit the host tool pool for all twelve definitions, including the planning agents of the `tasks` group. No TokenMiser MCP server or skill identity allowlist is required. Existing, newly registered or dynamically discovered host services and personal/project/plugin skills are usable when the target client actually exposes and permits them. No mandatory skill preload, new service registration or automatic approval. The separately requested user-global search approval is the only new settings operation; ordinary harness lifecycle does not change host settings. All profiles permit unrestricted skill identities on demand. Skills and MCP may indirectly execute, delegate, disclose or mutate; assignment scope and independent acceptance still apply. Known native exclusions are not confinement, and future host tools may appear.
+Fresh installs inherit the host tool pool for all twelve definitions, including the planning agents of the `tasks` group. No TokenMiser MCP server or skill identity allowlist is required. Existing, newly registered or dynamically discovered host services and personal/project/plugin skills are usable when the target client actually exposes and permits them. No mandatory skill preload, new service registration or automatic approval. The separately requested user-global search approval is the only new settings operation; ordinary harness lifecycle does not change host settings. All profiles permit unrestricted skill identities on demand. Skills and MCP may indirectly execute, delegate, disclose or mutate; assignment scope and independent acceptance still apply. Known native exclusions are not confinement, and future host tools may appear.
 
 Claude Code documents `disallowedTools` without `tools` as inheritance of the available pool minus exclusions; the positive `mcp__*` selector is not established by the documented named-server syntax. See [subagents](https://code.claude.com/docs/en/sub-agents), [tools reference](https://code.claude.com/docs/en/tools-reference) and [skills](https://code.claude.com/docs/en/skills).
 
 ## Native search trade-off
 
-On Linux/macOS/WSL, host inheritance may omit Glob/Grep even if Bash is excluded for a worker. RC6 prioritises broad extension availability by default and does not pretend to restore absent tools. The operator can choose one of two supported approaches:
+On Linux/macOS/WSL, host inheritance may omit Glob/Grep even if Bash is excluded for a worker. The default prioritises broad extension availability and does not pretend to restore absent tools. The operator can choose one of two supported approaches:
 
 - For CLI sessions, launch `claude --allowedTools Glob,Grep` if you explicitly accept preapproval of those searches for that session. Ordinary permission allow entries do not restore the tools. Other host restrictions still apply. This is not run by TokenMiser.
 - Use explicit named-server profiles when native requests must be explicit (including clients that cannot set launch flags). Explicit Glob/Grep without Bash restores the named search tools where supported. With Bash, Engineer/Diagnostics may still require an authorised scoped shell fallback. Named profiles require maintaining selected server identities; they do not restrict skill identities.
+
+<!-- A test reads this table: tests/test_documentation_sync.py -->
 
 | Roles | Expected native capabilities (in addition to Read, Glob, Grep) |
 |---|---|

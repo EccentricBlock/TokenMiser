@@ -31,6 +31,45 @@
 
 `VERSION` and exact rendered hashes identify ownership. Do not mutate distributed releases in place. `scripts/upgrade.py` contains the registry of release snapshots; `compat/` contains minimal hash-bound renderer inputs, not normal prompt context, and ships in release archives. Verify each snapshot's ZIP SHA-256 and, where an original release archive exists, check the snapshot against it; retain immutable distributions. `compat/1.5.7.5.zip` has no original release archive to check against: `upgrade.py` records none for 1.5.7.5. `upgrade.py` also records an original-archive digest for 1.5.7.3, but that archive is not in this package, so the digest is unchecked here. Only explicit `upgrade` accepts earlier installations; normal operations remain current-only. Installations of versions without a snapshot, including 1.5.7.4, are verified only against their own manifest checksums (see [upgrade verification](user-guide.md#in-place-upgrade-preferred)).
 
+## Documentation with code
+
+A documentation change ships in the same commit as the source change it describes. The table maps each source area to the documents it affects. Check every row that matches a changed file, and update the tables and sentences that `tests/test_documentation_sync.py` reads (each carries the comment `<!-- A test reads this table: tests/test_documentation_sync.py -->`, or the sentence it quotes).
+
+| Source (relative to the package) | Documents the change affects |
+| --- | --- |
+| `scripts/install.py` (selection, rendering, ownership, CLI, native tools, models) | `README.md` (selection and model tables), the model and effort statements on each role page, `docs/user-guide.md`, `docs/operator-setup.md`, `docs/extensions.md` (native table), `docs/specialist-routing.md` (spawn matrix), `docs/security-model.md`, `CHANGELOG.md` |
+| `scripts/upgrade.py`, `compat/` | `docs/user-guide.md` (upgrade paths and snapshot list), `README.md` (snapshot list), this page (registry), `docs/security-model.md` (upgrade verification), `CHANGELOG.md` |
+| `templates/investigator.md`, `templates/engineer.md`, `templates/diagnostics.md`, `templates/reviewer.md` | The role page of each tier: `docs/investigator.md`, `docs/engineering.md`, `docs/engineer-advanced.md`, `docs/diagnostics.md`, `docs/diagnostics-advanced.md`, `docs/reviewer.md`, `docs/reviewer-advanced.md`; `README.md` when a name, model or effort changes; `docs/specialist-routing.md` (spawn table) when a spawn right changes |
+| `templates/documentarian.md` | `docs/documentarian.md`, `docs/security-model.md` |
+| `templates/task-clerk.md` | `docs/task-clerk.md`, `docs/security-model.md`, `docs/extensions.md`, `references/agent-management.md` |
+| `templates/coordinator.md`, `templates/create-plan.md`, `templates/build-plan.md` | `docs/coordinator.md`, `docs/create-plan.md`, `docs/build-plan.md`, `docs/task-workflow.md`, `docs/security-model.md`, `docs/limitations.md` |
+| `templates/plan_tool.py` | `docs/create-plan.md` (format and limits), `docs/build-plan.md` (batches and encoding), `docs/troubleshooting.md`, `docs/security-model.md`, `docs/limitations.md` |
+| `templates/delegation.md` | `docs/specialist-routing.md`, `docs/task-workflow.md` (Task workflow line), `docs/security-model.md`, `docs/user-guide.md` (routine examples) |
+| `templates/retrieval.md`, `templates/corpus.py`, `templates/verify_evidence.py`, `templates/runtime-skill.md`, `templates/capability.md` | `references/retrieval.md`, `docs/corpus-planner.md`, `docs/evidence-verification.md`, `docs/investigator.md`, `docs/capability-validation.md`, `docs/user-guide.md` (commands) |
+| `skills/tokenmiser-tasks/` | `docs/task-workflow.md`, `docs/create-plan.md`, `docs/build-plan.md`; `SKILL.md` is also checked by the test |
+| `skills/tokenmiser-knowledge/`, `schemas/`, `vendor/okf/`, `scripts/knowledge*.py` | `docs/knowledge-architecture.md`, `docs/knowledge-operations.md`, `docs/knowledge-schema.md`, `references/knowledge-management.md` |
+| `scripts/recorder.py`, `scripts/observability*.py` | `docs/recorder.md`, `docs/observability.md`, `docs/observability-acceptance.md`, `references/recorder-management.md`, `references/observability-management.md` |
+| `scripts/capabilities.py`, `scripts/capability_runtime.py`, `scripts/global_search.py` | `docs/capability-validation.md`, `docs/extensions.md`, `docs/troubleshooting.md` |
+| `scripts/readonly_*.py`, `scripts/routing_*.py` | `docs/readonly-shell.md`, `docs/security-model.md`, `docs/limitations.md`, `docs/specialist-routing.md` |
+| `scripts/cbm*.py`, `scripts/search_mcp.py`, `scripts/claude_*.py` | `docs/cbm-installation.md`, `docs/cbm-architecture.md`, `docs/cbm-operations.md`, `docs/cbm-security.md`, `docs/cbm-validation.md`, `docs/cbm-project-management.md`, `docs/cbm-compatibility.md`, `docs/codebase-memory-mcp.md`, `docs/evaluation-harness.md`, `references/cbm-management.md`, `references/cbm-installation.md` |
+| `evals/run.py`, `evals/harness/` | `docs/evaluation-harness.md`, `docs/runtime-validation.md`, `docs/readonly-shell.md`, `evals/README.md` |
+| `evals/harness/delegation_graph.py` (`EDGES`) | `docs/specialist-routing.md` (spawn table and graph), `README.md` (delegation graph), `docs/security-model.md`, and the role page of each agent whose spawn rights it lists |
+| `evals/routing.py`, `evals/operation_routing.py`, `evals/recorded.py`, `evals/capability_audit.py`, `evals/cbm_*.py`, `evals/knowledge.py`, `evals/stream_audit.py` | `evals/README.md`, `docs/evaluation.md`, `docs/specialist-routing.md`, `docs/capability-validation.md`, `docs/observability.md` |
+| `evals/task-clerk/`, `tests/fixtures/task-clerk/` | `docs/task-clerk-validation.md`, `docs/task-clerk.md` |
+| `evals/cbm-pilot/` | `evals/cbm-pilot/README.md`, `docs/cbm-validation.md` |
+| `tests/` (test code and fixtures) | This page's test procedure, when a command or a skipped test changes; `docs/runtime-validation.md`, when a fixture's cases change |
+| `CHANGELOG.md`, `README.md`, `agent-start-here.md` | Each other: the README counts and snapshot list, and a CHANGELOG entry for every release-visible change |
+
+### Documentation sync test
+
+`tests/test_documentation_sync.py` is a release check. It reads its expected values from the installer and the rendered agent definitions, so a source change that alters them fails until the document is updated. Its mutation cases quote exact wording; a case that reports "no longer holds the text" means its anchor was reworded, so update the test in the same commit rather than restoring old wording silently. Run it with `tests/test_release_documentation.py` (README counts, local links and fences) from `tests/` under `umask 022`:
+
+```bash
+(umask 022 && cd tests && python3 -B -m unittest test_documentation_sync test_release_documentation)
+```
+
+It proves code facts against the marked tables and the common phrasings only. Free prose about models, spawn rights, counts and versions can still drift, so reviewers check it.
+
 ## Installer lifecycle architecture
 
 ```mermaid
@@ -102,6 +141,7 @@ Some tests need unprivileged Linux user namespaces. Where the host does not allo
 
 - All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures. `tests/fixtures/harness/kb/ignored/` is ignored by its own fixture rule, so add files there with `git add -f`.
 - Change `VERSION` only when authorised, and update release identity consistently (installer `1.6-Beta1`, release ID `1.6-Beta1`, ownership schema 4; recorder independently `1.5.2`, config schema 1 and session export schema 2). Release candidates can share installer version but have distinct release identities and ownership hashes. Ordinary operations reject previous ownership even when version numbers match. For `upgrade`, verify each registered snapshot (ZIP SHA-256 and byte-for-byte render), the manifest path with a manifest that has no agent groups, a manifest of an older shape, the `--ignore-hashes` override with and without the AGENTS.md block, both rule destinations, alias layout, recovery bundles of format 1 and 2 (rollback for each verification kind), interrupted application and drift refusal. Retain previous archives for unsupported releases and recovery. Explain all migration decisions.
+- Documentation sync: `tests/test_documentation_sync.py` and `tests/test_release_documentation.py` pass, and each document named in [Documentation with code](#documentation-with-code) for a changed source file is updated in the same commit.
 - Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical logs are not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
 - Archive this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`. Include `compat/` with its renderer snapshots, which the upgrade path needs. Exclude historical templates, installed harness snapshots and original release archives. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
@@ -137,7 +177,7 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 
 Run `python3 -B -m unittest discover -s tests -p "test_recorder*.py" -v` and `python3 -B -m unittest discover -s tests -p test_recorded_eval.py -v`. Validate crash boundaries, sticky conflicts, schema provenance, export redaction and unknown criteria. Read [recorder](recorder.md) and [offline review](../evals/README.md). No live hook/native model acceptance is implied.
 
-Evaluator policy freeze: the current release's tool exclusions in `evals/cbm_utilisation.py` (`FORBIDDEN_V16`, line 92) are computed from the live `NATIVE`, `EXTENSIONS` and `LEGACY_EXTRA` tables imported from `scripts/install.py`, so they follow the live tool table. Earlier policies are frozen literals, and the current spawn table (`SPAWN_V16`) is already a literal. When the next release changes the live tool table, first freeze the 1.6-Beta1 exclusions into literals, as the earlier releases are, so that exports recorded under 1.6-Beta1 keep their scoring.
+Evaluator policy freeze: the current release's tool exclusions in `evals/cbm_utilisation.py` (`FORBIDDEN_V16`, line 96) are computed from the live `NATIVE`, `EXTENSIONS` and `LEGACY_EXTRA` tables imported from `scripts/install.py`, so they follow the live tool table. Earlier policies are frozen literals, and the current spawn table (`SPAWN_V16`) is already a literal. When the next release changes the live tool table, first freeze the 1.6-Beta1 exclusions into literals, as the earlier releases are, so that exports recorded under 1.6-Beta1 keep their scoring.
 
 For observability use the [operator guide](observability.md) and [acceptance matrix](observability-acceptance.md). Keep native client acceptance separate from replay tests.
 

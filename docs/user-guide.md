@@ -22,6 +22,8 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 
 ## Agent selection and installation dependencies
 
+<!-- A test reads this table: tests/test_documentation_sync.py -->
+
 | Group | Definition(s) | Automatically added groups |
 | --- | --- | --- |
 | investigator | Investigator | None |
@@ -29,7 +31,7 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 | diagnostics | Diagnostics, Diagnostics-Advanced | Investigator |
 | reviewer | Reviewer, Reviewer-Advanced | Investigator |
 | documentarian | Documentarian | Investigator |
-| task-clerk | Task Clerk | None |
+| task-clerk | Task-Clerk | None |
 | tasks | Coordinator, Create-Plan, Build-Plan | Investigator, Diagnostics, Engineer, Reviewer, Documentarian, Task-Clerk |
 
 `--agents all` or no selection on a fresh harness installs twelve definitions in seven groups. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. An upgrade never adds the `tasks` group unless `--agents` names `tasks` or `all`. The `tasks` group is the [planning and task workflow](task-workflow.md); its agents need Opus 5.6 and a working task backend. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer tiers, Diagnostics tiers, Documentarian, Task Clerk and the `tasks` agents. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime. Spawn rights follow what is installed: when a child a role may spawn is not installed, the role asks its requester. An `engineer` installation (Investigator and Diagnostics) therefore sends Reviewer, Documentarian and Task Clerk requests back to the requester. See [spawn rights](specialist-routing.md#spawn-rights).
@@ -41,6 +43,8 @@ Use `/tokenmiser` in a loaded Claude Code session; see [management guide](manage
 ## CLI reference
 
 All harness operations accept `--target PATH` (an existing authorised harness directory; default cwd only outside source/provider directories). An implicit cwd inside the source package or `.agents`/`.claude` is refused; new installs into the source package are also refused even with explicit target. Always pass the harness root when invoking from a skill. Changes through shared aliases warn about physical directories and possible separate Git repositories/submodules. See [operator setup](operator-setup.md). Filesystem root, home itself and a symlink target are refused. The supported linked layout requires physical `.claude` and `.agents` parents, with exact relative or absolute aliases for agents and skills. No arbitrary/chained/broken links or links to managed files. A physical root `AGENTS.md` is required if present for conflict inspection; linked/shared instruction documents must be resolved separately by the operator. The installer does not discover global or plugin definitions; inspect actual loaded names with `/agents`.
+
+<!-- A test reads this table: tests/test_documentation_sync.py -->
 
 | Operation or option | Meaning |
 | --- | --- |

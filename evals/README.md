@@ -57,13 +57,13 @@ The strengthened test-only evidence lifecycle tests are in [`tests/test_evidence
 
 The [routing guide](../docs/specialist-routing.md) describes `routing.py`, a read-only evaluator for schema-2 session exports (not v1 invocation JSONL). Authored policy cases are in `routing/cases.json`; replay tests use synthetic events, not model inference. Independently label assignments, bind the session hash, and inspect both requested routing and correlated child-start evidence. Capture completeness and independence remain unverified.
 
-Final also reports unmatched delegation outcomes and child events without treating them as requests. Reconcile them and unlabelled requests before drawing session-level conclusions; ambiguous identities and malformed or repeated requests cannot establish a passing route.
+The current report also reports unmatched delegation outcomes and child events without treating them as requests. Reconcile them and unlabelled requests before drawing session-level conclusions; ambiguous identities and malformed or repeated requests cannot establish a passing route.
 
 ## Capability observations
 
 `python3 -B evals/capability_audit.py inventory SESSION` or `score SESSION LABELS` reads existing private schema-2 exports without changing recording. See [capability validation](../docs/capability-validation.md) for labels, fixtures and manual adjudication. `--policy-version` selects known native exclusions; completion is not proof of effects, capability inventory or successful retrieval.
 
-RC6 adds [`operation_routing.py`](operation_routing.py) for independently labelled direct-operation routing duties, including parent bypass without delegation. See [direct execution audit](../docs/specialist-routing.md#direct-execution-audit-rc6). No recorder changes or additional capture are required.
+[`operation_routing.py`](operation_routing.py) adds independently labelled direct-operation routing duties, including parent bypass without delegation. See [direct execution audit](../docs/specialist-routing.md#direct-execution-audit). No recorder changes or additional capture are required.
 
 ## v1.6-Beta1 planning roles
 

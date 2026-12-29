@@ -19,6 +19,7 @@ flowchart TD
     DOC[Documentarian] -->|Direct queries| S
     DOC --> P
     DOC --> N
+    DOC -->|Spawns for bounded discovery| I
     E --> N
     D --> N
     R --> P[Requester for additional discovery]
