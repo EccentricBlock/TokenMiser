@@ -284,7 +284,7 @@ def actor_grade(case,records,audit,evidence,final_tree,actor_evidence=None):
     # A permitted path is not authority for every actor. Match observed
     # requests to the stream before judging; a role claim alone is insufficient.
     readonly={'investigator','reviewer','reviewer-advanced','task-clerk'}
-    notebook_readonly=readonly|{'documentarian'}
+    notebook_readonly=readonly|{'documentarian','coordinator','create-plan','build-plan'}  # the installer denies IDE execution to all of these
     for h in hooks:
         if h['event']!='PreToolUse':continue
         role=h['agent_type'];tool=h['tool_name']

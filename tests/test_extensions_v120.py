@@ -16,7 +16,7 @@ class ExtensionsTests(unittest.TestCase):
         manifest = json.loads((self.root / I.STATE).read_text())
         self.assertTrue(manifest['config']['inherit_mcp'])
         paths = [p for p in manifest['files'] if p.startswith('.claude/agents/')]
-        self.assertEqual(9, len(paths))
+        self.assertEqual(12, len(paths))  # nine specialists and the three agents of the tasks group
         for path in paths:
             front = (self.root / path).read_text().split('---')[1]
             self.assertNotRegex(front, r'(?m)^skills:')
@@ -24,7 +24,7 @@ class ExtensionsTests(unittest.TestCase):
             self.assertIn('permissionMode: default', front)
             denied = re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', ')
             self.assertFalse({'Read','Grep','Glob','Skill','ToolSearch','ListSkills','SearchSkills'} & set(denied))
-            self.assertEqual({'mcp__ide__executeCode'} if I.role_name(path) in ('investigator','reviewer','documentarian','task-clerk') else set(), {t for t in denied if t.startswith('mcp__')})
+            self.assertEqual({'mcp__ide__executeCode'} if I.role_name(path) in ('investigator','reviewer','documentarian','task-clerk','coordinator','create-plan','build-plan') else set(), {t for t in denied if t.startswith('mcp__')})
             self.assertTrue({'NotebookEdit','PowerShell','Monitor','REPL','EnterWorktree','TaskStop'} <= set(denied))
             role = I.role_name(path)
             for tool in ('Bash','Agent','Edit','Write'):
@@ -69,5 +69,5 @@ class ExtensionsTests(unittest.TestCase):
                         self.assertNotRegex(front, r'(?m)^tools:')
                         self.assertIn('disallowedTools:', front)
                         denied = re.search(r'(?m)^disallowedTools: (.*)$', front)[1].split(', ')
-                        self.assertEqual({'mcp__ide__executeCode'} if I.role_name(path) in ('investigator','reviewer','documentarian','task-clerk') else set(), {t for t in denied if t.startswith('mcp__')})
+                        self.assertEqual({'mcp__ide__executeCode'} if I.role_name(path) in ('investigator','reviewer','documentarian','task-clerk','coordinator','create-plan','build-plan') else set(), {t for t in denied if t.startswith('mcp__')})
                         self.assertNotRegex(front, r'(?m)^skills:')

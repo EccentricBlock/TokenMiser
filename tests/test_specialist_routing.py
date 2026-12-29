@@ -153,7 +153,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_selection_matrix_and_descriptions(self):
         prefixes={'investigator':'- Investigation.','engineer':'- Engineering.','diagnostics':'- Diagnostics.',
-                  'reviewer':'- Review.','documentarian':'- Documentation.','task-clerk':'- Task administration.'}
+                  'reviewer':'- Review.','documentarian':'- Documentation.','task-clerk':'- Task administration.','tasks':'- Task workflow.'}
         profiles=[dict(server='codebase-memory-mcp',turns=None,tools=[],inherit_mcp=True),
                   dict(server='codebase-memory-mcp',turns=42,tools=list(I.MCP)),
                   dict(server='codebase-memory-mcp',turns=None,tools=[]),
@@ -175,7 +175,7 @@ class RoutingTests(unittest.TestCase):
                             self.assertIn('never auto-select',rendered[I.REVIEWER_ADVANCED].decode().splitlines()[2])
                         if 'diagnostics' in roles:
                             self.assertIn('executable verification',rendered[I.DIAGNOSTICS].decode().splitlines()[2])
-        self.assertEqual(504,n)
+        self.assertEqual(1016,n)  # 127 selections of seven groups x 4 profiles x 2 delegation locations (504 with six groups)
 
     def test_conflicting_caller_identity_and_invalid_request_never_pass(self):
         es = events('Investigator', 'Investigator', caller='Reviewer')

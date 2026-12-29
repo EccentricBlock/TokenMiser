@@ -184,7 +184,7 @@ def status(target, registered=None, required_task=None, discover_project=False, 
             if selection['not_in_operator_inventory']:
                 warnings.append('Selected registrations absent from supplied inventory; verify actual host registration')
             if role == 'task-clerk':
-                for warning in (install.task_mcp_warning(config), install.task_shell_warning(config)):
+                for warning in (install.task_mcp_warning(config), install.task_shell_warning(config, owned['roles'])):
                     if warning:
                         warnings.append(warning)
                 selection['required_task_servers'] = required_task

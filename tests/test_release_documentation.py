@@ -111,7 +111,7 @@ class ReleaseDocumentationTests(unittest.TestCase):
 
     def test_readme_selection_counts_from_renderer(self):
         readme=(BASE/'README.md').read_text()
-        for label in ('investigator','diagnostics','engineer','reviewer','documentarian','task-clerk','engineer reviewer','all'):
+        for label in ('investigator','diagnostics','engineer','reviewer','documentarian','task-clerk','tasks','engineer reviewer','all'):
             roles=list(I.ROLES) if label=='all' else label.split()
             rendered=I.selected_files(roles,False)
             count=sum(p.startswith('.claude/agents/') for p in rendered)

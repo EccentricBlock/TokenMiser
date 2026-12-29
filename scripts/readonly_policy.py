@@ -15,7 +15,9 @@ sys.path.insert(0,str(HERE))
 from readonly_shell import parse, strict_json
 
 ROLES={'investigator','reviewer','reviewer-advanced','documentarian','task-clerk'}
-OTHER={'engineer','engineer-advanced','diagnostics','diagnostics-advanced'}
+PLANNING={'coordinator','create-plan','build-plan'}
+# Roles whose Bash is the host's own (this guard never confines it). The planning roles never run IDE code.
+OTHER={'engineer','engineer-advanced','diagnostics','diagnostics-advanced'}|PLANNING
 NOTEBOOK='mcp__ide__executeCode'
 POLICY_VERSION='1.6-Beta1'
 
@@ -46,7 +48,7 @@ def decision(event,project,profile='read-only',role=None,helper=None):
     if kind!='PreToolUse':return 'deny','invalid_event','unknown'
     tool=event.get('tool_name')
     if tool==NOTEBOOK:
-        return ('deny','ide_execution_not_authorised','ide.execution') if actor in ROLES or not actor else ('defer','unaffected_actor','ide.execution')
+        return ('deny','ide_execution_not_authorised','ide.execution') if actor in ROLES|PLANNING or not actor else ('defer','unaffected_actor','ide.execution')
     if tool!='Bash':return 'deny','unexpected_tool','unknown'
     if actor in OTHER or actor in ROLES and profile=='inherited':return 'defer','unaffected_actor','shell'
     if actor not in ('investigator','reviewer','reviewer-advanced') or profile!='read-only':return 'deny','shell_disabled','shell'

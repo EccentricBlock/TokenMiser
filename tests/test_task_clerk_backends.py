@@ -146,12 +146,15 @@ class RenderedDefinitionTests(unittest.TestCase):
                                    "list the project's issues with that label; match the `Spec-ID:` line"],
             'Create': ['`ticket create-many`, dry run first',
                        'one create per issue, in an unstarted state; epic as parent issue, task as sub-issue'],
+            'Create one ticket': ['`ticket create` with `--parent`, `--depends-on` and the two document options; `dependency add` for one edge',
+                                  'one create, in an unstarted state, as a sub-issue of the named parent, with the named "blocked by" relations'],
             'Stable identity': ['`spec_id`', 'first description line `Spec-ID: SLUG/key`'],
             'Dependency': ['`depends_on`', 'a "blocked by" relation'],
             'Priority': ['`P0` to `P4`', 'P0 Urgent, P1 High, P2 Medium, P3 and P4 Low'],
             'Ready work': ['`board ready` with the labels',
                            'issues with the labels, in an unstarted state (not backlog), with every blocker completed'],
             'Blocked work': ['`board blocked`', 'issues with an incomplete blocker'],
+            'In-progress work': ['`board active` with the labels', 'issues with the labels, in a started state'],
             'Start': ['`ticket assign`, `ticket update --status in_progress`, `comment add`',
                       'move to a started state, then comment naming the actor; assignees are real people, so never assign'],
             'Return to ready': ['`ticket update --status open`, `ticket unassign`', 'move to an unstarted state'],
@@ -187,7 +190,7 @@ class RenderedDefinitionTests(unittest.TestCase):
             'use the longest command timeout available, and treat a timeout as an unknown write.',
             'Never replay a partial (exit 7) or unknown (exit 8) batch: return the confirmed IDs and each entry\'s outcome.',
             'If the document fails validation, report the error and stop; do not open or fix it.',
-            'Other documents (`--description-file`, `--text-file`) are likewise passed by path without opening them.',
+            'Other documents (`--description-file`, `--acceptance-file`, `--text-file`) are likewise passed by path without opening them.',
             'Creating a project (`project create`) only when the approved preview named in the brief lists it.',
             'Create a project or label only when the approved preview named in the brief lists it.',
             'labels are created by attaching them, never with `label create`',
@@ -195,6 +198,29 @@ class RenderedDefinitionTests(unittest.TestCase):
             'Read a document the brief names and pass each field unchanged.',
         ):
             self.assertIn(fragment, body)
+
+    def test_one_ticket_one_edge_and_the_acceptance_document(self):
+        """The blocker-ticket flow: one ticket with a parent and a dependency, an acceptance document passed by path,
+        one edge, and the in-progress list. Command shapes follow the Taskmaster command cards."""
+        for name, config in variants():
+            _, body = rendered(config)
+            with self.subTest(variant=name):
+                for fragment in (
+                    'That exception also covers a single `ticket create` and a single `dependency add`, each only as the Taskmaster rules below describe.',
+                    'One ticket, only when the brief gives its title, type, priority, labels, parent and dependencies, and the paths of its description and acceptance documents, which you pass by path without opening them: ',
+                    '`taskmaster ticket create --project KEY --title TEXT --type TYPE --priority PRIORITY --label NAME --parent ID --depends-on ID '
+                    '--description-file PATH --acceptance-file PATH --format json`, with `--label` and `--depends-on` repeated once per value and any option the brief does not give left out.',
+                    'With `--parent` or `--depends-on` the new ID is `data.steps[0].mutation.ids[0]`, otherwise `data.ids[0]`. There is no dry run.',
+                    'After exit 7 or 8 never repeat it: read `ticket search TEXT --project KEY --view standard --format json` for the title, report what you found and stop.',
+                    'One dependency, when the brief names both tickets: `taskmaster dependency add KEY:ID --depends-on ID --format json` stores that the first ticket requires the second.',
+                    'After exit 7 or 8 read `dependency list KEY:ID`, report and stop; never repeat it.',
+                    'the ready, blocked and in-progress lists take `--project KEY`, repeated `--label NAME`, `--view standard` and `--all`',
+                ):
+                    self.assertIn(fragment, body)
+                # No dry run is demanded for one ticket, and none of the forbidden verbs gained permission.
+                self.assertNotIn('ticket create --dry-run', body)
+                for verb in ('claim-next', 'heartbeat', 'reclaim'):
+                    self.assertNotIn('taskmaster ticket ' + verb, body)
 
     def test_results_and_no_second_read_after_confirmed_success(self):
         _, body = rendered({**CODE, **MCP_MODES['host-inherited']})

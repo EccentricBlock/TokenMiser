@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Reviewer methodology](reviewer.md) · [Codebase Memory MCP](codebase-memory-mcp.md)
 
-Opus 5.6 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Opus 5.6 is a Covered Model; confirm retention eligibility before approval ([prerequisites](operator-setup.md#model-and-claude-code-prerequisites)). Same native requests, MCP selection and direct native exclusions as Reviewer. Agent may request Investigator and Task-Clerk only; no Edit, Write, tests or recursive/indirect delegation. Engineer and Documentarian producers never commission it; they pass a Reviewer's escalation request to their requester. Inherited read-only shell and static analysis have the same authority as Reviewer. Native/parent fallback if denied or unavailable. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
+Opus 5.6 High, bundled with `--agents reviewer`. Explicitly authorised high-risk or model-limited review only. Opus 5.6 is a Covered Model; confirm retention eligibility before approval ([prerequisites](operator-setup.md#model-and-claude-code-prerequisites)). Same native requests, MCP selection and direct native exclusions as Reviewer. Agent may request Investigator and Task-Clerk only; no Edit, Write, tests or recursive/indirect delegation. Engineer and Documentarian producers never commission it; they pass a Reviewer's escalation request to their requester. Inherited read-only shell and static analysis have the same authority as Reviewer. Native/parent fallback if denied or unavailable. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
 
 ```mermaid
 flowchart TD
@@ -21,7 +21,7 @@ flowchart TD
 
 Use for custody, cryptography, financial invariants, complex concurrency or cross-system security; supply scope, baseline and verified test evidence, original approved security requirements, prior review/attempts and reason for escalation. Independently assess source, counterevidence and unreviewed scope; do not simply endorse earlier findings. Missing authority or evidence is not model-limited. Return changes-required/incomplete/satisfactory-for-scope with explicit blocking status, evidence and limitations. Parent owns risk acceptance and re-review after change. See [runtime acceptance](runtime-validation.md).
 
-Advanced-tier authority must be explicit in the original assignment or granted by the authorised upstream requester before invocation; immediate parenthood alone does not establish expenditure authority. Missing authority is a decision request, not a model-limited blocker.
+Advanced-tier authority must be explicit in the original assignment or granted by the authorised upstream requester before invocation; immediate parenthood alone does not establish expenditure authority. A Coordinator in the `tasks` group may commission this tier only under its brief's `ADVANCED TIERS` grant, and the producer of the candidate never may. Missing authority is a decision request, not a model-limited blocker.
 
 ## Optional shared host CBM
 

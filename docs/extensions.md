@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Capability validation](capability-validation.md) · [Security model](security-model.md)
 
-RC6 fresh installs inherit the host tool pool for all nine specialists. No TokenMiser MCP server or skill identity allowlist is required. Existing, newly registered or dynamically discovered host services and personal/project/plugin skills are usable when the target client actually exposes and permits them. No mandatory skill preload, new service registration or automatic approval. The separately requested user-global search approval is the only new settings operation; ordinary harness lifecycle does not change host settings. All profiles permit unrestricted skill identities on demand. Skills and MCP may indirectly execute, delegate, disclose or mutate; assignment scope and independent acceptance still apply. Known native exclusions are not confinement, and future host tools may appear.
+RC6 fresh installs inherit the host tool pool for all twelve definitions, including the planning agents of the `tasks` group. No TokenMiser MCP server or skill identity allowlist is required. Existing, newly registered or dynamically discovered host services and personal/project/plugin skills are usable when the target client actually exposes and permits them. No mandatory skill preload, new service registration or automatic approval. The separately requested user-global search approval is the only new settings operation; ordinary harness lifecycle does not change host settings. All profiles permit unrestricted skill identities on demand. Skills and MCP may indirectly execute, delegate, disclose or mutate; assignment scope and independent acceptance still apply. Known native exclusions are not confinement, and future host tools may appear.
 
 Claude Code documents `disallowedTools` without `tools` as inheritance of the available pool minus exclusions; the positive `mcp__*` selector is not established by the documented named-server syntax. See [subagents](https://code.claude.com/docs/en/sub-agents), [tools reference](https://code.claude.com/docs/en/tools-reference) and [skills](https://code.claude.com/docs/en/skills).
 
@@ -20,6 +20,7 @@ On Linux/macOS/WSL, host inheritance may omit Glob/Grep even if Bash is excluded
 | Reviewer tiers | LSP, Agent, Bash (profile-dependent) |
 | Documentarian | LSP, Edit, Write, Agent, Bash (profile-dependent) |
 | Task-Clerk | Bash (profile-dependent) for the default `taskmaster` command and inline processing of supplied/authorised accessible local data; Linear uses MCP tools instead, only for `BACKEND: linear` |
+| Coordinator, Create-Plan, Build-Plan | LSP, Edit, Write, Bash (always inherited; no shell-profile option), Agent. Ticket work only through Task-Clerk |
 
 Explicit profiles request these tools plus Skill, ToolSearch, ListSkills and SearchSkills. Inherited profiles exclude known incompatible native tools without denying MCP or skill identities; the native list is an expectation, not an exhaustive inherited pool. Verify actual LSP and other capabilities. Missing/denied/failed/truncated searches are coverage gaps, not absence. Return partial/blocked or authorised verified fallback. Use authorised read-only shell retrieval when available; never bypass a denial.
 

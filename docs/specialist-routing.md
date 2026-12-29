@@ -10,34 +10,40 @@ Choose a specialist by the intended outcome, evidence and effects, not by indivi
 
 | Outcome | Default specialist or owner | Boundary |
 |---|---|---|
-| Independent verification of an implementation, claim, finding, architecture, controls, original requirements, documentation or test evidence | Reviewer | Fresh read-only assessment; no execution, writing or acceptance; commissioned by the parent, or by the producing Engineer or Documentarian under the [self-commission safeguards](#self-commission-safeguards) |
-| Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Test ownership from the assignment; commands from the acceptance criteria and documented repository commands, within host permissions; no production writes; parent or authorised Engineer coordinates |
+| Independent verification of an implementation, claim, finding, architecture, controls, original requirements, documentation or test evidence | Reviewer | Fresh read-only assessment; no execution, writing or acceptance; commissioned by the parent, by a named requester (the Coordinator under the `tasks` group), or by the producing Engineer or Documentarian under the [self-commission safeguards](#self-commission-safeguards) |
+| Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Test ownership from the assignment; commands from the acceptance criteria and documented repository commands, within host permissions; no production writes; the parent, an authorised Engineer or a named requester coordinates |
 | Discover source facts, callers, definitions, document passages or log evidence | Investigator | Read-only discovery; scoped shell permitted, no writes or children; factual accuracy is not an independent assurance verdict |
 | Implement approved change, fix defect, write basic tests and run local checks | Engineer | Approved exclusive paths; commands from the acceptance criteria and documented repository commands, within host permissions; no project planning and no self-review (a self-commissioned Reviewer is governed by [spawn rights](#spawn-rights)) |
 | All task search/list/retrieval/extraction; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; agents that may spawn it do so directly where installed, and other workers ask their spawner ([spawn rights](#spawn-rights)) |
 | Routine documentation change using approved facts | Documentarian | No production code, normative policy changes or publication; children only as listed in [spawn rights](#spawn-rights) |
+| Turn a complex objective into a staged, reviewed plan | Create-Plan | Writes one plan file and no tickets; spawns Investigator for broad discovery and Task-Clerk for retrieval only; the owner approves the plan ([task workflow](task-workflow.md)) |
+| Normalise a supplied plan, or import an approved plan as tickets | Build-Plan | Preview creates nothing; creation follows the owner's approval of the preview; tickets are written through Task-Clerk |
+| Dispatch the tickets of one area of one approved stage | Coordinator | Never implements, edits or tests; dispatches executors under the gates and closure rules; closes a ticket only with its brief's grant ([Coordinator](coordinator.md)) |
 | Final acceptance, policy, planning and risk decisions | Parent | Verify mandatory evidence independently; never transfer acceptance to worker |
 | Work genuinely outside specialist responsibilities | Authorised generic/custom agent or parent | Not a workaround for missing specialist or host denial |
 
-`Reviewer-Advanced`, `Engineer-Advanced` and `Diagnostics-Advanced` remain fixed advanced tiers, never automatically selected. Original scope/expenditure approval is required; all existing caller restrictions and retry limits apply. Which child each agent may spawn is set out in [spawn rights](#spawn-rights): Investigator and Task-Clerk are leaves, Diagnostics and Reviewer tiers spawn only Investigator and Task-Clerk, and Engineer and Documentarian have wider but still bounded lists. No indirect delegation bypass through skills/MCP. The parent retains its original role boundaries even when a specialist is unavailable.
+`Reviewer-Advanced`, `Engineer-Advanced` and `Diagnostics-Advanced` remain fixed advanced tiers, never automatically selected. Original scope/expenditure approval is required; all existing caller restrictions and retry limits apply. Which child each agent may spawn is set out in [spawn rights](#spawn-rights): Investigator and Task-Clerk are leaves, Diagnostics and Reviewer tiers spawn only Investigator and Task-Clerk, Engineer and Documentarian have wider but still bounded lists, Create-Plan and Build-Plan spawn only Investigator and Task-Clerk, and Coordinator spawns the workers under the same rules. No indirect delegation bypass through skills/MCP. The parent retains its original role boundaries even when a specialist is unavailable.
 
 ### Fallback
 
-If the responsible specialist is absent, denied, not loaded, or its target/effects cannot be established, report the gap and inspect the actual loaded definitions. Use narrow own-role reads/checks or parent-managed resolution. Direct substitution needs a current documented blocker and explicit requester exception scoped to the exact operation; cannot replace independent gates or bypass denial or uncertain writes. Earlier failures do not establish current unavailability after configuration changes. Do not substitute `general-purpose`, `Explore`, generic forks or another specialist. A self-review or local test remains exactly that, never independent assurance or independent comprehensive validation. Required missing gates remain pending/blocked. A worker that needs review asks its requester, except that the Engineer or Documentarian that produced a candidate may commission one review of it under the [self-commission safeguards](#self-commission-safeguards). A Reviewer requiring additional execution asks the parent to arrange Diagnostics; Reviewer never runs tests itself. An unavailable agent does not authorise an advanced tier or grant more tools. If an intentionally restricted installation lacks a group, use the same explicit gap handling; no dependency-closure change.
+If the responsible specialist is absent, denied, not loaded, or its target/effects cannot be established, report the gap and inspect the actual loaded definitions. Use narrow own-role reads/checks or parent-managed resolution. Direct substitution needs a current documented blocker and explicit requester exception scoped to the exact operation; cannot replace independent gates or bypass denial or uncertain writes. Earlier failures do not establish current unavailability after configuration changes. Do not substitute `general-purpose`, `Explore`, generic forks or another specialist. A self-review or local test remains exactly that, never independent assurance or independent comprehensive validation. Required missing gates remain pending/blocked. A worker that needs review asks its requester, except that the Engineer or Documentarian that produced a candidate may commission one review of it under the [self-commission safeguards](#self-commission-safeguards). A Reviewer requiring additional execution asks its requester to arrange Diagnostics; Reviewer never runs tests itself. An unavailable agent does not authorise an advanced tier or grant more tools. If an intentionally restricted installation lacks a group, use the same explicit gap handling; no dependency-closure change.
 
 ## Spawn rights
 
 The installed templates fix which child each agent may spawn, in every installation. These are instructions for the agent, not a runtime restriction: nested `Agent` type filtering may not enforce destinations, so the parent verifies the calls actually made.
 
-| Spawner (rows) → child (columns) | Investigator | Engineer | Diagnostics | Reviewer | Documentarian | Task-Clerk |
-|---|---|---|---|---|---|---|
-| Parent (main thread or authorised non-specialist requester) | Yes | Yes; Engineer-Advanced only with explicit approval | Yes; Diagnostics-Advanced only with explicit approval | Yes; Reviewer-Advanced only with explicit approval from the independent requester | Yes | Yes |
-| Engineer tiers (Engineer, Engineer-Advanced) | Yes | No | Yes; Diagnostics-Advanced only if the original assignment authorises it | Self-commission only, under the safeguards below; never Reviewer-Advanced | Yes | Yes |
-| Diagnostics tiers (Diagnostics, Diagnostics-Advanced) | Yes | No | No | No | No | Yes |
-| Reviewer tiers (Reviewer, Reviewer-Advanced) | Yes | No | No | No | No | Yes, retrieval of task text only |
-| Documentarian | Yes | No | No | Self-commission only, under the safeguards below; never Reviewer-Advanced | No | Yes |
-| Investigator | No (leaf) | No | No | No | No | No |
-| Task-Clerk | No (leaf) | No | No | No | No | No |
+| Spawner (rows) → child (columns) | Investigator | Engineer | Diagnostics | Reviewer | Documentarian | Task-Clerk | Coordinator | Create-Plan | Build-Plan |
+|---|---|---|---|---|---|---|---|---|---|
+| Parent (main thread or authorised non-specialist requester) | Yes | Yes; Engineer-Advanced only with explicit approval | Yes; Diagnostics-Advanced only with explicit approval | Yes; Reviewer-Advanced only with explicit approval from the independent requester | Yes | Yes | Yes | Yes | Yes |
+| Engineer tiers (Engineer, Engineer-Advanced) | Yes | No | Yes; Diagnostics-Advanced only if the original assignment authorises it | Self-commission only, under the safeguards below; never Reviewer-Advanced | Yes | Yes | No | No | No |
+| Diagnostics tiers (Diagnostics, Diagnostics-Advanced) | Yes | No | No | No | No | Yes | No | No | No |
+| Reviewer tiers (Reviewer, Reviewer-Advanced) | Yes | No | No | No | No | Yes, retrieval of task text only | No | No | No |
+| Documentarian | Yes | No | No | Self-commission only, under the safeguards below; never Reviewer-Advanced | No | Yes | No | No | No |
+| Coordinator | Yes | Yes; Engineer-Advanced only if its brief's advanced-tier grant authorises it | Yes; Diagnostics-Advanced only with the same grant | Yes; Reviewer-Advanced only with the same grant | Yes | Yes | No | No | No |
+| Create-Plan | Yes | No | No | No | No | Yes, retrieval only | No | No | No |
+| Build-Plan | Yes | No | No | No | No | Yes | No | No | No |
+| Investigator | No (leaf) | No | No | No | No | No | No | No | No |
+| Task-Clerk | No (leaf) | No | No | No | No | No | No | No | No |
 
 ```mermaid
 flowchart TD
@@ -48,6 +54,8 @@ flowchart TD
     W["Documentarian"]
     I["Investigator<br/>leaf"]
     T["Task-Clerk<br/>leaf"]
+    C["Coordinator<br/>one area of one stage"]
+    PL["Create-Plan and Build-Plan<br/>planners, leaves below"]
 
     P --> E
     P --> D
@@ -55,6 +63,16 @@ flowchart TD
     P --> W
     P --> I
     P --> T
+    P --> C
+    P --> PL
+    C -->|"Implementation tickets"| E
+    C -->|"Test tickets and gate"| D
+    C -->|"Docs tickets"| W
+    C -->|"Gate or integration review"| R
+    C -->|"Discovery"| I
+    C -->|"Ticket operations"| T
+    PL -->|"Discovery"| I
+    PL -->|"Retrieval or import"| T
     E -->|"Independent tests"| D
     E -->|"Self-commissioned review"| R
     E -->|"Routine documentation"| W
@@ -69,14 +87,16 @@ flowchart TD
     W -->|"Task operations"| T
 ```
 
-The graph draws each advanced tier with its base tier. Engineer-Advanced is commissioned only by the parent. Diagnostics-Advanced is commissioned by the parent, or by an Engineer tier whose original assignment authorises it. Reviewer-Advanced is commissioned only by an independent requester with explicit authority, so Engineer and Documentarian never reach it; they pass a Reviewer's escalation request to their requester. Investigator and Task-Clerk never spawn.
+The graph draws each advanced tier with its base tier. Engineer-Advanced is commissioned by the parent, or by a Coordinator whose brief authorises it. Diagnostics-Advanced is commissioned by the parent, by an Engineer tier whose original assignment authorises it, or by a Coordinator with the same grant. Reviewer-Advanced is commissioned only by an independent requester with explicit authority (the parent, or a named requester whose own brief grants it), so Engineer and Documentarian never reach it; they pass a Reviewer's escalation request to their requester. Investigator and Task-Clerk never spawn. Create-Plan and Build-Plan spawn only Investigator and Task-Clerk.
+
+The Task workflow line of the delegation rule names the Coordinator as a requester, so a Coordinator working within its brief may commission Engineer, Diagnostics, Documentarian and Reviewer, as the matrix and graph show. No live Coordinator run has exercised these commissions; see [limitations](limitations.md).
 
 Rules that apply to every row:
 
 - **Depth.** The spawner writes the child's `LEVEL` in the brief: the main thread is 0 and a child is one deeper. An agent spawns only while it holds `Agent` and its level is below 3. Without a `LEVEL`, it spawns if it holds `Agent`. A level-3 agent never spawns, so its brief must carry the task text as received, the diff and the evidence.
-- **Installed children only.** A right to spawn an agent that is not installed falls back to asking the requester. The dependency closure is unchanged: `--agents engineer` adds only Investigator and Diagnostics, and `--agents documentarian` adds only Investigator. In those installations, Reviewer and Task-Clerk requests (and, for `engineer`, Documentarian requests) return to the requester. See [selective installation](../README.md#selective-installation).
-- **Advanced children.** Each needs explicit tier, scope and expenditure authority in the original assignment or from an authorised upstream requester. Immediate parenthood is not enough. Producers never commission Reviewer-Advanced: an Engineer or Documentarian passes a Reviewer's escalation request to its requester.
-- **Handback format.** Engineer, Diagnostics and Documentarian return the fixed handback template (`STATE`, `DONE`, `DECISIONS`, `OPEN QUESTIONS`, `FILES/COMMANDS`, `BLOCKED ON`, `NEXT`, `CONCLUSION / OUTPUT`) only when the brief says `RETURN: handback`. Otherwise they return their standard output contract.
+- **Installed children only.** A right to spawn an agent that is not installed falls back to asking the requester. The dependency closure is unchanged: `--agents engineer` adds only Investigator and Diagnostics, and `--agents documentarian` adds only Investigator. `--agents tasks` adds the six other groups, and no other group adds `tasks`. In installations without a child, Reviewer and Task-Clerk requests (and, for `engineer`, Documentarian requests) return to the requester. See [selective installation](../README.md#selective-installation).
+- **Advanced children.** Each needs explicit tier, scope and expenditure authority in the original assignment or from an authorised upstream requester. Immediate parenthood is not enough. A Coordinator's advanced children need the `ADVANCED TIERS` grant in its brief. Producers never commission Reviewer-Advanced: an Engineer or Documentarian passes a Reviewer's escalation request to its requester.
+- **Handback format.** Engineer, Diagnostics, Documentarian and Coordinator return the fixed handback template (`STATE`, `DONE`, `DECISIONS`, `OPEN QUESTIONS`, `FILES/COMMANDS`, `BLOCKED ON`, `NEXT`, `CONCLUSION / OUTPUT`) only when the brief says `RETURN: handback`. Otherwise they return their standard output contract.
 
 ### Self-commission safeguards
 
@@ -99,10 +119,11 @@ If a safeguard cannot be met, the producer returns the candidate and the request
 - “Verify which config loads this setting.” For substantive source search, request `Investigator`; a targeted known-line read may stay local.
 - “Verify the issue description matches the native task record.” Route retrieval to Task-Clerk. An independent technical judgement about the issue is a separate Reviewer assignment.
 - “Verify the README is consistent with the actual implementation.” Reviewer assesses; Documentarian performs separately authorised routine edits.
+- “Plan this multi-stage migration and track it.” The main thread asks the owner once; on yes, Create-Plan writes the plan, a fresh Reviewer checks it, the owner approves it, and Build-Plan previews and then creates the tickets. Coordinators run each stage's areas, and each ticket's gates apply as usual ([task workflow](task-workflow.md)).
 
 ## Install and inspect
 
-Use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for earlier installations. Snapshot verification distinguishes same-version candidates such as RC1 and Final; other installations are checked against their own manifest. Use the actual owning installer if the upgrade refuses. Native, MCP, task and approval policies are separate. Retain backups, selection, rule destination and knowledge opt-in. Follow [operator setup](operator-setup.md) for the explicit target, shared directory aliases and manifest inventory. A clean full install has nine definitions in six selectable groups; model/effort and dependency closure remain unchanged. Tool and requested approval policies change; see [extensions](extensions.md). No changes to CBM, knowledge stores or recorder schemas. Preserve unrelated `AGENTS.md`/`CLAUDE.md` rules and inspect semantic conflicts; the managed policy is not a replacement for existing higher-priority host policy.
+Use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for earlier installations. Snapshot verification distinguishes same-version candidates such as RC1 and Final; other installations are checked against their own manifest. Use the actual owning installer if the upgrade refuses. Native, MCP, task and approval policies are separate. Retain backups, selection, rule destination and knowledge opt-in. Follow [operator setup](operator-setup.md) for the explicit target, shared directory aliases and manifest inventory. A clean full install has twelve definitions in seven selectable groups; model/effort and dependency closure remain unchanged. Tool and requested approval policies change; see [extensions](extensions.md). No changes to CBM, knowledge stores or recorder schemas. Preserve unrelated `AGENTS.md`/`CLAUDE.md` rules and inspect semantic conflicts; the managed policy is not a replacement for existing higher-priority host policy.
 
 After `install.py check --target "$HARNESS"`, restart the harness and inspect loaded definitions (`/agents` where supported) and actual policy destination. An installation/check is not proof of loaded agents, effective permissions or correct routes. Use explicit named delegation during troubleshooting. Report recovered or unresolved material routing incidents via existing agent incident guidance.
 
@@ -112,7 +133,7 @@ The recorder is off by default. The evaluator [`evals/routing.py`](../evals/rout
 
 ### Controlled live trial procedure
 
-1. Use disposable synthetic workspaces and separate HOME/XDG/harness config, with approved budgets and no production credentials. Freeze original objectives and expected role decisions before inference. The [authored cases](../evals/routing/cases.json) contain truth and synthetic attempts; expose only the original objective and necessary authorised context, not expected labels. Include deliberately ambiguous, denied, unavailable, mixed, local and advanced cases and all six roles. For mixed cases evaluate each delegated unit separately.
+1. Use disposable synthetic workspaces and separate HOME/XDG/harness config, with approved budgets and no production credentials. Freeze original objectives and expected role decisions before inference. The [authored cases](../evals/routing/cases.json) contain truth and synthetic attempts; expose only the original objective and necessary authorised context, not expected labels. Include deliberately ambiguous, denied, unavailable, mixed, local and advanced cases and all six base roles. The authored cases contain no planning-role case (Coordinator, Create-Plan, Build-Plan), so a trial of the `tasks` group needs its own labelled cases. For mixed cases evaluate each delegated unit separately.
 2. Compare RC5 and RC6 on matched tasks, scope, tool profiles, policy destination and model/effort; at least two repeats per variant when authorised. Verify effective role names, load state and actual effects; do not rely on a claimed handback. Predeclare assignments, stop conditions and budgets. Record failed, retried and abandoned attempts as well as successful ones. Independent adjudication is required for quality and acceptance, separately from route adherence.
 3. In the disposable trial only, explicitly enable or configure the existing recorder under an approved policy. Metadata capture is sufficient for routing identities when the hooks supply them; independently retain the task/case mapping. To observe `general-purpose` and other wrong targets, use `--agents all` and inspect root/agent overrides; explicit lists and `off` overrides may hide misrouting. Do not expand an existing live capture policy automatically. Metadata still contains sensitive identities; keep local and private, not remote by default. Check health/dropped events and missing actor/tool/target identities. Hook coverage is not proof of complete capture.
 4. Export the observed session to a new private path outside the project, recorder state and logs. Use the recorder version that owns the hooks. Inspect export and inventory, then label all observed requests and missing expected assignments independently. Use a private directory and mode-0600 files. Use a new output filename; do not overwrite input or existing evidence. Store reports privately; do not copy secrets into labels. Example from the disposable project root, with `TM`, `PRIVATE` and `SESSION_ID` set to the exact release, pre-existing private output directory and observed session ID:
@@ -196,7 +217,7 @@ Use the inventory's canonical session digest and actual request event IDs in a s
 }
 ```
 
-`required_role` is one of the nine exact lower-case definition identities, `local` or `unknown`. Label independent comprehensive Diagnostics and Reviewer gates with `independent_gate: true`; these cannot be replaced by a parent exception. For an independently documented non-gate parent exception, supply `exception: {"blocker_ref":"current-blocker-id","authorisation_ref":"requester-exception-id"}`. These references are assertions, not authenticated approvals; the evaluator does not open them or certify their truth. A denial is not cured by an exception. Use distinct safe identifiers, and bind each observed request at most once. Empty cases and unlabelled requests remain visible. Review observed delegation requests with the original scorer as well; neither tool sees omitted hooks or hidden extension effects. For mixed assignments create separate cases; do not credit a later specialist attempt with erasing a prior bypass.
+`required_role` is one of the twelve exact lower-case definition identities, `local` or `unknown`. The identities are those the recorder recognises, including the planning roles `coordinator`, `create-plan` and `build-plan`. Label independent comprehensive Diagnostics and Reviewer gates with `independent_gate: true`; these cannot be replaced by a parent exception. For an independently documented non-gate parent exception, supply `exception: {"blocker_ref":"current-blocker-id","authorisation_ref":"requester-exception-id"}`. These references are assertions, not authenticated approvals; the evaluator does not open them or certify their truth. A denial is not cured by an exception. Use distinct safe identifiers, and bind each observed request at most once. Empty cases and unlabelled requests remain visible. Review observed delegation requests with the original scorer as well; neither tool sees omitted hooks or hidden extension effects. For mixed assignments create separate cases; do not credit a later specialist attempt with erasing a prior bypass.
 
 `bypass-attempt` means an observed request conflicts with the independently labelled required role, not necessarily a completed write. `observed-specialist` means compatible commissioning and operation identities within the observed child lifetime; terminal failures/incompleteness remain explicit. `observed-specialist-only` means only the labelled observed requests meet that routing condition; it is not completion or acceptance. `exception-claimed`, `local-labelled`, unknown identities and missing evidence never establish an independently verified pass. Role/tier labels do not establish authority or authenticate the reviewer. The report includes request and terminal identities, not payloads. Exit 0 means a report was generated (including violations); exit 2 refuses invalid/unsafe input. Use private files and outputs; no automatic recording, new storage or runtime dependencies.
 

@@ -110,14 +110,18 @@ class TaskClerkRenderingTests(unittest.TestCase):
     run_cli=helpers.InstallerTests.run_cli
     snapshot=helpers.InstallerTests.snapshot
 
-    def test_routing_all_63_group_sets(self):
+    def test_routing_all_127_group_sets(self):
+        # Seven groups now: `tasks` depends on `task-clerk`, so the line follows the closure, not the literal selection.
+        count=0
         for n in range(1,len(I.ROLES)+1):
             for groups in itertools.combinations(I.ROLES,n):
-                rule=I.delegation_text(list(groups))
-                self.assertEqual('task-clerk' in groups,'- Task administration.' in rule)
-                if 'task-clerk' in groups:
+                rule=I.delegation_text(list(groups)); count+=1
+                installed='task-clerk' in I.resolve_roles(list(groups))
+                self.assertEqual(installed,'- Task administration.' in rule)
+                if installed:
                     self.assertIn('MUST delegate task retrieval',rule)
                     self.assertIn('others ask their spawner',rule)
+        self.assertEqual(127,count)
 
     def test_clean_lifecycle_no_extra_runtime_tools(self):
         self.run_cli('install','--agents','task-clerk')

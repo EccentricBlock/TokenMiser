@@ -29,12 +29,18 @@ MAX_OUTPUT = 64 * 1024 * 1024
 _ENGINEERS = frozenset(('engineer', 'engineer-advanced'))
 _DIAGNOSTICS = frozenset(('diagnostics', 'diagnostics-advanced'))
 _REVIEWERS = frozenset(('reviewer', 'reviewer-advanced'))
+# The planning roles: a planner reaches Investigator and Task-Clerk; a Coordinator, as a requester, reaches
+# every worker (an advanced tier only on its brief's grant, which an observation cannot show). Nothing but the
+# main thread starts a planner or a Coordinator.
+_PLANNERS = frozenset(('create-plan', 'build-plan'))
+_COORDINATOR = frozenset(('coordinator',))
 ALLOWED_PARENTS = {
-    'investigator': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'},
-    'diagnostics': _ENGINEERS, 'diagnostics-advanced': _ENGINEERS,
-    'reviewer': _ENGINEERS | {'documentarian'},
-    'documentarian': _ENGINEERS,
-    'task-clerk': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'},
+    'investigator': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'} | _PLANNERS | _COORDINATOR,
+    'engineer': _COORDINATOR, 'engineer-advanced': _COORDINATOR,
+    'diagnostics': _ENGINEERS | _COORDINATOR, 'diagnostics-advanced': _ENGINEERS | _COORDINATOR,
+    'reviewer': _ENGINEERS | {'documentarian'} | _COORDINATOR, 'reviewer-advanced': _COORDINATOR,
+    'documentarian': _ENGINEERS | _COORDINATOR,
+    'task-clerk': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'} | _PLANNERS | _COORDINATOR,
 }
 
 

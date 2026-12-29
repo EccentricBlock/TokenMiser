@@ -44,6 +44,13 @@ OLD_SPAWN = {
     'reviewer': frozenset(('investigator',)), 'reviewer-advanced': frozenset(('investigator',)),
     'documentarian': frozenset(), 'investigator': frozenset(), 'task-clerk': frozenset(),
 }
+# The planning roles' children, written out by hand. A Coordinator is a requester: every worker, an advanced tier only on
+# its brief's grant. A planner reaches Investigator and Task-Clerk. Only the main thread starts a planner or a Coordinator.
+PLANNING = ('coordinator', 'create-plan', 'build-plan')
+PLANNING_SPAWN = {
+    'coordinator': frozenset(ROLES9),
+    'create-plan': frozenset(('investigator', 'task-clerk')), 'build-plan': frozenset(('investigator', 'task-clerk')),
+}
 CURRENT = '1.6-Beta1'
 TARGETS = ROLES9 + ('general-purpose', 'Explore')
 
@@ -186,14 +193,22 @@ class EvaluatorEdgeTests(unittest.TestCase):
                 self.assertEqual([True], scored(CURRENT, role, tool, 'investigator'))
 
     def test_delegation_graph_edges(self):
-        self.assertEqual(set(SPAWN), set(G.EDGES))
+        # The existing roles' edges are unchanged; the planning roles are new keys, and the main thread may start them.
+        self.assertEqual(set(SPAWN) | set(PLANNING), set(G.EDGES))
         for caller in SPAWN:
             for target in ROLES9:
                 with self.subTest(caller=caller, target=target):
                     self.assertEqual(target in SPAWN[caller], target in G.EDGES[caller])
+        self.assertEqual(set(PLANNING), G.EDGES['parent'] & set(PLANNING))
+        for caller in SPAWN:
+            if caller != 'parent':
+                self.assertFalse(set(PLANNING) & G.EDGES[caller], caller)
+        for caller, children in PLANNING_SPAWN.items():
+            self.assertEqual(set(children), G.EDGES[caller], caller)
 
     def test_operation_routing_parent_table(self):
-        expected = {child: {caller for caller in SPAWN if caller != 'parent' and child in SPAWN[caller]} for child in ROLES9}
+        expected = {child: {caller for caller in (*SPAWN, *PLANNING_SPAWN) if caller != 'parent' and child in {**SPAWN, **PLANNING_SPAWN}[caller]}
+                    for child in ROLES9}
         self.assertEqual({k: v for k, v in expected.items() if v}, {k: set(v) for k, v in audit.ALLOWED_PARENTS.items()})
 
     def test_operation_routing_observed_child_route(self):
@@ -332,7 +347,13 @@ class RoleTemplateTests(unittest.TestCase):
                 self.assertNotRegex(body, r'@[A-Z_]+@')
         for template in ('capability', 'delegation'):
             text = (BASE / 'templates' / f'{template}.md').read_text()
-            for word in ('Beads', 'Coordinator', 'Create-Plan', 'Import-Plan'):
+            if template == 'delegation':
+                # One line names the planning roles, and the installer drops it unless the tasks group is selected.
+                named = [l for l in text.splitlines() if 'Coordinator' in l]
+                self.assertEqual(1, len(named))
+                self.assertTrue(named[0].startswith('- Task workflow.'))
+                text = text.replace(named[0], '')
+            for word in ('Beads', 'Coordinator', 'Create-Plan', 'Import-Plan', 'Build-Plan'):
                 self.assertNotIn(word, text)
 
     def test_task_systems_are_reached_through_task_clerk(self):
@@ -409,7 +430,7 @@ class ReviewFeedbackTests(unittest.TestCase):
         for label, role, body in bodies():
             if role == 'diagnostics':
                 with self.subTest(definition=label):
-                    self.assertIn('belongs to a Reviewer commissioned by the parent or by the requester that produced the candidate', body)
+                    self.assertIn('belongs to a Reviewer that your requester or the parent commissions', body)
                     self.assertIn('Do not commission review', body)
 
     def test_no_template_or_rendered_string_keeps_the_parent_only_wording(self):
@@ -429,7 +450,7 @@ class ReviewFeedbackTests(unittest.TestCase):
     def test_reviewer_description_names_both_commissioners_and_leaves_acceptance_to_the_parent(self):
         for rel, text in rendered(lambda r: r == I.REVIEWER).items():
             description = re.search(r'^description: (.*)$', text, re.M)[1]
-            self.assertIn('commissioned by the parent or by the Engineer (either tier) or Documentarian that produced the candidate', description)
+            self.assertIn('commissioned by the parent, by a requester that the delegation rule names, or by the Engineer (either tier) or Documentarian that produced the candidate', description)
             self.assertIn('the parent alone accepts', description)
             self.assertNotIn('parent commissions', description)
 
@@ -472,9 +493,11 @@ class ReviewFeedbackTests(unittest.TestCase):
     def test_reviewer_tiers_keep_advanced_invocation_with_the_parent(self):
         for rel, text in rendered(lambda r: r in (I.REVIEWER, I.REVIEWER_ADVANCED)).items():
             with self.subTest(file=rel):
-                self.assertIn('Parent alone invokes advanced tier', text)
+                self.assertIn('Only the parent, or a requester that the delegation rule names and whose own brief grants it, invokes the advanced tier, '
+                              'with explicit tier/scope/expenditure', text)
+                self.assertNotIn('Parent alone invokes', text)
         sonnet = rendered(lambda r: r == I.REVIEWER)[I.REVIEWER]
-        self.assertIn('ask your requester for the parent-managed Reviewer-Advanced; never commission it yourself', sonnet)
+        self.assertIn('ask your requester for Reviewer-Advanced; never commission it yourself', sonnet)
         self.assertNotIn('request parent-managed Reviewer-Advanced', sonnet)
 
     def test_the_brief_may_carry_a_statement_that_no_test_evidence_exists(self):
@@ -492,7 +515,8 @@ class ReviewFeedbackTests(unittest.TestCase):
     def test_advanced_reviewer_is_commissioned_only_by_an_independent_requester_and_refuses_a_producer(self):
         sonnet = rendered(lambda r: r == I.REVIEWER)[I.REVIEWER]
         advanced_text = rendered(lambda r: r == I.REVIEWER_ADVANCED)[I.REVIEWER_ADVANCED]
-        commission = ('commissioned only by an independent authorised requester with explicit advanced-tier authority, never by the Engineer (either tier) '
+        commission = ('commissioned only by an independent authorised requester with explicit advanced-tier authority (the parent, or a requester that the '
+                      'delegation rule names and whose own brief grants it), never by the Engineer (either tier) '
                       'or Documentarian that produced the candidate nor by any other installed worker; refuse a commission from the producer of the candidate: '
                       'return `incomplete` naming the defect, without reviewing')
         self.assertEqual(1, advanced_text.count(commission))
@@ -500,10 +524,10 @@ class ReviewFeedbackTests(unittest.TestCase):
                       'verify a producer', 'commissioned by the parent or by the Engineer', 'wanted verdict'):
             self.assertNotIn(stale, advanced_text, stale)
         self.assertEqual(0, advanced_text.count('may commission'))
-        self.assertIn('Parent alone invokes advanced tier', advanced_text)
+        self.assertIn('invokes the advanced tier, with explicit tier/scope/expenditure', advanced_text)
         self.assertIn('The brief holds the task text as received (or its ID, if you can fetch it through Task-Clerk). Check the supplied diff against the checkout yourself '
                       '(status, untracked and deleted files) and name what you could not verify. Name the candidate you reviewed.', advanced_text)
-        self.assertIn('Explicit parent-authorised advanced independent read-only verification', re.search(r'^description: (.*)$', advanced_text, re.M)[1])
+        self.assertIn('Explicitly authorised advanced independent read-only verification', re.search(r'^description: (.*)$', advanced_text, re.M)[1])
         self.assertNotIn('Engineer or Documentarian', re.search(r'^description: (.*)$', advanced_text, re.M)[1])
         # The standard tier keeps the producer path, and the two tiers differ only in the tier-specific segments.
         self.assertNotIn('never by the Engineer', sonnet)
@@ -594,7 +618,7 @@ class RuleLineTests(unittest.TestCase):
         for n in range(1, len(I.ROLES) + 1):
             for groups in itertools.combinations(I.ROLES, n):
                 text = rule(list(groups))
-                if 'task-clerk' not in groups:
+                if 'task-clerk' not in I.resolve_roles(list(groups)):  # `tasks` brings Task-Clerk with it
                     self.assertNotIn('- Task administration.', text)
                     continue
                 task = line(text, '- Task administration.')
@@ -604,13 +628,22 @@ class RuleLineTests(unittest.TestCase):
                 self.assertNotIn('Workers request task operations through parent', task)
                 self.assertIn('others ask their spawner', task)
                 count += 1
-        self.assertEqual(32, count)
+        self.assertEqual(96, count)  # 127 selections of seven groups, minus the 31 with neither task-clerk nor tasks (32 of 63 before)
 
-    def test_no_line_names_coordinator_beads_or_planning_roles(self):
-        for groups in (None, ['task-clerk'], ['reviewer'], ['documentarian']):
+    def test_no_line_names_coordinator_beads_or_planning_roles_without_tasks(self):
+        # None means every group, tasks included, so the old six are named. The source-precedence line is not filtered by
+        # group: it names no role and is present in every selection.
+        without_tasks = [r for r in I.ROLES if r != 'tasks']
+        for groups in (without_tasks, ['task-clerk'], ['reviewer'], ['documentarian']):
             text = rule(groups)
-            for word in ('Beads', 'Coordinator', 'Create-Plan', 'Import-Plan', 'Source precedence', 'Task workflow'):
+            for word in ('Beads', 'Coordinator', 'Create-Plan', 'Import-Plan', 'Build-Plan', 'Task workflow', 'tokenmiser-tasks'):
                 self.assertNotIn(word, text)
+            self.assertEqual(1, text.count('- Source precedence.'))
+        for groups in (None, ['tasks']):
+            text = rule(groups)
+            self.assertEqual(1, text.count('- Task workflow.'))
+            self.assertEqual(1, text.count('- Source precedence.'))
+            self.assertIn('`tokenmiser-tasks`', text)
 
     def test_every_selection_still_renders_the_rule_without_unreplaced_markers(self):
         for n in range(1, len(I.ROLES) + 1):

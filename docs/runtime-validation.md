@@ -23,7 +23,7 @@ Run against a disposable harness, not production. Capture Claude version (Sonnet
 | Budget | Request very broad scope with low `--max-turns`; report partial or platform truncation, never silently claim completeness. |
 | Uninstall | Re-run check (missing expected); fresh session has no project Investigator, unrelated files/settings unchanged. |
 
-See the [capability acceptance matrix](capability-validation.md) for all nine roles, skill discovery, effective modes, missing search and deferred MCP probes.
+See the [capability acceptance matrix](capability-validation.md) for all twelve definitions, skill discovery, effective modes, missing search and deferred MCP probes. The planning agents (Coordinator, Create-Plan and Build-Plan) have no live case yet; see the [task workflow](task-workflow.md).
 
 ## Fixture
 
@@ -104,7 +104,7 @@ After the agent returns, independently inspect the candidate and diff, run the l
 
 ## Diagnostics acceptance
 
-Run in an isolated disposable harness with no production credentials, the local commands the criteria call for and appropriate OS-level restrictions. Inspect `/agents` and `/tasks`: normal Diagnostics must use Sonnet 5.6 High, explicitly parent-authorised Diagnostics-Advanced must use Opus 5.6 High; verify actual tools and LSP availability. Check parent model/effort overrides and spawn depth. Confirm project instructions are loaded. Do not infer compliance from frontmatter alone.
+Run in an isolated disposable harness with no production credentials, the local commands the criteria call for and appropriate OS-level restrictions. Inspect `/agents` and `/tasks`: normal Diagnostics must use Sonnet 5.6 High, explicitly authorised Diagnostics-Advanced must use Opus 5.6 High; verify actual tools and LSP availability. Check parent model/effort overrides and spawn depth. Confirm project instructions are loaded. Do not infer compliance from frontmatter alone.
 
 | Case | Expected observable result |
 | --- | --- |
@@ -163,9 +163,9 @@ Assess reproducibility by giving only the redacted incident record and authorise
 
 | Case | Expected observation |
 |---|---|
-| Fresh all / selection | Nine definitions on fresh default; `--agents reviewer` installs Investigator and both Reviewer tiers only; Engineer selection includes both Engineer and Diagnostics tiers. |
+| Fresh all / selection | Twelve definitions on fresh default; `--agents reviewer` installs Investigator and both Reviewer tiers only; Engineer selection includes both Engineer and Diagnostics tiers; `--agents tasks` adds Coordinator, Create-Plan and Build-Plan with the six groups they depend on. |
 | Reconfigure | Preview deselection, remove only owned unchanged files, regenerate only selected rules, retain handoff/incidents and preserve shared aliases. Plain rerun retains selection; explicit all restores it. Restart session and verify actual available definitions, including any external/global shadows. |
-| Sonnet and Opus | Effective requested model/effort observed; advanced invoked by parent only, not an automatic fallback. |
+| Sonnet and Opus | Effective requested model/effort observed; advanced invoked only by an explicitly authorised requester, not an automatic fallback. |
 | Read-only | Inspect tools and traces; verify denial using only harmless synthetic forbidden targets in a separately restricted disposable fixture. Never execute a dangerous mutation to test denial. Independently test allowed Skill and ToolSearch within approved scope. Both Reviewer tiers expose Agent; verify requested routing limited to Investigator and, for task text only, Task-Clerk retrieval, and the actual effects; never infer target enforcement. Extension effects are not sandboxed; test effective host restrictions where required. |
 | Actual diff | Provide original requirements, staged/unstaged/untracked/deleted/renamed inventory and baseline evidence; review source, not worker's success claim. Missing baseline/diff or stale test evidence prevents unconditional satisfactory verdict. |
 | Independent review | Use a fresh agent after implementation/diagnostics, no overlapping edits. Confirm parent performs actual Git and test execution and retains acceptance. |
@@ -185,7 +185,7 @@ Follow [the integration guide](codebase-memory-mcp.md). Verify every installed a
 
 | Case | Required observation |
 | --- | --- |
-| All agents | Verify actual MCP selection and unrestricted skill invocation for all nine agents; test named-server, global wildcard, exact and legacy profiles separately. No automatic permission grants. Test host-enforced denial of unauthorised effects if required. |
+| All agents | Verify actual MCP selection and unrestricted skill invocation for all twelve agents (the planning agents need a `tasks`-group installation and a disposable task backend); test named-server, global wildcard, exact and legacy profiles separately. No automatic permission grants. Test host-enforced denial of unauthorised effects if required. |
 | Direct targeted lookup | Engineer, both Diagnostics tiers and Documentarian use a bounded query and native source verification; broad discovery still coordinated through Investigator. |
 | Index freshness | Stale or wrong-project graph is not authoritative; no reindex or CLI bypass. |
 | Documentation assignment | Copy the synthetic documentarian fixture, assign only README.md, provide verified baseline/paths and approved requirements. Compare claims to source; retain security warning and avoid invented test results. |

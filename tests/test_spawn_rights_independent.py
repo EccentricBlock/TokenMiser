@@ -50,6 +50,7 @@ CHILDREN = {
 }
 SPAWNERS = ('engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', 'documentarian', 'reviewer', 'reviewer-advanced')
 NON_SPAWNERS = ('investigator', 'task-clerk')
+PLANNING = ('coordinator', 'create-plan', 'build-plan')
 
 
 def family(role):
@@ -190,7 +191,7 @@ class SpawnEdgeTests(unittest.TestCase):
         self.assertEqual('unknown', verdict('documentarian', 'reviewer', False)[0])  # allowed edge, no further evidence supplied
 
     def test_graph_edge_table_has_exactly_the_documented_keys(self):
-        self.assertEqual({'parent', *ROLES}, set(G.EDGES))
+        self.assertEqual({'parent', *ROLES, *PLANNING}, set(G.EDGES))  # the planning roles are keys of their own
         for caller in ROLES:
             self.assertEqual({t for t in ROLES if permitted(caller, t, True)}, set(G.EDGES[caller]), caller)
 
@@ -207,13 +208,19 @@ class SpawnEdgeTests(unittest.TestCase):
                     self.assertEqual(permitted(caller.lower(), target, True), routing_accepts(caller, target))
 
     def test_parent_table_in_the_audit_is_the_inverse_of_the_edges(self):
+        # Written out by hand. The main thread starts any role, so it is not listed. A Coordinator commissions every worker
+        # (an advanced tier only on its brief's grant); a planner reaches Investigator and Task-Clerk only.
         expected = {
-            'investigator': {'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'reviewer-advanced', 'documentarian'},
-            'diagnostics': {'engineer', 'engineer-advanced'},
-            'diagnostics-advanced': {'engineer', 'engineer-advanced'},
-            'reviewer': {'engineer', 'engineer-advanced', 'documentarian'},
-            'documentarian': {'engineer', 'engineer-advanced'},
-            'task-clerk': {'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'reviewer-advanced', 'documentarian'},
+            'investigator': {'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'reviewer-advanced', 'documentarian',
+                             'coordinator', 'create-plan', 'build-plan'},
+            'engineer': {'coordinator'}, 'engineer-advanced': {'coordinator'},
+            'diagnostics': {'engineer', 'engineer-advanced', 'coordinator'},
+            'diagnostics-advanced': {'engineer', 'engineer-advanced', 'coordinator'},
+            'reviewer': {'engineer', 'engineer-advanced', 'documentarian', 'coordinator'},
+            'reviewer-advanced': {'coordinator'},
+            'documentarian': {'engineer', 'engineer-advanced', 'coordinator'},
+            'task-clerk': {'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'reviewer-advanced', 'documentarian',
+                           'coordinator', 'create-plan', 'build-plan'},
         }
         self.assertEqual(expected, {k: set(v) for k, v in audit.ALLOWED_PARENTS.items()})
 
@@ -342,6 +349,9 @@ class ToolSurfaceTests(unittest.TestCase):
             'reviewer': ('Read', 'Grep', 'Glob', 'LSP', 'Agent'),
             'documentarian': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Agent'),
             'task-clerk': ('Read', 'Grep', 'Glob'),
+            'coordinator': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+            'create-plan': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+            'build-plan': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
         }, dict(I.NATIVE))
 
     def test_agent_survives_every_mcp_mode_shell_profile_and_permission_mode_for_documentarian(self):
@@ -361,7 +371,7 @@ class ToolSurfaceTests(unittest.TestCase):
             with self.subTest(config=label, definition=rel):
                 self.assertEqual(role not in NON_SPAWNERS, may_spawn(front), front)
                 count += 1
-        self.assertEqual(24 * 9, count)  # nine agent definitions in each of 24 configurations
+        self.assertEqual(24 * 12, count)  # twelve agent definitions (nine specialists, three planning roles that hold Agent) in each of 24 configurations
 
     def test_documentarian_native_part_keeps_its_order_and_gains_no_shell_in_the_disabled_profile(self):
         for label, config in configs():
@@ -403,12 +413,15 @@ class ToolSurfaceTests(unittest.TestCase):
         self.assertIn(b'Agent', text.split(b'---', 2)[1])
 
     def test_group_dependencies_are_unchanged_by_the_new_rights(self):
+        # The six existing groups gain no dependency (one would add files to an installation on upgrade and break `remove`);
+        # only the new `tasks` group depends on them.
         self.assertEqual({'investigator': (), 'diagnostics': ('investigator',), 'engineer': ('investigator', 'diagnostics'),
-                          'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}, dict(I.DEPENDENCIES))
+                          'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': (),
+                          'tasks': ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')}, dict(I.DEPENDENCIES))
         self.assertEqual(['investigator', 'diagnostics', 'engineer'], I.resolve_roles(['engineer']))
         self.assertEqual(['investigator', 'documentarian'], I.resolve_roles(['documentarian']))
         self.assertEqual(['task-clerk'], I.resolve_roles(['task-clerk']))
-        self.assertEqual(('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk'), I.ROLES)
+        self.assertEqual(('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk', 'tasks'), I.ROLES)
 
 
 # -- historical evaluator results --------------------------------------------------------------------------
@@ -578,7 +591,7 @@ HANDBACK_LINES = (
     'CONCLUSION / OUTPUT:', '- <final outcome, artifact, or summary when complete>',
 )
 HANDBACK = '\n'.join(HANDBACK_LINES)
-OTHER_ROLE_NAMES = ('Coordinator', 'Create-Plan', 'Import-Plan')
+OTHER_ROLE_NAMES = ('Coordinator', 'Create-Plan', 'Import-Plan', 'Build-Plan')
 STALE = (
     'You are a leaf', 'not Agent', 'no further delegation', 'further delegation', 'Beads', 'beads', 'bd ', 'Dolt',
     'never an installed worker', 'only by an authorised non-specialist parent', 'No child except Investigator, including',
@@ -707,7 +720,7 @@ class DefinitionTests(unittest.TestCase):
         def check(rel, front, body):
             if rel == I.REVIEWER_ADVANCED:
                 return
-            self.assertIn('commissioned by an authorised non-specialist parent, or by the Engineer (either tier) or Documentarian that produced the candidate and never by another installed worker', body)
+            self.assertIn('commissioned by an authorised non-specialist parent, by a requester that the delegation rule names, or by the Engineer (either tier) or Documentarian that produced the candidate, and never by another installed worker', body)
             pattern = r"A producer's brief must hold the task text as received .*the actual diff including untracked and deleted files, and the test or check evidence, or a statement that none exists, and must state no conclusion"
             self.assertRegex(body, pattern)
             self.assertEqual(1, len(re.findall(pattern, body)))
@@ -718,11 +731,12 @@ class DefinitionTests(unittest.TestCase):
             self.assertIn("or you verify a producer's diff yourself against the checkout", body)
             self.assertNotIn('commissioned only by an independent authorised requester', body)
             self.assertNotIn('The brief holds the task text as received', body)
-            self.assertIn('Parent alone invokes advanced tier', body)
+            self.assertIn('Only the parent, or a requester that the delegation rule names and whose own brief grants it, invokes the advanced tier, with explicit tier/scope/expenditure', body)
         self.check_each(('reviewer',), check)
 
     def test_reviewer_advanced_is_never_commissioned_by_a_producer_and_carries_no_producer_brief(self):
-        commissioner = ('commissioned only by an independent authorised requester with explicit advanced-tier authority, '
+        commissioner = ('commissioned only by an independent authorised requester with explicit advanced-tier authority '
+                        '(the parent, or a requester that the delegation rule names and whose own brief grants it), '
                         'never by the Engineer (either tier) or Documentarian that produced the candidate nor by any other installed worker; '
                         'refuse a commission from the producer of the candidate: return `incomplete` naming the defect, without reviewing')
         brief = ('The brief holds the task text as received (or its ID, if you can fetch it through Task-Clerk). '
@@ -739,7 +753,7 @@ class DefinitionTests(unittest.TestCase):
             self.assertEqual(1, body.count(commissioner))
             self.assertEqual(1, body.count(brief))
             self.assertIn('or you verify the supplied diff yourself against the checkout as above', body)
-            self.assertIn('Parent alone invokes advanced tier', body)
+            self.assertIn('Only the parent, or a requester that the delegation rule names and whose own brief grants it, invokes the advanced tier, with explicit tier/scope/expenditure', body)
             self.assertIn('Do not execute tests', body)
             for wording in producer_wording:
                 self.assertNotIn(wording, body)
@@ -839,9 +853,11 @@ class DefinitionTests(unittest.TestCase):
 # -- delegation rule ---------------------------------------------------------------------------------------
 
 PREFIX_ROLE = {'- Investigation.': 'investigator', '- Engineering.': 'engineer', '- Diagnostics.': 'diagnostics',
-               '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk'}
+               '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk',
+               '- Task workflow.': 'tasks'}
 DEPS = {'investigator': (), 'diagnostics': ('investigator',), 'engineer': ('investigator', 'diagnostics'),
-        'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}
+        'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': (),
+        'tasks': ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')}
 
 
 def rule(groups=None):
@@ -865,18 +881,19 @@ class RuleTests(unittest.TestCase):
     def test_each_line_appears_exactly_when_its_group_is_in_the_dependency_closure(self):
         template = (BASE / 'templates/delegation.md').read_text().splitlines(keepends=True)
         seen = 0
-        for n in range(1, 7):
+        for n in range(1, 8):
             for selection in itertools.combinations(I.ROLES, n):
                 text = rule(list(selection))
                 wanted = closure(selection)
                 with self.subTest(selection=selection):
                     for prefix, role in PREFIX_ROLE.items():
                         self.assertEqual(1 if role in wanted else 0, sum(l.startswith(prefix) for l in text.splitlines()), prefix)
+                    self.assertEqual(1, sum(l.startswith('- Source precedence.') for l in text.splitlines()))  # in every selection
                     self.assertEqual(1, text.count('- Specialist routing.'))
                     expected = ''.join(l for l in template if not any(l.startswith(p) and r not in wanted for p, r in PREFIX_ROLE.items()))
                     self.assertEqual(expected, text)
                     seen += 1
-        self.assertEqual(63, seen)
+        self.assertEqual(127, seen)  # seven groups; 63 with six
         self.assertEqual(rule(None), rule(['all']))
         self.assertEqual(rule(None), rule(list(I.ROLES)))
 
@@ -887,12 +904,12 @@ class RuleTests(unittest.TestCase):
         self.assertNotRegex(text, r'(?i)beads')
         self.assertIn('bounded units of work', text)
         self.assertNotIn('Reviewer-Advanced', text)
-        self.assertIn('never an installed worker, including `Engineer-Advanced`', text)  # who may commission an Engineer is unchanged
+        self.assertIn('Any other installed worker, including `Engineer-Advanced`, never commissions Engineer.', text)
 
     def test_review_line_lets_only_the_producer_commission_and_only_under_every_safeguard(self):
         text = line(rule(), '- Review.')
         self.assertNotIn('no worker (including', text)
-        self.assertIn('no installed worker commissions review except the Engineer (either tier) or Documentarian that produced the candidate, and only with all of these', text)
+        self.assertIn('no other installed worker commissions review except the Engineer (either tier) or Documentarian that produced the candidate, and that producer only with all of these', text)
         self.assertNotIn('except the Engineer or Documentarian', text)
         for fragment in ('a fresh Reviewer that did not produce the candidate', 'the task text as received (or its ID, if the Reviewer can fetch it)',
                          'the actual diff including untracked and deleted files, and the test or check evidence, or a statement that none exists, with no conclusion or wanted verdict from the producer',
@@ -939,12 +956,22 @@ class RuleTests(unittest.TestCase):
             self.assertNotIn('Task administration', rule(selection))
             self.assertNotIn('taskmaster', rule(selection))
 
-    def test_no_line_mentions_the_other_roles_or_a_ticket_workflow(self):
-        for selection in (None, ['task-clerk'], ['reviewer'], ['documentarian'], ['engineer']):
+    def test_no_line_mentions_the_other_roles_or_a_ticket_workflow_without_tasks(self):
+        # `None` selects every group, tasks included, so the old six are named. The source-precedence line is unfiltered:
+        # it must be present in every selection, with or without tasks.
+        old_six = [r for r in I.ROLES if r != 'tasks']
+        for selection in (old_six, ['task-clerk'], ['reviewer'], ['documentarian'], ['engineer']):
             text = rule(selection)
-            for word in OTHER_ROLE_NAMES + ('Beads', 'Source precedence', 'Task workflow', 'tokenmiser-tasks'):
+            for word in OTHER_ROLE_NAMES + ('Beads', 'Task workflow', 'tokenmiser-tasks'):
                 self.assertNotIn(word, text)
+            self.assertEqual(1, text.count('- Source precedence.'))
             self.assertNotRegex(text, r'@[A-Z][A-Z_]*@')
+        for selection in (None, ['tasks']):
+            text = rule(selection)
+            self.assertEqual(1, text.count('- Source precedence.'))
+            self.assertEqual(1, text.count('- Task workflow.'))
+            self.assertIn('Coordinator', text)
+            self.assertNotIn('Beads', text)
 
     def test_agents_md_block_carries_the_same_rule(self):
         meta = {'created': False, 'newline': 'LF', 'separator': 0}

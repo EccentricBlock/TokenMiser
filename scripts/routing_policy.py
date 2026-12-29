@@ -22,7 +22,7 @@ import routing_enforcement as enforcement
 from cbm_protocol import strict_json
 
 EVENTS=('SubagentStart','SubagentStop','PreToolUse','PostToolUse','PostToolUseFailure')
-ROLES={'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk'}
+ROLES={'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk','coordinator','create-plan','build-plan'}
 NATIVE={'Read','Glob','Grep','Edit','Write','Bash','Agent','Task','Skill','ToolSearch','ListSkills','SearchSkills','LSP'}
 SAFE=re.compile(r'[A-Za-z0-9_.:-]{1,160}\Z',re.ASCII)
 EXACT=re.compile(r'mcp__[A-Za-z0-9_-]{1,100}__[A-Za-z0-9_-]{1,100}\Z',re.ASCII)

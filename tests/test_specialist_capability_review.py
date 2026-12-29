@@ -66,7 +66,7 @@ class CapabilityReviewTests(unittest.TestCase):
         for row in C.status(self.root)['agents']:
             role=row['definition'];pol=row['declared_policy']
             self.assertIn('tools',pol);self.assertEqual('explicit',row['skill_request']);self.assertNotEqual('host-inherited',row['mcp_selection']['mode'])
-            self.assertEqual(role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk'),P.NOTEBOOK in pol.get('disallowedTools',[]))
+            self.assertEqual(role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk','coordinator','create-plan','build-plan'),P.NOTEBOOK in pol.get('disallowedTools',[]))
             self.assertNotIn('mcp__ide__*',pol.get('disallowedTools',[]))
     def test_reviewer_only_guard_stable_across_investigator_profiles(self):
         cfg=self.binding({**CFG,'shell_profiles':{'reviewer':'read-only'}},'reviewer')

@@ -49,7 +49,7 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 Task Clerk handles delegated lossless reads and extraction as well as authorised administration. See [Task Clerk](task-clerk.md).
 
 ## Specialist authority
-Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery and Task-Clerk retrieval directly. Parent retains independent acceptance. See [Engineer](engineering.md) for role constraints and [clean replacement](user-guide.md#clean-replacement-and-recovery) for lifecycle.
+Engineer selection bundles Engineer-Advanced (explicit approval only, from the parent or a Coordinator within its brief's grant); both Reviewer tiers may request only Investigator discovery and Task-Clerk retrieval directly. Create-Plan and Build-Plan (the `tasks` group) request only Investigator and Task-Clerk, and a Coordinator dispatches workers under its brief's grant; see [task workflow](task-workflow.md). Parent retains independent acceptance. See [Engineer](engineering.md) for role constraints and [clean replacement](user-guide.md#clean-replacement-and-recovery) for lifecycle.
 
 For schema-4 ownership and upgrade rollback details, see [evaluation harness](evaluation-harness.md#ownership-and-rollback).
 

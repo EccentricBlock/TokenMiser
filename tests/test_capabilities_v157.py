@@ -42,8 +42,8 @@ class CapabilityInstallerTests(unittest.TestCase):
             self.assertNotIn('Monitor',names); self.assertNotIn('SendMessage',names)
             self.assertNotIn('EnterWorktree',names); self.assertNotIn('NotebookEdit',names)
             self.assertIn('Bash', names)
-            self.assertEqual(role.startswith(('engineer','diagnostics','reviewer','documentarian')),'Agent' in names)
-            self.assertEqual(role.startswith(('engineer','diagnostics','documentarian')),'Edit' in names)
+            self.assertEqual(role.startswith(('engineer','diagnostics','reviewer','documentarian','coordinator','create-plan','build-plan')),'Agent' in names)
+            self.assertEqual(role.startswith(('engineer','diagnostics','documentarian','coordinator','create-plan','build-plan')),'Edit' in names)
             self.assertEqual(role!='task-clerk','LSP' in names)
             self.assertEqual(role != 'task-clerk', 'mcp__codebase-memory-mcp__*' in names)
             if role == 'task-clerk':
@@ -106,7 +106,7 @@ class CapabilityInstallerTests(unittest.TestCase):
     def test_static_status_is_not_runtime_readiness(self):
         self.assertFalse(C.status(self.root)['installed'])
         self.run_cli('install'); before=self.snapshot(); result=C.status(self.root)
-        self.assertEqual('match',result['static_status']); self.assertEqual(9,len(result['agents']))
+        self.assertEqual('match',result['static_status']); self.assertEqual(12,len(result['agents']))
         self.assertFalse(result['runtime_readiness_established'])
         self.assertTrue(all(a['effective_tools']=='unknown' for a in result['agents']))
         self.assertEqual(before,self.snapshot())

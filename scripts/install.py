@@ -43,11 +43,23 @@ DOCUMENTARIAN = '.claude/agents/documentarian.md'
 FILES[DOCUMENTARIAN] = 'documentarian.md'
 TASK_CLERK = '.claude/agents/task-clerk.md'
 FILES[TASK_CLERK] = 'task-clerk.md'
+# The `tasks` group: three planning and coordination agents, one helper script and the main-thread skill.
+COORDINATOR = '.claude/agents/coordinator.md'
+CREATE_PLAN = '.claude/agents/create-plan.md'
+BUILD_PLAN = '.claude/agents/build-plan.md'
+PLAN_TOOL = '.claude/tokenmiser/plan_tool.py'
+FILES[COORDINATOR] = 'coordinator.md'
+FILES[CREATE_PLAN] = 'create-plan.md'
+FILES[BUILD_PLAN] = 'build-plan.md'
+FILES[PLAN_TOOL] = 'plan_tool.py'
 # Explicit opt-in; do not change default file set or grant any new permissions.
 KNOWLEDGE_FILES = {'.claude/skills/tokenmiser-knowledge/'+name: 'skills/tokenmiser-knowledge/'+name
                    for name in ('SKILL.md','references/consume.md','references/contribute.md',
                                 'references/curate.md','references/provenance.md','references/applicability.md','references/lifecycle.md')}
-ALL_FILES = set(FILES) | set(KNOWLEDGE_FILES)
+# The tasks skill is rendered only with the `tasks` group, from the repository's skills directory (not templates/).
+TASK_SKILL_FILES = {'.claude/skills/tokenmiser-tasks/'+name: 'skills/tokenmiser-tasks/'+name
+                    for name in ('SKILL.md','references/planning.md','references/plan-review.md','references/execution.md')}
+ALL_FILES = set(FILES) | set(KNOWLEDGE_FILES) | set(TASK_SKILL_FILES)
 # Knowledge files that every release offering the knowledge option rendered (a test recomputes this from the
 # snapshots). An installation that records the option must own all of them; do not grow this set for new files.
 KNOWLEDGE_REQUIRED = frozenset(KNOWLEDGE_FILES)
@@ -57,12 +69,16 @@ KNOWLEDGE_REQUIRED = frozenset(KNOWLEDGE_FILES)
 RETIRED_FILES = frozenset()
 CONFIG_KEYS = frozenset({'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit',
                          'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode', 'shell_profiles', 'shell_guard'})
-ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')
+ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk', 'tasks')
+# `tasks` needs every group its agents may spawn. No other group depends on it, and the existing groups
+# gain no dependency, so an upgrade never adds files to an installation that did not choose `tasks`.
 DEPENDENCIES = {'investigator': (), 'diagnostics': ('investigator',),
-                'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}
+                'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': (),
+                'tasks': ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')}
 ROLE_FILES = {'investigator': INVESTIGATION_FILES - {'.claude/rules/tokenmiser-delegation.md'},
               'engineer': {ENGINEER, ENGINEER_ADVANCED}, 'diagnostics': {DIAGNOSTICS, DIAGNOSTICS_ADVANCED},
-              'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}, 'task-clerk': {TASK_CLERK}}
+              'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}, 'task-clerk': {TASK_CLERK},
+              'tasks': {COORDINATOR, CREATE_PLAN, BUILD_PLAN, PLAN_TOOL, *TASK_SKILL_FILES}}
 RULE = '.claude/rules/tokenmiser-delegation.md'
 AGENTS_MD = 'AGENTS.md'
 ANCHOR = '<!-- TOKENMISER — AGENT DELEGATION -->'.encode('utf-8')
@@ -220,7 +236,8 @@ def check_listed(owned):
 
 def delegation_text(roles=None):
     prefixes = {'- Investigation.': 'investigator', '- Engineering.': 'engineer',
-                '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk'}
+                '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk',
+                '- Task workflow.': 'tasks'}
     selected = resolve_roles(roles)
     lines = (BASE / 'templates' / 'delegation.md').read_text(encoding='utf-8').splitlines(keepends=True)
     return ''.join(line for line in lines if not any(line.startswith(prefix) and role not in selected
@@ -260,13 +277,16 @@ def state(root):
 
 GUARD_ROLES = ('investigator', 'reviewer', 'reviewer-advanced')
 SHELL_ROLES = (*GUARD_ROLES, 'documentarian', 'task-clerk')
+# Roles whose shell is not configurable here: they always inherit the host's Bash.
+PLANNING_ROLES = ('coordinator', 'create-plan', 'build-plan')
+INHERITED_SHELL_ROLES = ('engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', *PLANNING_ROLES)
 
 
 def shell_profile(rel, config):
     name = Path(rel).stem
     requested = config.get('shell_profiles', {}).get(name, 'inherited')
     if name not in SHELL_ROLES:
-        return {'requested': 'unchanged', 'effective': 'inherited' if name in ('engineer','engineer-advanced','diagnostics','diagnostics-advanced') else 'disabled', 'qualification':'not-applicable'}
+        return {'requested': 'unchanged', 'effective': 'inherited' if name in INHERITED_SHELL_ROLES else 'disabled', 'qualification':'not-applicable'}
     active = name in config.get('shell_guard',{}).get('roles',[])
     return {'requested': requested, 'effective': 'disabled' if requested == 'read-only' and not active else requested,
             'qualification': ('configured-from-canaries; fresh-session verification required' if active else 'pending-native-canaries') if requested == 'read-only' else 'not-applicable'}
@@ -342,6 +362,9 @@ NATIVE = {
     'reviewer': ('Read', 'Grep', 'Glob', 'LSP', 'Agent'),
     'documentarian': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Agent'),
     'task-clerk': ('Read', 'Grep', 'Glob'),
+    'coordinator': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+    'create-plan': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+    'build-plan': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
 }
 EXTENSIONS = ('Skill', 'ToolSearch', 'ListSkills', 'SearchSkills')
 # Default trusted host inheritance. Inheritance remains an open-ended native pool;
@@ -372,7 +395,7 @@ def tool_policy(rel, config):
     legacy = task_mode == 'legacy' if task_mode else config.get('legacy_inherit') and (not task or 'task_mcp_servers' not in config)
     if inherited and legacy:
         denied = ['NotebookEdit', *LEGACY_EXTRA]
-        if role in ('investigator','reviewer','documentarian','task-clerk'):
+        if role in ('investigator','reviewer','documentarian','task-clerk', *PLANNING_ROLES):
             denied.append('mcp__ide__executeCode')
         if 'Bash' not in native:
             denied += ['Bash']
@@ -396,7 +419,7 @@ def tool_policy(rel, config):
     else:
         selectors = config.get('task_tools', []) if task else names(config)
     policy = {'permissionMode': mode, 'tools': native + selectors + list(EXTENSIONS)}
-    if role in ('investigator','reviewer','documentarian','task-clerk'):
+    if role in ('investigator','reviewer','documentarian','task-clerk', *PLANNING_ROLES):
         policy['disallowedTools'] = ['mcp__ide__executeCode']
     return policy
 
@@ -438,10 +461,18 @@ def task_mcp_warning(config):
     return None
 
 
-def task_shell_warning(config):
-    """The default backend needs Bash: a Task-Clerk without it can only serve a brief that names Linear."""
+def task_shell_warning(config, roles=()):
+    """The default backend needs Bash: a Task-Clerk without it can only serve a brief that names Linear.
+
+    One notice serves both cases. With the `tasks` group selected the planning workflow depends on that
+    Task-Clerk too, so the same notice says so rather than printing a second one.
+    """
     if shell_profile(TASK_CLERK, config)['effective'] == 'disabled':
-        return 'Task-Clerk shell profile is disabled, so a brief with the default taskmaster backend is blocked; only a brief naming Linear, or supplied-data extraction, can proceed.'
+        text = 'Task-Clerk shell profile is disabled, so a brief with the default taskmaster backend is blocked; only a brief naming Linear, or supplied-data extraction, can proceed.'
+        if 'tasks' in roles:
+            text += (' The tasks group is selected: its planning and execution workflow reads and writes every ticket through Task-Clerk,'
+                     ' so it cannot work on the taskmaster backend until you set the Task-Clerk shell profile to inherited.')
+        return text
     return None
 
 
@@ -481,7 +512,7 @@ def edit_named_servers(config, task, additions, removals):
 
 
 RETRIEVAL_TEMPLATES = frozenset({'investigator.md', 'engineer.md', 'diagnostics.md',
-                                 'reviewer.md', 'documentarian.md'})
+                                 'reviewer.md', 'documentarian.md', 'coordinator.md', 'create-plan.md', 'build-plan.md'})
 RETRIEVAL_MARKER = '@RETRIEVAL_CONTRACT@'
 
 
@@ -601,8 +632,8 @@ def render_shell_authority(template, body, profile, config):
 
 
 REVIEWER_COMMISSION = {
-    False: 'commissioned by an authorised non-specialist parent, or by the Engineer (either tier) or Documentarian that produced the candidate and never by another installed worker',
-    True: 'commissioned only by an independent authorised requester with explicit advanced-tier authority, never by the Engineer (either tier) or Documentarian that produced the candidate nor by any other installed worker; '
+    False: 'commissioned by an authorised non-specialist parent, by a requester that the delegation rule names, or by the Engineer (either tier) or Documentarian that produced the candidate, and never by another installed worker',
+    True: 'commissioned only by an independent authorised requester with explicit advanced-tier authority (the parent, or a requester that the delegation rule names and whose own brief grants it), never by the Engineer (either tier) or Documentarian that produced the candidate nor by any other installed worker; '
           'refuse a commission from the producer of the candidate: return `incomplete` naming the defect, without reviewing',
 }
 REVIEWER_BRIEF = {
@@ -629,21 +660,21 @@ def render(config, agents_md=False, roles=None):
             advanced = rel == ENGINEER_ADVANCED
             content = (content.replace('@ENGINEER_NAME@', 'Engineer-Advanced' if advanced else 'Engineer')
                        .replace('@ENGINEER_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
-                       .replace('@ENGINEER_DESCRIPTION@', 'Explicit parent-authorised high-risk or model-limited implementation of an approved unit of work; never auto-select for routine work or independent verification.' if advanced else 'Required for approved substantive implementation, defect remediation and behavioural code or configuration changes, including basic regression tests and local checks. Not independent review or project planning; escalate material decisions.')
-                       .replace('@ENGINEER_TIER@', 'Opus tier: require explicit parent scope and expenditure approval; no further model escalation.' if advanced else 'Sonnet default: request parent-managed Engineer-Advanced only for model-limited or high-risk work.'))
+                       .replace('@ENGINEER_DESCRIPTION@', 'Explicitly authorised high-risk or model-limited implementation of an approved unit of work; never auto-select for routine work or independent verification.' if advanced else 'Required for approved substantive implementation, defect remediation and behavioural code or configuration changes, including basic regression tests and local checks. Not independent review or project planning; escalate material decisions.')
+                       .replace('@ENGINEER_TIER@', 'Opus tier: require explicit scope and expenditure approval in your brief, from the parent or from a requester that the delegation rule names and whose own brief grants it; no further model escalation.' if advanced else 'Sonnet default: ask your requester for Engineer-Advanced only for model-limited or high-risk work; never invoke it yourself.'))
         if template == 'diagnostics.md':
             advanced = rel == DIAGNOSTICS_ADVANCED
             content = (content.replace('@DIAGNOSTICS_NAME@', 'Diagnostics-Advanced' if advanced else 'Diagnostics')
                        .replace('@DIAGNOSTICS_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
                        .replace('@DIAGNOSTICS_DESCRIPTION@', 'Explicitly authorised advanced diagnostics, executable validation and independent test engineering for complex or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent requirements-driven test engineering, executable verification, build/test/log troubleshooting and security or invariant testing. Assess tests for this work; independent read-only assurance belongs to Reviewer.')
-                       .replace('@DIAGNOSTICS_TIER@', 'Opus escalation tier: consume the prior attempt evidence; do not repeat discovery or escalate to another agent.' if advanced else 'Sonnet default tier: request parent-managed Opus escalation for model-limited blockers.'))
+                       .replace('@DIAGNOSTICS_TIER@', 'Opus escalation tier: consume the prior attempt evidence; do not repeat discovery or escalate to another agent.' if advanced else 'Sonnet default tier: ask your requester for Opus escalation for model-limited blockers.'))
         if template == 'reviewer.md':
             advanced = rel == REVIEWER_ADVANCED
             content = (content.replace('@REVIEWER_NAME@', 'Reviewer-Advanced' if advanced else 'Reviewer')
                        .replace('@REVIEWER_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
                        .replace('@REVIEWER_COMMISSION@', REVIEWER_COMMISSION[advanced]).replace('@REVIEWER_BRIEF@', REVIEWER_BRIEF[advanced]).replace('@REVIEWER_DIFF@', REVIEWER_DIFF[advanced])
-                       .replace('@REVIEWER_DESCRIPTION@', 'Explicit parent-authorised advanced independent read-only verification and audit for complex, high-risk or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent read-only verification (including "Verify X" against known criteria), review and audit of implementations, agent claims, findings, controls, architecture, documentation and test evidence. No test execution or changes; commissioned by the parent or by the Engineer (either tier) or Documentarian that produced the candidate; the parent alone accepts.')
-                       .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: for model-limited or high-risk review, ask your requester for the parent-managed Reviewer-Advanced; never commission it yourself.')
+                       .replace('@REVIEWER_DESCRIPTION@', 'Explicitly authorised advanced independent read-only verification and audit for complex, high-risk or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent read-only verification (including "Verify X" against known criteria), review and audit of implementations, agent claims, findings, controls, architecture, documentation and test evidence. No test execution or changes; commissioned by the parent, by a requester that the delegation rule names, or by the Engineer (either tier) or Documentarian that produced the candidate; the parent alone accepts.')
+                       .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: for model-limited or high-risk review, ask your requester for Reviewer-Advanced; never commission it yourself.')
                        )
         if template == 'runtime-skill.md':
             content = content.replace('@SKILL_NAME@', Path(rel).parent.name)
@@ -667,6 +698,8 @@ def render(config, agents_md=False, roles=None):
         result[rel] = content.encode('utf-8')
     if config.get('knowledge'):
         result.update({rel: (BASE / source).read_bytes() for rel,source in KNOWLEDGE_FILES.items()})
+    chosen = selected_files(roles, agents_md)
+    result.update({rel: (BASE / source).read_bytes() for rel, source in TASK_SKILL_FILES.items() if rel in chosen})
     return result
 
 
@@ -1439,7 +1472,7 @@ def main(argv=None):
                 if 'task-clerk' in roles:
                     selection = mcp_selection(TASK_CLERK, config)
                     print('Task MCP access: ' + selection['mode'] + ('; selectors: ' + ', '.join(selection['selectors']) if selection['selectors'] else ''))
-                    for warning in (task_mcp_warning(config), task_shell_warning(config)):
+                    for warning in (task_mcp_warning(config), task_shell_warning(config, roles)):
                         if warning:
                             print('NOTICE: ' + warning)
                 print('Permission mode: ' + config.get('permission_mode', 'default') + ' (requested only)')

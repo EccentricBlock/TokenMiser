@@ -25,7 +25,7 @@ def run(name):
             cfg={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
             install.apply(root,install.plan(root,'install',cfg,None,None,False,['all']))
             raw,state=install.state(root);check('schema-4',state['schema']==4 and state['release_id']==install.RELEASE_ID)
-            check('all-nine',len([p for p in state['files'] if p.startswith('.claude/agents/')])==9)
+            check('all-twelve',len([p for p in state['files'] if p.startswith('.claude/agents/')])==12)
             check('owned-check',all(a==b for _,a,b in install.plan(root,'check',state['config'],raw,state)))
             install.apply(root,install.plan(root,'uninstall',state['config'],raw,state))
             check('uninstalled',install.state(root)==(None,None));check('preserved-user-file',(root/'user.txt').read_bytes()==before)

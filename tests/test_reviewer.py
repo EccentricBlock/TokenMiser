@@ -52,7 +52,7 @@ class ReviewerTests(unittest.TestCase):
                 self.assertNotIn(token, front)
             self.assertNotIn('@REVIEWER_', text)
             for token in ('changes-required', 'satisfactory-for-scope', 'incomplete', 'minimal redacted reproduction',
-                          'non-mutating static analysis', 'Do not execute tests', 'Parent alone invokes', 'Re-review after relevant changes'):
+                          'non-mutating static analysis', 'Do not execute tests', 'invokes the advanced tier, with explicit tier/scope/expenditure', 'Re-review after relevant changes'):
                 self.assertIn(token, text)
         self.run_cli('check')
 

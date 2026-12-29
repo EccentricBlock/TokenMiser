@@ -30,8 +30,9 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 | reviewer | Reviewer, Reviewer-Advanced | Investigator |
 | documentarian | Documentarian | Investigator |
 | task-clerk | Task Clerk | None |
+| tasks | Coordinator, Create-Plan, Build-Plan | Investigator, Diagnostics, Engineer, Reviewer, Documentarian, Task-Clerk |
 
-`--agents all` or no selection on a fresh harness installs nine definitions. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer tiers, Diagnostics tiers, Documentarian and Task Clerk. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime. Spawn rights follow what is installed: when a child a role may spawn is not installed, the role asks its requester. An `engineer` installation (Investigator and Diagnostics) therefore sends Reviewer, Documentarian and Task Clerk requests back to the requester. See [spawn rights](specialist-routing.md#spawn-rights).
+`--agents all` or no selection on a fresh harness installs twelve definitions in seven groups. `--agents reviewer documentarian` installs Investigator, both Reviewer tiers and Documentarian. Re-running without selection retains the dependency-closed current set. An upgrade never adds the `tasks` group unless `--agents` names `tasks` or `all`. The `tasks` group is the [planning and task workflow](task-workflow.md); its agents need Opus 5.6 and a working task backend. Selection is the entire desired set, not additive; e.g. `--agents reviewer` after a full install removes owned unchanged Engineer tiers, Diagnostics tiers, Documentarian, Task Clerk and the `tasks` agents. An unavailable agent never waives mandatory review/testing policy. Always preview narrowing. Individual advanced tiers cannot be installed separately; their selection remains parent-controlled at runtime. Spawn rights follow what is installed: when a child a role may spawn is not installed, the role asks its requester. An `engineer` installation (Investigator and Diagnostics) therefore sends Reviewer, Documentarian and Task Clerk requests back to the requester. See [spawn rights](specialist-routing.md#spawn-rights).
 
 ## Natural-language management
 
@@ -83,13 +84,15 @@ harness/
 ├── .agents/agents/                   # if using the exact supported alias
 ├── .agents/skills/tokenmiser/         # installer source, placed by operator
 └── .claude/
-    ├── agents/                       # physical or supported alias; nine names on full install
+    ├── agents/                       # physical or supported alias; twelve names on full install
     ├── skills/                       # physical or supported alias
     │   ├── investigate/SKILL.md
-    │   └── investigate-codebase/SKILL.md
+    │   ├── investigate-codebase/SKILL.md
+    │   └── tokenmiser-tasks/SKILL.md  # tasks group only, with its references
     ├── rules/tokenmiser-delegation.md # only if not using AGENTS.md
     ├── tokenmiser/
     │   ├── corpus.py
+    │   ├── plan_tool.py               # tasks group only
     │   └── verify_evidence.py
     └── tokenmiser-install.json
 ```
@@ -109,6 +112,10 @@ Use the existing main agent with an explicit named delegation and objective. [Sp
 - Diagnostics: `Use Diagnostics to independently test the approved tenant isolation and conservation requirements. Only modify tests/..., run the test commands the criteria call for; report product defects separately.` If unresolved, requester decides whether Diagnostics-Advanced is warranted.
 - Reviewer: `Use Reviewer against the original requirement IDs, verified complete diff including untracked files, current source and actual test results; report blocking findings and limitations.` Scoped read-only shell/static analysis, no writes or test execution; only direct bounded Investigator discovery and Task-Clerk task retrieval, with parent fallback. Parent supplies further evidence. Use Reviewer-Advanced only for authorised high-risk/model-limited work.
 - Documentarian: `Use Documentarian to update docs/usage.md from approved changes; keep normative requirements and executable sections unchanged, provide source references and unrun checks.` Scoped shell for documentation generation/validation; delegation only to Investigator, Reviewer (self-commissioned review under the safeguards) and Task-Clerk where installed. Parent independently verifies required checks and acceptance.
+
+## Planning and task workflow
+
+Install the `tasks` group only if you want TokenMiser to plan a multi-stage objective, track it as tickets and run it stage by stage. It adds Coordinator, Create-Plan and Build-Plan, a plan helper and the `tokenmiser-tasks` skill, and it needs a task backend that Task-Clerk can reach. The workflow asks you once before it starts, and it needs your approval of the plan and of the import preview before it creates anything. The workflow is unverified in live use; see [task workflow](task-workflow.md), [operator setup](operator-setup.md#planning-and-task-workflow-tasks-group) and [limitations](limitations.md).
 
 ## Handoff, review and incident handling
 
@@ -132,7 +139,7 @@ Registered snapshots cover v1.5.5, v1.5.6-RC1, v1.5.6 Final, v1.5.7-RC1, v1.5.7 
 
 A failed verification never falls back to a weaker path. It lists each mismatched file, changes nothing and names `--ignore-hashes` as the explicit alternative. An installed version newer than this release is reported as a downgrade. If the two versions cannot be ordered, the notice says so and does not call the change an upgrade or a downgrade. Current-release `upgrade` is idempotent when no changes are requested.
 
-**Agent groups.** A manifest that records no agent groups needs `--agents`, and the groups named must own every listed file. Without `--agents` the recorded groups are kept. As with `install`, `--agents` sets the whole desired set: groups are added only when named, and a narrower set removes owned, unchanged files of the groups it drops.
+**Agent groups.** A manifest that records no agent groups needs `--agents`, and the groups named must own every listed file. Without `--agents` the recorded groups are kept. As with `install`, `--agents` sets the whole desired set: groups are added only when named, and a narrower set removes owned, unchanged files of the groups it drops. An upgrade therefore adds the `tasks` group, with its agents, helper and skill, only when `--agents` names `tasks` or `all`.
 
 **Knowledge option.** A manifest that records the knowledge option must list every knowledge skill file. Otherwise the upgrade refuses and changes nothing, even with `--ignore-hashes`.
 
@@ -169,7 +176,7 @@ python3 -B "$NEW/scripts/capabilities.py" status --target "$HARNESS"
 
 The same upgrade can be run through the upgrade entry point, with identical options: `python3 -B "$NEW/scripts/upgrade.py" --target "$HARNESS" --backup-dir "$BACKUP" --dry-run`. Use `--ignore-hashes` only with explicit approval, after reviewing the dry-run output for each overwrite it lists.
 
-Existing selections and MCP settings are retained, so an upgrade does not silently widen an intentionally narrowed configuration. Fresh installations inherit host MCP and skills across all nine roles. To adopt those defaults on an existing full installation, add `--inherit-mcp --inherit-task-mcp` to both upgrade preview and application. Omit `--inherit-task-mcp` if Task-Clerk is not selected. No server list is necessary. The named and exact profiles remain available. See [MCP diagnosis](extensions.md#diagnose-and-correct-task-backend-access). Review every migration notice: old implicit approval and previously dormant exact task selections may differ from modern profiles; verify the actual proposed configuration. Existing knowledge opt-in is retained without re-admitting the registry; verify its operational state separately. Newly enabling knowledge still checks prerequisites.
+Existing selections and MCP settings are retained, so an upgrade does not silently widen an intentionally narrowed configuration. Fresh installations inherit host MCP and skills across all twelve definitions. To adopt those defaults on an existing full installation, add `--inherit-mcp --inherit-task-mcp` to both upgrade preview and application. Omit `--inherit-task-mcp` if Task-Clerk is not selected. No server list is necessary. The named and exact profiles remain available. See [MCP diagnosis](extensions.md#diagnose-and-correct-task-backend-access). Review every migration notice: old implicit approval and previously dormant exact task selections may differ from modern profiles; verify the actual proposed configuration. Existing knowledge opt-in is retained without re-admitting the registry; verify its operational state separately. Newly enabling knowledge still checks prerequisites.
 
 4. Replace the management skill source separately at its intended location after successful validation. Do not copy on top of an active source tree; keep the old package available. Recorder hooks are separately owned and contain script paths. If the physical recorder path and recorder implementation remain identical, the agent upgrade requires no hook changes. If either changes, use the old recorder to disable and the new recorder to re-enable on approval, preserving its capture/retention/export policy and data. Do not delete old source while hooks still reference it. Restart Claude Code and perform the [capability checks](capability-validation.md). Static matching is not runtime acceptance.
 

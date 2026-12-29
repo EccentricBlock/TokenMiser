@@ -41,7 +41,7 @@ python3 -B "$INSTALLER" install --target "$HARNESS" --agents documentarian --dry
 python3 -B "$INSTALLER" install --target "$HARNESS" --agents documentarian
 ```
 
-This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Reviewer and Task-Clerk are separate groups, so without them the Documentarian asks its requester for review or task retrieval. Use `--agents all` for all nine definitions or include the previously selected groups to retain them. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
+This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Reviewer and Task-Clerk are separate groups, so without them the Documentarian asks its requester for review or task retrieval. Use `--agents all` for all twelve definitions or include the previously selected groups to retain them. With the `tasks` group, a [Coordinator](coordinator.md) may also invoke Documentarian for a `docs` ticket; the ticket's gate is the Coordinator's check of the diff and a Reviewer. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
 
 > Update docs/api-usage.md from the approved API contract and current implementation; preserve warnings and version applicability. Only this file is writable. Verify names, inputs, return values and errors against source; report unresolved discrepancies and unrun checks. Parent supplies verified baseline and actual test evidence.
 
