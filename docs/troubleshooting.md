@@ -69,7 +69,7 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 If Task Clerk cannot retrieve complete data, return partial/blocked with source limits rather than silently summarising or fetching from an unauthorised backend. Extract-only mode can still operate on admitted sources. See [Task Clerk](task-clerk.md).
 
 ## v1.5.0
-Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. For earlier installations use [upgrade and rollback](user-guide.md#clean-replacement-and-recovery); if the upgrade refuses, use the actual owning installer. Recorder hooks remain separately owned. See [Engineer](engineering.md).
+Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery and Task-Clerk retrieval directly. Parent retains independent acceptance. For earlier installations use [upgrade and rollback](user-guide.md#clean-replacement-and-recovery); if the upgrade refuses, use the actual owning installer. Recorder hooks remain separately owned. See [Engineer](engineering.md).
 
 ## Missing native tools, MCP or skills
 

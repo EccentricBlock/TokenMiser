@@ -132,13 +132,15 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 
 Run `python3 -B -m unittest discover -s tests -p "test_recorder*.py" -v` and `python3 -B -m unittest discover -s tests -p test_recorded_eval.py -v`. Validate crash boundaries, sticky conflicts, schema provenance, export redaction and unknown criteria. Read [recorder](recorder.md) and [offline review](../evals/README.md). No live hook/native model acceptance is implied.
 
+Evaluator policy freeze: the current release's tool exclusions in `evals/cbm_utilisation.py` (`FORBIDDEN_V16`, line 92) are computed from the live `NATIVE`, `EXTENSIONS` and `LEGACY_EXTRA` tables imported from `scripts/install.py`, so they follow the live tool table. Earlier policies are frozen literals, and the current spawn table (`SPAWN_V16`) is already a literal. When the next release changes the live tool table, first freeze the 1.6-Beta1 exclusions into literals, as the earlier releases are, so that exports recorded under 1.6-Beta1 keep their scoring.
+
 For observability use the [operator guide](observability.md) and [acceptance matrix](observability-acceptance.md). Keep native client acceptance separate from replay tests.
 
 ## Knowledge maintenance
 The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the experimental subsystem. Existing native and empirical gates remain open. Explicit managed OKF CLI operations use the supplied native checker; several P0/P1 obligations remain blocked. Native syntax or fixture success is not independent acceptance or live model evidence.
 
 ## Specialist authority
-Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for earlier installations; use the exact owning installer when the upgrade refuses. Recorder ownership remains separate. See [Engineer](engineering.md).
+Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery and Task-Clerk retrieval directly. Parent retains independent acceptance. Use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for earlier installations; use the exact owning installer when the upgrade refuses. Recorder ownership remains separate. See [Engineer](engineering.md).
 
 ## Trusted CBM maintenance
 Use [current limitations and evidence policy](limitations.md) and the current trusted sections of [installation](cbm-installation.md), [operations](cbm-operations.md) and [validation](cbm-validation.md). Review both dispatch paths, actual native CLI/protocol differences, effective cache/runtime and client scope, unit state, transition file ownership, and recovery after partial native effects. Do not reintroduce permission/approval gates for trusted operations or bypass hardened gates for explicitly selected hardened work. Preserve specialist graph-use restrictions, native caches, knowledge and recorder state.

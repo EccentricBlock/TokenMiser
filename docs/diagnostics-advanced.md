@@ -2,12 +2,13 @@
 
 [Home](../README.md) · [Shared Diagnostics methodology](diagnostics.md)
 
-Opus 5.6 High, bundled by `--agents diagnostics` or `engineer`. Parent-authorised advanced diagnosis/test engineering, not an independently selected default. Opus 5.6 is a Covered Model; confirm retention eligibility before approval ([prerequisites](operator-setup.md#model-and-claude-code-prerequisites)). Same native requests, MCP selection and test-only instruction boundary as Sonnet; direct [Codebase Memory MCP](codebase-memory-mcp.md) queries; no graph mutation or CLI bypass. May delegate scoped discovery only to Investigator by instruction. No production edits or further escalation; shell/test execution is not a sandbox.
+Opus 5.6 High, bundled by `--agents diagnostics` or `engineer`. Parent-authorised advanced diagnosis/test engineering, not an independently selected default. Opus 5.6 is a Covered Model; confirm retention eligibility before approval ([prerequisites](operator-setup.md#model-and-claude-code-prerequisites)). Same native requests, MCP selection and test-only instruction boundary as Sonnet; direct [Codebase Memory MCP](codebase-memory-mcp.md) queries; no graph mutation or CLI bypass. May delegate scoped discovery to Investigator and task operations to Task-Clerk, by instruction; it cannot spawn Engineer, Diagnostics or Reviewer. No production edits or further escalation; shell/test execution is not a sandbox.
 
 ```mermaid
 flowchart TD
     P[Requester] -->|Approved bounded escalation and attempt history| A[Diagnostics-Advanced]
     A --> I[Investigator if additional discovery needed]
+    A -->|Task operations| TC[Task-Clerk if installed]
     I --> M[Codebase Memory MCP / native retrieval]
     A -->|Targeted queries| M
     I --> A

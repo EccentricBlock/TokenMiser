@@ -42,7 +42,7 @@ class CapabilityInstallerTests(unittest.TestCase):
             self.assertNotIn('Monitor',names); self.assertNotIn('SendMessage',names)
             self.assertNotIn('EnterWorktree',names); self.assertNotIn('NotebookEdit',names)
             self.assertIn('Bash', names)
-            self.assertEqual(role.startswith(('engineer','diagnostics','reviewer')),'Agent' in names)
+            self.assertEqual(role.startswith(('engineer','diagnostics','reviewer','documentarian')),'Agent' in names)
             self.assertEqual(role.startswith(('engineer','diagnostics','documentarian')),'Edit' in names)
             self.assertEqual(role!='task-clerk','LSP' in names)
             self.assertEqual(role != 'task-clerk', 'mcp__codebase-memory-mcp__*' in names)

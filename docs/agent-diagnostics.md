@@ -58,7 +58,7 @@ Use a compact Markdown record; include all available material fields, explicitly
 - **Status:** blocked; independent test validation unavailable, release acceptance blocked.
 - **Agent / parent:** Diagnostics / Engineer. Session and invocation IDs unknown; requested Sonnet High, effective model unverified.
 - **Baseline:** disposable checkout `demo` at `fixture-baseline`; assigned tests only; provider and extension version unknown.
-- **Reproduction:** invoke named Diagnostics with `tests/` scope and approved local test command. Parent receives a depth-limit refusal before child starts.
+- **Reproduction:** invoke named Diagnostics with `tests/` scope and the local test command the criteria call for. Parent receives a depth-limit refusal before child starts.
 - **Expected:** independent test agent starts and returns tests and evidence. **Actual:** synthetic error `maximum subagent spawn depth reached`; no child start observed. No command executed.
 - **Attempts:** one invocation; no unchanged retry. Hypothesis: parent depth limit, not a product defect; effective depth not independently verified.
 - **Impact:** no test-path changes attributed to child; mandatory independent validation unverified.

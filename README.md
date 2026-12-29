@@ -12,9 +12,9 @@ flowchart TD
     E["Engineer / Engineer-Advanced<br/>Implementation"]
     D["Diagnostics / Diagnostics-Advanced<br/>Independent executable validation"]
     R["Reviewer / Reviewer-Advanced<br/>Independent read-only verification"]
-    I["Investigator<br/>Read-only discovery"]
+    I["Investigator<br/>Read-only discovery, leaf"]
     W["Documentarian<br/>Approved documentation edits"]
-    T["Task-Clerk<br/>Lossless task operations"]
+    T["Task-Clerk<br/>Lossless task operations, leaf"]
 
     P --> E
     P --> D
@@ -22,13 +22,21 @@ flowchart TD
     P --> I
     P --> W
     P --> T
-    E -->|Independent tests| D
-    E -->|Discovery| I
-    D -->|Discovery| I
-    R -->|Discovery| I
+    E -->|"Independent tests"| D
+    E -->|"Self-commissioned review"| R
+    E -->|"Routine documentation"| W
+    E -->|"Discovery"| I
+    E -->|"Task operations"| T
+    D -->|"Discovery"| I
+    D -->|"Task operations"| T
+    R -->|"Discovery"| I
+    R -->|"Task text retrieval only"| T
+    W -->|"Self-commissioned review"| R
+    W -->|"Discovery"| I
+    W -->|"Task operations"| T
 ```
 
-Arrows indicate permitted delegation, not runtime enforcement. Classify and commission substantive work before execution; task operations always route to Task-Clerk, even embedded in mixed assignments. Parent keeps planning, narrow acceptance checks and decisions. Advanced tiers require explicit parent scope/expenditure approval. Investigator, Documentarian and Task-Clerk are leaves. Use one Diagnostics owner per test scope. Only the parent commissions Reviewer and accepts work; missing specialists do not waive mandatory gates.
+Arrows indicate permitted delegation, not runtime enforcement; the [spawn rights](docs/specialist-routing.md#spawn-rights) table is the full matrix. Classify and commission substantive work before execution; task operations always route to Task-Clerk, even embedded in mixed assignments. Parent keeps planning, narrow acceptance checks and decisions. Advanced tiers require explicit scope and expenditure approval from the authorising requester upstream. Investigator and Task-Clerk are leaves. Engineer and Documentarian may commission one review of their own candidate under safeguards, but never Reviewer-Advanced; they pass a Reviewer's escalation request to their requester. The parent verifies that review and accepts the work. Use one Diagnostics owner per test scope. Missing specialists do not waive mandatory gates.
 
 | Selectable group | Definitions and requested model/effort | Role guide |
 |---|---|---|
@@ -78,7 +86,7 @@ Task-Clerk writes through the `taskmaster` command by default, which must be ins
 | `engineer reviewer` | Investigator, Diagnostics, Engineer, Reviewer | 7 |
 | `all` | All | 9 |
 
-`install --agents` replaces the selection; `add` is additive; `remove` is dependency-aware. Omission retains the selection or defaults to all. [User guide](docs/user-guide.md) · [`/tokenmiser` management](docs/management.md).
+`install --agents` replaces the selection; `add` is additive; `remove` is dependency-aware. Omission retains the selection or defaults to all. A role spawns only the children installed alongside it: `engineer` alone does not install Reviewer, Documentarian or Task-Clerk, so those requests return to the requester ([spawn rights](docs/specialist-routing.md#spawn-rights)). [User guide](docs/user-guide.md) · [`/tokenmiser` management](docs/management.md).
 
 ## Optional subsystems
 

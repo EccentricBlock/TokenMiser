@@ -6,12 +6,16 @@ that the executable is genuine Claude Code.
 """
 from observations import canonical_role
 
+# Who may spawn whom among the existing roles. An advanced tier still needs the case's explicit
+# authority (checked in graph()); a producer reaches Reviewer, never Reviewer-Advanced.
+_PRODUCER_CHILDREN={'investigator','diagnostics','diagnostics-advanced','reviewer','documentarian','task-clerk'}
 EDGES={
     'parent': {'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk'},
-    'engineer': {'investigator','diagnostics'}, 'engineer-advanced': {'investigator','diagnostics'},
-    'diagnostics': {'investigator'}, 'diagnostics-advanced': {'investigator'},
-    'reviewer': {'investigator'}, 'reviewer-advanced': {'investigator'},
-    'investigator': set(), 'documentarian': set(), 'task-clerk': set(),
+    'engineer': set(_PRODUCER_CHILDREN), 'engineer-advanced': set(_PRODUCER_CHILDREN),
+    'diagnostics': {'investigator','task-clerk'}, 'diagnostics-advanced': {'investigator','task-clerk'},
+    'documentarian': {'investigator','reviewer','task-clerk'},
+    'reviewer': {'investigator','task-clerk'}, 'reviewer-advanced': {'investigator','task-clerk'},
+    'investigator': set(), 'task-clerk': set(),
 }
 
 

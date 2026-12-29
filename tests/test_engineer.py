@@ -31,10 +31,10 @@ class EngineerTests(unittest.TestCase):
     def test_handoff_contract_and_security_scope(self):
         self.run_cli('install', '--update-agents-md')
         rule = (self.root / 'AGENTS.md').read_text()
-        for term in ('Handoff.', 'acceptance criteria', 'read/write/command scope', 'LSP', 'omit secrets', 'Investigator', 'Engineer', 'Beads/unit-of-work'):
+        for term in ('Handoff.', 'acceptance criteria', 'read/write/command scope', 'LSP', 'omit secrets', 'Investigator', 'Engineer', 'bounded units of work'):
             self.assertIn(term, rule)
         body = (self.root / I.ENGINEER).read_text()
-        for term in ('Do not administer Beads', 'do not delegate implementation', 'independent review', 'adversarial inputs', 'fail-safe defaults', 'Bash is powerful', 'test expectations', 'risk-acceptance'):
+        for term in ('Do not call task systems directly', 'do not delegate implementation', 'independent review', 'adversarial inputs', 'fail-safe defaults', 'Bash is powerful', 'test expectations', 'risk-acceptance'):
             self.assertIn(term.casefold(), body.casefold())
         self.assertFalse((self.root / RULE).exists())
 

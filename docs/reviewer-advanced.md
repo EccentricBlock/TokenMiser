@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Shared Reviewer methodology](reviewer.md) · [Codebase Memory MCP](codebase-memory-mcp.md)
 
-Opus 5.6 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Opus 5.6 is a Covered Model; confirm retention eligibility before approval ([prerequisites](operator-setup.md#model-and-claude-code-prerequisites)). Same native requests, MCP selection and direct native exclusions as Reviewer. Agent may request Investigator only; no Edit, Write, tests or recursive/indirect delegation. Inherited read-only shell and static analysis have the same authority as Reviewer. Native/parent fallback if denied or unavailable. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
+Opus 5.6 High, bundled with `--agents reviewer`. Parent-authorised high-risk or model-limited review only. Opus 5.6 is a Covered Model; confirm retention eligibility before approval ([prerequisites](operator-setup.md#model-and-claude-code-prerequisites)). Same native requests, MCP selection and direct native exclusions as Reviewer. Agent may request Investigator and Task-Clerk only; no Edit, Write, tests or recursive/indirect delegation. Engineer and Documentarian producers never commission it; they pass a Reviewer's escalation request to their requester. Inherited read-only shell and static analysis have the same authority as Reviewer. Native/parent fallback if denied or unavailable. Repository scope and MCP/LSP behaviour still need independent enforcement and verification.
 
 ```mermaid
 flowchart TD
@@ -13,6 +13,7 @@ flowchart TD
     M --> V
     V -->|Findings and additional evidence needs| P
     A --> I[Investigator if authorised]
+    A -->|Task text retrieval| TC[Task-Clerk if installed]
     P -->|Fallback| I
     I --> P
     P --> X[Remediation, expert decision or scoped acceptance]

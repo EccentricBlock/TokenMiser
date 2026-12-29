@@ -17,13 +17,17 @@ flowchart TD
     E --> C[Read-back and static inspection]
     C --> P
     H --> P
-    P -->|Broad investigation| I[Investigator]
-    I --> P
+    D -->|Broad investigation| I[Investigator]
+    I --> D
+    D -->|Task retrieval| TC[Task-Clerk if installed]
+    TC --> D
+    D -->|Self-commissioned review under safeguards| RV[Fresh Reviewer if installed]
+    RV --> D
     P --> T[Parent-run diff, link and rendering checks]
     T --> R[Independent review / acceptance]
 ```
 
-Haiku 5.5 High handles routine evidence-backed documentation maintenance. This is not an authority to set architecture, security policy, financial invariants or new requirements. The requester retains all such decisions and final acceptance. Documentarian is a leaf; additional investigation is parent-coordinated. Direct MCP query access avoids unnecessary delegation for targeted graph lookups.
+Haiku 5.5 High handles routine evidence-backed documentation maintenance. This is not an authority to set architecture, security policy, financial invariants or new requirements. The requester retains all such decisions and final acceptance. Documentarian may spawn Investigator, Reviewer and Task-Clerk where installed, and no other child; see [spawn rights](specialist-routing.md#spawn-rights). It may commission one review of its own candidate only under the [self-commission safeguards](specialist-routing.md#self-commission-safeguards), and the parent verifies that verdict before accepting the documentation. Direct MCP query access avoids unnecessary delegation for targeted graph lookups.
 
 ## Installation and invocation
 
@@ -37,7 +41,7 @@ python3 -B "$INSTALLER" install --target "$HARNESS" --agents documentarian --dry
 python3 -B "$INSTALLER" install --target "$HARNESS" --agents documentarian
 ```
 
-This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Use `--agents all` for all nine definitions or include the previously selected groups to retain them. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
+This resolves Investigator and Documentarian only; it replaces the complete desired managed selection. Reviewer and Task-Clerk are separate groups, so without them the Documentarian asks its requester for review or task retrieval. Use `--agents all` for all nine definitions or include the previously selected groups to retain them. Restart Claude Code and verify the named agent and effective Haiku High model. Ask the parent to invoke a fresh named `Documentarian` with a scoped assignment. Example:
 
 > Update docs/api-usage.md from the approved API contract and current implementation; preserve warnings and version applicability. Only this file is writable. Verify names, inputs, return values and errors against source; report unresolved discrepancies and unrun checks. Parent supplies verified baseline and actual test evidence.
 
@@ -45,9 +49,9 @@ This resolves Investigator and Documentarian only; it replaces the complete desi
 
 | Capability | Boundary |
 | --- | --- |
-| Native tools | Inherited, except direct Agent and NotebookEdit; Bash inherited by default |
+| Native tools | Inherited, except NotebookEdit; Agent kept but limited by instruction to Investigator, Task-Clerk and Reviewer for a self-commissioned review only; Bash inherited by default |
 | Direct MCP | Host-inherited by default; explicit selection optional |
-| Skill and ToolSearch | Available when supported; direct Agent excluded |
+| Skill and ToolSearch | Available when supported; Agent children are limited by instruction, not by host type filtering |
 | Writes | Explicit non-executable documentation paths only, by instruction and effective permissions |
 | Decisions | Document approved decisions, never invent or approve them |
 | Validation | Read-back and source comparison; parent runs executable checks |

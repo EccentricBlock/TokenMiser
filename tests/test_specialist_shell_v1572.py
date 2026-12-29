@@ -23,7 +23,7 @@ class SpecialistShellTests(unittest.TestCase):
                 self.assertNotIn('tools',policy)
                 self.assertNotIn('Bash', denied)
                 self.assertEqual(role in ('investigator','reviewer','reviewer-advanced','task-clerk'),'Write' in denied)
-                self.assertEqual(role in ('investigator','documentarian','task-clerk'),'Agent' in denied)
+                self.assertEqual(role in ('investigator','task-clerk'),'Agent' in denied)
                 self.assertEqual(role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk'),P.NOTEBOOK in denied)
                 self.assertFalse(any(x in denied for x in ('mcp__*','mcp__ide__*','Skill','ToolSearch','Grep','Glob','LSP')))
                 explicit=I.tool_policy(role+'.md',{**CFG,'inherit_mcp':False,'legacy_inherit':False,'task_tools':[]})

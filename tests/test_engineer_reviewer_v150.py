@@ -82,7 +82,7 @@ class RenderTests(unittest.TestCase):
                                 inherited = 'task_tools' not in config if name=='Task-Clerk' else config['inherit_mcp']
                                 native=['Read','Grep','Glob'] + ([] if name=='Task-Clerk' else ['LSP'])
                                 if name.startswith('Reviewer'): native+=['Agent']
-                                elif name=='Documentarian': native+=['Edit','Write']
+                                elif name=='Documentarian': native+=['Edit','Write','Agent']
                                 elif name.startswith(('Engineer','Diagnostics')): native+=['Edit','Write','Bash','Agent']
                                 if 'Bash' not in native: native+=['Bash']
                                 task_mode=config.get('task_mcp_mode') if name=='Task-Clerk' else None

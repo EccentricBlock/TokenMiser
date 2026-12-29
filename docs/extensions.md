@@ -18,7 +18,7 @@ On Linux/macOS/WSL, host inheritance may omit Glob/Grep even if Bash is excluded
 | Investigator | LSP, Bash (profile-dependent) |
 | Engineer and Diagnostics tiers | LSP, Bash, Edit, Write, Agent |
 | Reviewer tiers | LSP, Agent, Bash (profile-dependent) |
-| Documentarian | LSP, Edit, Write, Bash (profile-dependent) |
+| Documentarian | LSP, Edit, Write, Agent, Bash (profile-dependent) |
 | Task-Clerk | Bash (profile-dependent) for the default `taskmaster` command and inline processing of supplied/authorised accessible local data; Linear uses MCP tools instead, only for `BACKEND: linear` |
 
 Explicit profiles request these tools plus Skill, ToolSearch, ListSkills and SearchSkills. Inherited profiles exclude known incompatible native tools without denying MCP or skill identities; the native list is an expectation, not an exhaustive inherited pool. Verify actual LSP and other capabilities. Missing/denied/failed/truncated searches are coverage gaps, not absence. Return partial/blocked or authorised verified fallback. Use authorised read-only shell retrieval when available; never bypass a denial.

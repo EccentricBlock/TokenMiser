@@ -10,9 +10,12 @@ flowchart TD
  A --> I[Investigator discovery]
  A -->|Engineer-coordinated only| D[Diagnostics]
  A -->|Explicit delegated approval| DA[Diagnostics-Advanced]
+ A -->|Routine documentation| W[Documentarian if installed]
+ A -->|Task operations| T[Task-Clerk if installed]
+ A -->|Self-commissioned review under safeguards| R[Fresh Reviewer]
  A --> P
- P --> R[Independent Reviewer]
+ P -->|Parent-commissioned review| R
  P --> V[Parent verifies and accepts]
 ```
 
-On replacement, parent verifies terminal child and returned ownership, binds prior assignment, actual candidate, changes/results, blocker attempts and remaining budget; no reset by changing tier. Missing authority, tools or criteria are owner decisions, not model limitations. Return partial/blocked when needed. Parent coordinates review, acceptance and knowledge; no self-review or task administration. Effective model and tool effects require live verification.
+On replacement, parent verifies terminal child and returned ownership, binds prior assignment, actual candidate, changes/results, blocker attempts and remaining budget; no reset by changing tier. Missing authority, tools or criteria are owner decisions, not model limitations. Return partial/blocked when needed. Parent coordinates acceptance and knowledge. Engineer-Advanced does not review its own candidate itself; it may commission a fresh Reviewer only under the [self-commission safeguards](engineering.md#self-commissioned-review), and task operations go to Task-Clerk. It never commissions Reviewer-Advanced and passes a Reviewer's escalation request to its requester. Effective model and tool effects require live verification.

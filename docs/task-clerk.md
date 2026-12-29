@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Management](management.md) · [Security](security-model.md) · [contract](specifications/tokenmiser-v1.4.1-task-clerk-spec.md)
 
-Task Clerk is a leaf worker (`claude-haiku-5-5`, medium effort, default permission mode, no explicit turn cap). Its purpose is to remove surrounding noise, not task information. Requesters must delegate all task-system searches, lists, reads, extraction and authorised administration to Task-Clerk before performing them, including trivial and mixed assignments. Other workers request via parent. Direct parent fallback requires a current documented blocker and explicit requester exception for the exact scope/effects. Existing worker delegation restrictions remain. No new retrieval code, credentials, runtime tools or dependencies. Read-only modes are instructions, not a sandbox: inherited skills/tools can have effects.
+Task Clerk is a leaf worker (`claude-haiku-5-5`, medium effort, default permission mode, no explicit turn cap). Its purpose is to remove surrounding noise, not task information. Requesters must delegate all task-system searches, lists, reads, extraction and authorised administration to Task-Clerk before performing them, including trivial and mixed assignments. Agents that may spawn Task-Clerk do so directly where installed; other workers ask their spawner ([spawn rights](specialist-routing.md#spawn-rights)). Direct parent fallback requires a current documented blocker and explicit requester exception for the exact scope/effects. Existing worker delegation restrictions remain. No new retrieval code, credentials, runtime tools or dependencies. Read-only modes are instructions, not a sandbox: inherited skills/tools can have effects.
 
 ```mermaid
 flowchart TD

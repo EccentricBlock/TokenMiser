@@ -23,6 +23,20 @@ MAX_OPERATION_PEERS = 64
 MAX_CASES = 20_000
 MAX_OUTPUT = 64 * 1024 * 1024
 
+# Which specialist may have spawned a child of the given role. The main thread may spawn any role. Advanced
+# tiers are reachable only from the main thread, or, for Diagnostics-Advanced, from an Engineer holding
+# explicit authority; a producer reaches Reviewer, not Reviewer-Advanced.
+_ENGINEERS = frozenset(('engineer', 'engineer-advanced'))
+_DIAGNOSTICS = frozenset(('diagnostics', 'diagnostics-advanced'))
+_REVIEWERS = frozenset(('reviewer', 'reviewer-advanced'))
+ALLOWED_PARENTS = {
+    'investigator': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'},
+    'diagnostics': _ENGINEERS, 'diagnostics-advanced': _ENGINEERS,
+    'reviewer': _ENGINEERS | {'documentarian'},
+    'documentarian': _ENGINEERS,
+    'task-clerk': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'},
+}
+
 
 def safe(value):
     return isinstance(value, str) and SAFE.fullmatch(value) is not None
@@ -130,10 +144,7 @@ def child_route(actor, required, events, idx, stops_by_actor):
     if parent is None:
         return None
     if parent in ROLES:
-        allowed = {'investigator': {'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'reviewer-advanced'},
-                   'diagnostics': {'engineer', 'engineer-advanced'},
-                   'diagnostics-advanced': {'engineer', 'engineer-advanced'}}
-        if parent not in allowed.get(required, set()):
+        if parent not in ALLOWED_PARENTS.get(required, frozenset()):
             return None
     stops = stops_by_actor.get(actor, [])
     if len(stops) > 1 or (stops and (stops[0]['observed_at_ns'] < start or R.observed_caller(stops[0], idx) != required)):

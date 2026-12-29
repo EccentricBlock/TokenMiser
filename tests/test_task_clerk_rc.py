@@ -117,7 +117,7 @@ class TaskClerkRenderingTests(unittest.TestCase):
                 self.assertEqual('task-clerk' in groups,'- Task administration.' in rule)
                 if 'task-clerk' in groups:
                     self.assertIn('MUST delegate task retrieval',rule)
-                    self.assertIn('through parent',rule)
+                    self.assertIn('others ask their spawner',rule)
 
     def test_clean_lifecycle_no_extra_runtime_tools(self):
         self.run_cli('install','--agents','task-clerk')

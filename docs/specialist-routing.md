@@ -10,25 +10,92 @@ Choose a specialist by the intended outcome, evidence and effects, not by indivi
 
 | Outcome | Default specialist or owner | Boundary |
 |---|---|---|
-| Independent verification of an implementation, claim, finding, architecture, controls, original requirements, documentation or test evidence | Reviewer | Fresh read-only assessment; no execution, writing or acceptance; parent commissions |
-| Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Approved commands and test ownership only; no production writes; parent or authorised Engineer coordinates |
+| Independent verification of an implementation, claim, finding, architecture, controls, original requirements, documentation or test evidence | Reviewer | Fresh read-only assessment; no execution, writing or acceptance; commissioned by the parent, or by the producing Engineer or Documentarian under the [self-commission safeguards](#self-commission-safeguards) |
+| Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Test ownership from the assignment; commands from the acceptance criteria and documented repository commands, within host permissions; no production writes; parent or authorised Engineer coordinates |
 | Discover source facts, callers, definitions, document passages or log evidence | Investigator | Read-only discovery; scoped shell permitted, no writes or children; factual accuracy is not an independent assurance verdict |
-| Implement approved change, fix defect, write basic tests and run local checks | Engineer | Approved exclusive paths and commands, no project planning or independent self-review |
-| All task search/list/retrieval/extraction; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; request through parent from workers |
-| Routine documentation change using approved facts | Documentarian | No production code, normative policy changes, publication or children |
+| Implement approved change, fix defect, write basic tests and run local checks | Engineer | Approved exclusive paths; commands from the acceptance criteria and documented repository commands, within host permissions; no project planning and no self-review (a self-commissioned Reviewer is governed by [spawn rights](#spawn-rights)) |
+| All task search/list/retrieval/extraction; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; agents that may spawn it do so directly where installed, and other workers ask their spawner ([spawn rights](#spawn-rights)) |
+| Routine documentation change using approved facts | Documentarian | No production code, normative policy changes or publication; children only as listed in [spawn rights](#spawn-rights) |
 | Final acceptance, policy, planning and risk decisions | Parent | Verify mandatory evidence independently; never transfer acceptance to worker |
 | Work genuinely outside specialist responsibilities | Authorised generic/custom agent or parent | Not a workaround for missing specialist or host denial |
 
-`Reviewer-Advanced`, `Engineer-Advanced` and `Diagnostics-Advanced` remain fixed advanced tiers, never automatically selected. Original scope/expenditure approval is required; all existing caller restrictions and retry limits apply. Reviewer and Diagnostics may delegate discovery only to Investigator; Engineer may delegate to Investigator and authorised Diagnostics only. Investigator, Documentarian and Task-Clerk remain leaves. No indirect delegation bypass through skills/MCP. The parent retains its original role boundaries even when a specialist is unavailable.
+`Reviewer-Advanced`, `Engineer-Advanced` and `Diagnostics-Advanced` remain fixed advanced tiers, never automatically selected. Original scope/expenditure approval is required; all existing caller restrictions and retry limits apply. Which child each agent may spawn is set out in [spawn rights](#spawn-rights): Investigator and Task-Clerk are leaves, Diagnostics and Reviewer tiers spawn only Investigator and Task-Clerk, and Engineer and Documentarian have wider but still bounded lists. No indirect delegation bypass through skills/MCP. The parent retains its original role boundaries even when a specialist is unavailable.
 
 ### Fallback
 
-If the responsible specialist is absent, denied, not loaded, or its target/effects cannot be established, report the gap and inspect the actual loaded definitions. Use narrow own-role reads/checks or parent-managed resolution. Direct substitution needs a current documented blocker and explicit requester exception scoped to the exact operation; cannot replace independent gates or bypass denial or uncertain writes. Earlier failures do not establish current unavailability after configuration changes. Do not substitute `general-purpose`, `Explore`, generic forks or another specialist. A self-review or local test remains exactly that, never independent assurance or independent comprehensive validation. Required missing gates remain pending/blocked. If a worker needs review, it asks the parent; it does not commission Reviewer. A Reviewer requiring additional execution asks the parent to arrange Diagnostics; Reviewer never runs tests itself. An unavailable agent does not authorise an advanced tier or grant more tools. If an intentionally restricted installation lacks a group, use the same explicit gap handling; no dependency-closure change.
+If the responsible specialist is absent, denied, not loaded, or its target/effects cannot be established, report the gap and inspect the actual loaded definitions. Use narrow own-role reads/checks or parent-managed resolution. Direct substitution needs a current documented blocker and explicit requester exception scoped to the exact operation; cannot replace independent gates or bypass denial or uncertain writes. Earlier failures do not establish current unavailability after configuration changes. Do not substitute `general-purpose`, `Explore`, generic forks or another specialist. A self-review or local test remains exactly that, never independent assurance or independent comprehensive validation. Required missing gates remain pending/blocked. A worker that needs review asks its requester, except that the Engineer or Documentarian that produced a candidate may commission one review of it under the [self-commission safeguards](#self-commission-safeguards). A Reviewer requiring additional execution asks the parent to arrange Diagnostics; Reviewer never runs tests itself. An unavailable agent does not authorise an advanced tier or grant more tools. If an intentionally restricted installation lacks a group, use the same explicit gap handling; no dependency-closure change.
+
+## Spawn rights
+
+The installed templates fix which child each agent may spawn, in every installation. These are instructions for the agent, not a runtime restriction: nested `Agent` type filtering may not enforce destinations, so the parent verifies the calls actually made.
+
+| Spawner (rows) → child (columns) | Investigator | Engineer | Diagnostics | Reviewer | Documentarian | Task-Clerk |
+|---|---|---|---|---|---|---|
+| Parent (main thread or authorised non-specialist requester) | Yes | Yes; Engineer-Advanced only with explicit approval | Yes; Diagnostics-Advanced only with explicit approval | Yes; Reviewer-Advanced only with explicit approval from the independent requester | Yes | Yes |
+| Engineer tiers (Engineer, Engineer-Advanced) | Yes | No | Yes; Diagnostics-Advanced only if the original assignment authorises it | Self-commission only, under the safeguards below; never Reviewer-Advanced | Yes | Yes |
+| Diagnostics tiers (Diagnostics, Diagnostics-Advanced) | Yes | No | No | No | No | Yes |
+| Reviewer tiers (Reviewer, Reviewer-Advanced) | Yes | No | No | No | No | Yes, retrieval of task text only |
+| Documentarian | Yes | No | No | Self-commission only, under the safeguards below; never Reviewer-Advanced | No | Yes |
+| Investigator | No (leaf) | No | No | No | No | No |
+| Task-Clerk | No (leaf) | No | No | No | No | No |
+
+```mermaid
+flowchart TD
+    P["Parent or authorised requester<br/>plans, authorises and accepts"]
+    E["Engineer tiers"]
+    D["Diagnostics tiers"]
+    R["Reviewer tiers"]
+    W["Documentarian"]
+    I["Investigator<br/>leaf"]
+    T["Task-Clerk<br/>leaf"]
+
+    P --> E
+    P --> D
+    P --> R
+    P --> W
+    P --> I
+    P --> T
+    E -->|"Independent tests"| D
+    E -->|"Self-commissioned review"| R
+    E -->|"Routine documentation"| W
+    E -->|"Discovery"| I
+    E -->|"Task operations"| T
+    D -->|"Discovery"| I
+    D -->|"Task operations"| T
+    R -->|"Discovery"| I
+    R -->|"Task text retrieval only"| T
+    W -->|"Self-commissioned review"| R
+    W -->|"Discovery"| I
+    W -->|"Task operations"| T
+```
+
+The graph draws each advanced tier with its base tier. Engineer-Advanced is commissioned only by the parent. Diagnostics-Advanced is commissioned by the parent, or by an Engineer tier whose original assignment authorises it. Reviewer-Advanced is commissioned only by an independent requester with explicit authority, so Engineer and Documentarian never reach it; they pass a Reviewer's escalation request to their requester. Investigator and Task-Clerk never spawn.
+
+Rules that apply to every row:
+
+- **Depth.** The spawner writes the child's `LEVEL` in the brief: the main thread is 0 and a child is one deeper. An agent spawns only while it holds `Agent` and its level is below 3. Without a `LEVEL`, it spawns if it holds `Agent`. A level-3 agent never spawns, so its brief must carry the task text as received, the diff and the evidence.
+- **Installed children only.** A right to spawn an agent that is not installed falls back to asking the requester. The dependency closure is unchanged: `--agents engineer` adds only Investigator and Diagnostics, and `--agents documentarian` adds only Investigator. In those installations, Reviewer and Task-Clerk requests (and, for `engineer`, Documentarian requests) return to the requester. See [selective installation](../README.md#selective-installation).
+- **Advanced children.** Each needs explicit tier, scope and expenditure authority in the original assignment or from an authorised upstream requester. Immediate parenthood is not enough. Producers never commission Reviewer-Advanced: an Engineer or Documentarian passes a Reviewer's escalation request to its requester.
+- **Handback format.** Engineer, Diagnostics and Documentarian return the fixed handback template (`STATE`, `DONE`, `DECISIONS`, `OPEN QUESTIONS`, `FILES/COMMANDS`, `BLOCKED ON`, `NEXT`, `CONCLUSION / OUTPUT`) only when the brief says `RETURN: handback`. Otherwise they return their standard output contract.
+
+### Self-commission safeguards
+
+An Engineer or Documentarian that produced a candidate may commission one fresh Reviewer for it only when every safeguard is evidenced:
+
+1. The Reviewer did not produce the candidate.
+2. The brief holds the task text as received (or its ID, if the Reviewer can fetch it), the actual diff including untracked and deleted files, and the test or check evidence, or a statement that none exists. It states no conclusion and no wanted verdict from the producer. A brief that states a wanted verdict or producer conclusion is refused by the Reviewer as `incomplete`, without review.
+3. The brief and the full report are saved unedited in the handoff file and cited in the return. With no handoff directory, both go in the return.
+4. One request is made per candidate. A further request follows only a changed candidate, or an `incomplete` verdict with the missing input supplied.
+5. Every verdict is reported.
+
+The Reviewer checks the producer's diff against the checkout itself, not against the producer's description of it.
+
+If a safeguard cannot be met, the producer returns the candidate and the requester commissions the review. A requester other than the producer may order a second review for risky work (authentication, authorisation, secrets, cryptography, money, deletion or migration of data, public interfaces); if any safeguard is not evidenced, that requester commissions the review itself. A self-commissioned verdict is evidence for the parent, not acceptance. The parent verifies the saved brief and report, and decides whether the gate is met. The producer chooses the candidate, scope and evidence, so the Reviewer sees what the producer selected. The safeguards are instructions, not enforced controls; see the [security model](security-model.md).
 
 ## Examples
 
 - “Verify the fix satisfies R1–R4 and all mandatory test evidence against the actual candidate.” Parent requests fresh `Reviewer`, supplies original criteria and actual diff/results. If results missing, coordinate Diagnostics before acceptance.
-- “Verify the build works by executing these approved commands.” Request `Diagnostics` for independent execution, or keep a basic Engineer-local check within its assignment. Never ask Reviewer to execute.
+- “Verify the build works by running the build and test commands the criteria call for.” Request `Diagnostics` for independent execution, or keep a basic Engineer-local check within its assignment. Never ask Reviewer to execute.
 - “Verify which config loads this setting.” For substantive source search, request `Investigator`; a targeted known-line read may stay local.
 - “Verify the issue description matches the native task record.” Route retrieval to Task-Clerk. An independent technical judgement about the issue is a separate Reviewer assignment.
 - “Verify the README is consistent with the actual implementation.” Reviewer assesses; Documentarian performs separately authorised routine edits.

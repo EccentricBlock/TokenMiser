@@ -8,6 +8,8 @@
 flowchart TD
     P[Requester or Engineer] --> D[Diagnostics - Sonnet High]
     D --> I[Investigator]
+    D -->|Task operations| TC[Task-Clerk if installed]
+    TC --> D
     I --> M[Codebase Memory MCP and native reads]
     D -->|Targeted queries| M
     I --> D
@@ -18,13 +20,13 @@ flowchart TD
     A --> P
 ```
 
-Install `--agents diagnostics` (includes Investigator and Advanced). Ask the parent to invoke Diagnostics with test-only paths, authoritative controls and invariants, known baseline and allowed commands. Direct exact [Codebase Memory MCP](codebase-memory-mcp.md) queries are available; use Investigator for broad/exhaustive discovery. Escalation does not widen write scope or change requirements. Return production defects for authorised remediation; do not edit production code.
+Install `--agents diagnostics` (includes Investigator and Advanced). Ask the parent to invoke Diagnostics with test-only paths, authoritative controls and invariants, known baseline and the commands the criteria call for (documented repository commands, within host permissions). Direct exact [Codebase Memory MCP](codebase-memory-mcp.md) queries are available; use Investigator for broad/exhaustive discovery. Escalation does not widen write scope or change requirements. Return production defects for authorised remediation; do not edit production code.
 
 ## Design and ownership
 
-Use fresh named `Diagnostics` (Sonnet 5.6 High) for executable verification, routine and substantial test engineering and diagnostic analysis. Independent read-only verification of claims and test evidence belongs to parent-commissioned Reviewer; Diagnostics still assesses tests for its own test-engineering remit. See [specialist routing](specialist-routing.md). `Diagnostics-Advanced` (Opus 5.6 High) is reserved for explicitly authorised escalation or complex work. These are two fixed-model renderings of the same test-only template. There is no automated model override, additional runtime dependency, Beads integration, test framework installation or hard turn cap. Investigator remains read-only. The parent owns authority, risk acceptance, model choice and final verification.
+Use fresh named `Diagnostics` (Sonnet 5.6 High) for executable verification, routine and substantial test engineering and diagnostic analysis. Independent read-only verification of claims and test evidence belongs to Reviewer, commissioned by the parent or by the producing Engineer or Documentarian under the self-commission safeguards; Diagnostics cannot commission a Reviewer and still assesses tests for its own test-engineering remit. See [specialist routing](specialist-routing.md). `Diagnostics-Advanced` (Opus 5.6 High) is reserved for explicitly authorised escalation or complex work. These are two fixed-model renderings of the same test-only template. There is no automated model override, additional runtime dependency, Beads integration, test framework installation or hard turn cap. Investigator remains read-only. The parent owns authority, risk acceptance, model choice and final verification.
 
-Default host tools include Read/Grep/Glob/LSP/Edit/Write/Bash/Agent, Skill and available MCP; NotebookEdit is excluded directly. No graph mutations or CLI bypass. Both diagnostic tiers may invoke only Investigator for discovery by instruction; nested type filtering is not a runtime guarantee. Existing permission policy, parent modes, provider model allowlists and environment settings may change effective tool/model availability. Use current Claude Code and inspect `/agents` and `/tasks`; LSP requires an installed integration for the correct checkout/language. The installer does not set permissions or enforce a test-only OS sandbox. Use disposable workspaces, least privilege, offline execution, read-only production paths where practical, and approved resource limits. Bash and test/build scripts can write or execute arbitrary code. Do not run live credentials, external targets or production services.
+Default host tools include Read/Grep/Glob/LSP/Edit/Write/Bash/Agent, Skill and available MCP; NotebookEdit is excluded directly. No graph mutations or CLI bypass. Both diagnostic tiers may invoke only Investigator for discovery and Task-Clerk for task operations, by instruction; nested type filtering is not a runtime guarantee. Existing permission policy, parent modes, provider model allowlists and environment settings may change effective tool/model availability. Use current Claude Code and inspect `/agents` and `/tasks`; LSP requires an installed integration for the correct checkout/language. The installer does not set permissions or enforce a test-only OS sandbox. Use disposable workspaces, least privilege, offline execution, read-only production paths where practical, and approved resource limits. Bash and test/build scripts can write or execute arbitrary code. Do not run live credentials, external targets or production services.
 
 ## Handoff contract (proportionate to scope)
 
@@ -32,8 +34,9 @@ Default host tools include Read/Grep/Glob/LSP/Edit/Write/Bash/Agent, Skill and a
 - Authoritative requirements/criteria IDs, approved business rules, security controls, threat assumptions and invariants. Include evidence and distinguish observations from expected semantics; unresolved requirements must be adjudicated by requester.
 - Actual authorised checkout/root, revision or non-Git baseline, initial staged/unstaged/untracked state, current implementation and existing test changes, exclusive ownership of write paths and restrictions. Explicitly identify production paths as read-only. Supply relevant source/LSP symbols, line ranges, test framework, dependencies, instructions and known limitations.
 - For diagnosis: exact commands, cwd, exit status, relevant structured reports/log paths and ranges, environment and reproduction information; redact secrets. Do not pass all logs if scoped paths suffice.
-- Authorised commands, offline fixtures, resource/time budgets, required unit/integration/contract checks, expected deliverables, scope of optional advanced testing. Explicitly approve any test-only dependency or runner configuration changes; no shared production dependencies or weakened gates.
+- Commands the criteria call for, drawn from the documented repository commands and run within host permissions. Any effect outside the checkout, and any live check, needs separate written authority in the brief. Also state offline fixtures, resource/time budgets, required unit/integration/contract checks, expected deliverables and the scope of optional advanced testing. Explicitly approve any test-only dependency or runner configuration changes; no shared production dependencies or weakened gates.
 - Expected evidence, traceability matrix, coverage/quality obligations, escalation and acceptance rules. Pass earlier attempt evidence when escalating. Never assume the child inherited prior conversation or skills.
+- Return format: the fixed handback template (`STATE`, `DONE`, `DECISIONS`, `OPEN QUESTIONS`, `FILES/COMMANDS`, `BLOCKED ON`, `NEXT`, `CONCLUSION / OUTPUT`) only when the brief says `RETURN: handback`; otherwise the standard output contract.
 
 ## Test design and coverage
 
