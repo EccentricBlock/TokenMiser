@@ -12,6 +12,47 @@ These are provider and Claude Code requirements, not TokenMiser controls. The in
 - Opus 5.6 is a [Covered Model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements). It requires 30-day data retention unless your organisation qualifies to use it under [zero data retention](https://code.claude.com/docs/en/zero-data-retention#model-availability-under-zdr). Engineer-Advanced, Diagnostics-Advanced and Reviewer-Advanced request `claude-opus-5-6` and are installed with the `engineer`, `diagnostics` or `reviewer` groups. For a zero-data-retention organisation they cannot run without that eligibility, so confirm it before authorising an Advanced tier.
 - Claude Sonnet 5.6 is not listed as a Covered Model on those pages (checked 2026-12-28). Model settings are described in the [Claude Code model configuration](https://code.claude.com/docs/en/model-config) page.
 
+## Task-Clerk backend (taskmaster)
+
+Task-Clerk writes through the `taskmaster` command by default, run through Bash, unless its brief says `BACKEND: linear`. TokenMiser does not install, configure, test or parse `taskmaster`, and it writes no `taskmaster` permission. These are operator actions on the host that runs Claude Code.
+
+1. Install `taskmaster` v0.1.0-RC1 or later from your own approved source. Make the `taskmaster` command resolve on the PATH that Claude Code's Bash tool uses for Task-Clerk, and confirm it from inside the session that runs Task-Clerk. A shell you open yourself may differ.
+2. Check the version with the same commands the Task-Clerk template uses. Run them yourself; the installer does not run them.
+
+   ```bash
+   taskmaster --version
+   taskmaster backend info --format json
+   ```
+
+   When Task-Clerk checks the backend, a version below v0.1.0-RC1 or an unavailable backend is reported as `blocked`, and Task-Clerk stops and reports it.
+3. Expect prompts. TokenMiser installs no permission for `taskmaster`, so each call goes through Claude Code's permission check and can prompt. A prompt that cannot be answered blocks the brief; Task-Clerk does not retry it by another route. In `dontAsk` mode, Claude Code denies every call that would otherwise prompt, so `taskmaster` calls are blocked unless an allow rule covers them.
+4. If you want fewer prompts, add allow rules yourself, as described below. TokenMiser does not write them into any settings file.
+
+### Allow rules for taskmaster (operator action)
+
+Claude Code permission rules are `Bash(pattern)` entries under `permissions.allow` in a settings file for your scope. The [Claude Code permissions documentation](https://code.claude.com/docs/en/permissions) (checked 2026-12-28) states that:
+
+- `*` matches any text, so `Bash(taskmaster ticket list *)` allows that subcommand only.
+- Rules are evaluated in this order: deny, then ask, then allow.
+- Every part of a compound command must be allowed.
+- A Bash rule matches the command text, not the program behind it, so it is not a security boundary.
+
+A narrow example that allows only read subcommands (the subcommands are illustrative; allow the ones your briefs use):
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(taskmaster ticket list *)",
+      "Bash(taskmaster ticket get *)",
+      "Bash(taskmaster board ready *)"
+    ]
+  }
+}
+```
+
+Leave writes (for example `ticket create-many`, `ticket update-many`, `ticket update`, `ticket close`, `comment add`, `dependency add-many`) without an allow rule, so that each write prompts for review. A broad rule such as `Bash(taskmaster *)` lets any agent with Bash write tickets, not only Task-Clerk. Choose patterns as narrow as practical and review them when briefs change.
+
 ## Establish the actual baseline
 
 Run from the authorised host, not an unrelated execution container. Set `SCRATCH` to the existing session scratchpad (not a guessed `/tmp` path). Keep command output and private internal metadata there. The following commands are read-only in intent. Use `git --no-optional-locks` to avoid optional index refresh writes; compare the before and after snapshots. The nested repository status may expose pre-existing work; do not stage or clean it.

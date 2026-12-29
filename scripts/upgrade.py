@@ -264,7 +264,18 @@ def select(base, root, raw, current, stack, ignore_hashes=False, requested=None)
                            verification='ignore-hashes' if ignore_hashes else 'manifest')
 
 
+TASK_BACKEND_NOTE = ('Task-Clerk now expects the `taskmaster` command unless the brief says `BACKEND: linear`, and never falls back from one backend to the other. '
+                     'Without taskmaster on the host and Bash allowed for Task-Clerk, a brief that does not name Linear is blocked.')
+
+
 def migrate(label, config, roles, lenient=None):
+    result, notes = migrate_config(label, config, roles, lenient)
+    if label != 'current' and 'task-clerk' in roles:
+        notes.append(TASK_BACKEND_NOTE)
+    return result, notes
+
+
+def migrate_config(label, config, roles, lenient=None):
     """Preserve configuration; make necessary old-policy transitions explicit.
 
     ``lenient`` is None for a snapshot-verified release. For a manifest read without a snapshot it is
@@ -313,7 +324,7 @@ def migrate(label, config, roles, lenient=None):
     if label not in ("current", "1.5.7.2", "1.5.7.3", "1.5.7.4", "1.5.7.5"):
         notes.append("Unspecified Investigator, Reviewer and Documentarian shell profiles now default to inherited Bash; explicit profiles and host permissions are preserved.")
     if label not in ("current", "1.5.7.4", "1.5.7.5") and "task-clerk" in roles and "task-clerk" not in result.get("shell_profiles", {}):
-        notes.append("Task-Clerk now defaults to inherited Bash for read-only local computation; host permissions and backend authority are unchanged.")
+        notes.append("Task-Clerk now defaults to inherited Bash; host permissions and backend authority are unchanged.")
     return result, notes
 
 

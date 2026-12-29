@@ -416,19 +416,32 @@ def mcp_selection(rel, config):
     return {'mode': mode, 'servers': servers, 'selectors': selectors, 'coverage': 'explicit-only'}
 
 
+TASKMASTER_NOTE = 'The default taskmaster backend runs through Bash and the taskmaster command, not an MCP registration.'
+
+
 def task_mcp_warning(config):
+    """MCP selection only reaches the Linear backend; taskmaster needs Bash (see task_shell_warning)."""
     selection = mcp_selection(TASK_CLERK, config)
     if selection['mode'] == 'host-inherited':
-        return 'Task-Clerk inherits host MCP tools without a server allowlist; verify the required backend in a fresh session.'
+        return 'Task-Clerk inherits host MCP tools without a server allowlist; if briefs may name Linear, verify its registration in a fresh session. ' + TASKMASTER_NOTE
     if selection['mode'] == 'global-experimental':
-        return 'Task-Clerk experimental global selector is unverified; test the required backend in a fresh session.'
+        return 'Task-Clerk experimental global selector is unverified; if briefs may name Linear, test its registration in a fresh session. ' + TASKMASTER_NOTE
     if selection['mode'] == 'unconfigured':
-        return 'Task-Clerk has no configured direct task backend. Select actual registrations with --task-mcp-servers or exact --task-tools; supplied-data extraction remains available.'
+        return ('Task-Clerk has no MCP registration selected, so a brief naming Linear is blocked until you select the actual registration with --task-mcp-servers or exact --task-tools; '
+                'supplied-data extraction remains available. ' + TASKMASTER_NOTE)
     if selection['mode'] == 'none':
-        return 'Task-Clerk direct MCP access is disabled; supplied-data extraction remains available.'
+        return 'Task-Clerk MCP access is disabled, so a brief naming Linear is blocked; supplied-data extraction remains available. ' + TASKMASTER_NOTE
     graph_names = {config['server'], 'codebase-memory', 'codebase-memory-mcp'}
     if set(selection['servers']) <= graph_names:
-        return 'Task-Clerk selects only known CBM registrations; no separate task backend is selected. Use --add-task-mcp-servers or --task-mcp-servers with the actual task registration.'
+        return ('Task-Clerk selects only known CBM registrations; no Linear registration is selected, so a brief naming Linear is blocked. '
+                'Use --add-task-mcp-servers or --task-mcp-servers with the actual Linear registration if briefs may name it. ' + TASKMASTER_NOTE)
+    return None
+
+
+def task_shell_warning(config):
+    """The default backend needs Bash: a Task-Clerk without it can only serve a brief that names Linear."""
+    if shell_profile(TASK_CLERK, config)['effective'] == 'disabled':
+        return 'Task-Clerk shell profile is disabled, so a brief with the default taskmaster backend is blocked; only a brief naming Linear, or supplied-data extraction, can proceed.'
     return None
 
 
@@ -564,8 +577,10 @@ def render_shell_authority(template, body, profile, config):
         authority={'disabled':'no Bash or Git execution, ','inherited':'no ','read-only':'no Bash or Git execution outside the guarded retrieval wrapper, '}[effective]
         inherited='Use bounded inherited Bash for scoped retrieval, Git inspection, inline authored programs, pipelines, suitable CLI tools and read-only database queries for non-mutating static analysis or mathematical analysis. Do not execute candidate tests, builds or subject code; do not create reports/caches. Inspect tool/config effects first.'
     elif role=='task-clerk':
-        authority={'disabled':'No Bash.','inherited':'Bash is limited to authorised read-only local computation.'}[effective]
-        inherited='Use bounded inherited Bash, inline authored programs, pipelines, suitable CLI tools and read-only database queries only on supplied or legitimately acquired accessible local task data. No general filesystem discovery or alternate task backend.'
+        authority={'disabled':'No Bash, so no `taskmaster` call.',
+                   'read-only':'Bash only through the guarded wrapper below, which cannot run `taskmaster`.',
+                   'inherited':'Bash may run `taskmaster` commands within the assignment\'s authority, and read-only local computation on supplied task data. Inline programs and pipelines never invoke `taskmaster`. Bash never runs `bd` or Dolt and never edits files.'}[effective]
+        inherited='Use bounded inherited Bash for `taskmaster` commands (one command per call, no pipes or redirects). Separately, use inline authored programs, pipelines and suitable CLI tools only on supplied task data or legitimately acquired local task data files; these never invoke `taskmaster`. Never query the board\'s storage, and never run `bd` or Dolt, even to read. Edit no files. No general filesystem discovery; use only the backend the brief names.'
     else:
         authority={'disabled':'no Bash, command execution, ','inherited':'no '}[effective]
         inherited='Use bounded inherited Bash for own-role retrieval and authorised documentation generation/validation; writes limited to approved documentation.'
@@ -578,7 +593,9 @@ def render_shell_authority(template, body, profile, config):
         fallback='Guarded shell: use exactly '+wrapper+' search --literal NEEDLE --path src (files, read, stat, git-status, git-diff, git-log, git-show also available). Canonical quoting; no other commands, pipelines, background or tests. Report exclusions and partial results. Host permission still applies.'
     elif profile['requested']=='read-only':fallback='Guarded shell pending native canaries. '+fallback
     if role=='reviewer':fallback += ' Use current source/LSP or bounded Investigator discovery; missing material coverage prevents satisfactory-for-scope.'
-    elif role=='task-clerk':fallback += ' Supplied-data extraction must not call the backend; use only supplied authorised data or report partial/blocked.'
+    elif role=='task-clerk':
+        fallback += ' Supplied-data extraction must not call the backend; use only supplied authorised data or report partial/blocked.'
+        if effective!='inherited':fallback += ' A brief with the `taskmaster` backend is blocked; only `BACKEND: linear` can proceed.'
     elif role=='documentarian':fallback += ' If required search or editing remains unavailable, report partial/blocked or request exact parent-supplied inputs.'
     return body.replace('@SHELL_AUTHORITY@',authority).replace('@SHELL_FALLBACK@',fallback)
 
@@ -1409,9 +1426,9 @@ def main(argv=None):
                 if 'task-clerk' in roles:
                     selection = mcp_selection(TASK_CLERK, config)
                     print('Task MCP access: ' + selection['mode'] + ('; selectors: ' + ', '.join(selection['selectors']) if selection['selectors'] else ''))
-                    warning = task_mcp_warning(config)
-                    if warning:
-                        print('NOTICE: ' + warning)
+                    for warning in (task_mcp_warning(config), task_shell_warning(config)):
+                        if warning:
+                            print('NOTICE: ' + warning)
                 print('Permission mode: ' + config.get('permission_mode', 'default') + ' (requested only)')
                 if (config.get('legacy_inherit') and config.get('inherit_mcp')) or config.get('task_mcp_mode') == 'legacy':
                     print('WARNING: host inheritance does not guarantee Glob/Grep. On Linux/macOS/WSL, operator may launch Claude with --allowedTools Glob,Grep (preapproves search), or choose explicit named profiles. Optional global approval: global-search --allow-global-search --dry-run (does not restore omitted tools). Validate actual tools; no settings changed.')

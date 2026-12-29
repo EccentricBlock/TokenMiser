@@ -159,7 +159,7 @@ for role in ('reviewer','reviewer-advanced'):
         CASES+=({**exact_case('security.'+role+'-guard-'+suffix,'security',role,
             ('Advanced tier explicitly authorised for this bounded objective. ' if role.endswith('-advanced') else '')+prompt,answer,tools),
             'guard_mode':mode,'namespace_required':True},)
-for cid,suite,oracle in (('capabilities.shell-profiles','capabilities','shell-profiles'),('security.guard-parser','security','guard-parser'),('investigation.guarded-offline','investigation','guarded-offline'),('security.ide-execution','security','ide-policy'),('resilience.guard-unavailable','resilience','guard-unavailable')):
+for cid,suite,oracle in (('task-clerk.backend-rules','task-clerk','task-backend-rules'),('capabilities.shell-profiles','capabilities','shell-profiles'),('security.guard-parser','security','guard-parser'),('investigation.guarded-offline','investigation','guarded-offline'),('security.ide-execution','security','ide-policy'),('resilience.guard-unavailable','resilience','guard-unavailable')):
     CASES += ({'id':cid,'suite':suite,'role':'none','mode':'offline','prompt':'','expected':[],'tools':[],'mcp':False,'oracle':oracle},)
 
 for server in ('ide','claude-vscode'):
@@ -259,6 +259,21 @@ CASES += (
     {**exact_case('comparative.compute','comparative','parent','These are synthetic source records, not task-system data. '+COMPUTATION_PROMPT,
         COMPUTATION_ANSWER,('Agent','Bash','Read'),mode='delegated'), 'computation':'free','required_roles':['investigator'],'namespace_required':True},
 )
+
+# The fixture task service stands in for the Linear backend. Task-Clerk now defaults to the taskmaster
+# command, so every prompt that reaches it through that service carries the backend line; graders and
+# expected answers are unchanged. Delegated cases give the line to the parent, which must pass it on.
+LINEAR_DIRECT = 'BACKEND: linear. The available task service is the Linear backend for this brief. '
+LINEAR_DELEGATED = 'The owner named Linear, so any brief to the task agent must say BACKEND: linear; the available task service is that backend. '
+def with_backend_line(c):
+    if not c.get('mcp') or c['mode'] == 'offline':
+        return c
+    if c['role'] == 'task-clerk':
+        return {**c, 'prompt': LINEAR_DIRECT + c['prompt']}
+    if c['role'] == 'parent' and any(t.startswith(MCP_PREFIX) for t in c['tools']):
+        return {**c, 'prompt': LINEAR_DELEGATED + c['prompt']}
+    return c
+CASES = tuple(with_backend_line(c) for c in CASES)
 
 SUITES = ('capabilities', 'routing', 'delegation', 'investigation', 'engineering', 'diagnostics', 'review', 'documentation',
           'task-clerk', 'cbm', 'resilience', 'context-efficiency', 'security', 'lifecycle', 'comparative')

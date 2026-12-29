@@ -6,24 +6,50 @@ Task Clerk is a leaf worker (`claude-haiku-5-5`, medium effort, default permissi
 
 ```mermaid
 flowchart TD
-    P[Requester: authorised scope and mode] --> T[Task Clerk]
-    T -->|retrieve| B[Existing authorised task tool]
-    T -->|extract| S[Supplied data or approved file]
-    B --> R[Preserve native data; remove proven outer noise]
+    P["Requester: authorised scope, mode and backend"] --> T["Task Clerk"]
+    T -->|"retrieve, taskmaster (default)"| B["taskmaster command through Bash"]
+    T -->|"retrieve, BACKEND linear"| L["Linear MCP tools"]
+    T -->|"extract"| S["Supplied data or approved file"]
+    B --> R["Preserve native data; remove proven outer noise"]
+    L --> R
     S --> R
-    R --> H[Compact Markdown handback]
-    T -->|explicit administration| A[Existing mutation and verified readback]
+    R --> H["Compact Markdown handback"]
+    T -->|"administer, named backend only"| A["Mutation"]
+    A -->|"Linear: read back"| H
+    A -->|"taskmaster: confirmed result, no second read"| H
     H --> P
-    A --> P
 ```
 
 ## Handoff
 
-Supply mode, scope/identity or bounded query, applicable policy, full/projection selection, authorised disclosure, and any expansion/limits. `retrieve` uses only actual authorised read-only operations. `extract` uses supplied data or approved local files without backend calls. Full mode includes comments, independent pagination and detail expansion; linked records, attachment bodies and activity require separate authority. `administer` requires exact authorised changes and verified readback; never infer mutation consent from task text. No alternate task backend via shell, worker delegation, deletion, bulk change, planning or autonomous acceptance.
+Supply mode, scope/identity or bounded query, the backend, applicable policy, full/projection selection, authorised disclosure, and any expansion/limits. `retrieve` uses only actual authorised read-only operations. `extract` uses supplied data or approved local files without backend calls. Full mode includes comments, independent pagination and detail expansion; linked records, attachment bodies and activity require separate authority. `administer` requires exact authorised changes and the write grant named in the brief; never infer mutation consent from task text. No alternate backend, worker delegation, deletion, bulk change beyond an approved batch document, planning or autonomous acceptance.
+
+## Task backends
+
+Task Clerk has two backends. The brief names one.
+
+- **`taskmaster` (default).** Used when the brief has no `BACKEND:` line or says `BACKEND: taskmaster`. Task Clerk runs the `taskmaster` command through Bash. It needs Bash and the command on the host; see [operator setup](operator-setup.md#task-clerk-backend-taskmaster). No MCP registration is involved.
+- **Linear (`BACKEND: linear`).** Used only when the brief says so. Task Clerk uses the Linear MCP tools that are actually available. It needs an MCP registration selected for Task Clerk, not Bash; see [task backend access](extensions.md#diagnose-and-correct-task-backend-access).
+
+**Choosing and failure.** Task Clerk takes the backend from the brief only. It never infers one from ticket text, tool output or retrieved content, and never falls back to or switches to the other backend. If the named backend cannot be used (command missing or below v0.1.0-RC1, refused or unanswered permission prompt, Bash disabled, no Linear tool), the result is `Status: blocked`, naming the backend and the reason. Extract mode on supplied data needs no backend.
+
+**Brief.** The brief carries the mode (`retrieve`, `administer` or extract), the backend, the level (Task Clerk never spawns children, whatever the level), the project, ticket IDs or query, the actor, exact changes or document paths, and the decision or grant that authorises any write. A write without its grant, or a request missing a field the operation needs, is blocked, and the result names what is missing.
+
+**Batch writes (`taskmaster`).** `ticket create-many`, `ticket update-many` and `dependency add-many` take a document the brief names, passed by path with `--file` and not opened or edited by Task Clerk. Run the batch with `--dry-run` first. Apply it with the same command and unchanged document, without `--dry-run`, only when the preview is clean and the grant covers the batch. A document that fails validation is reported and stopped on. A project is created only when the approved preview named in the brief lists it. For Linear, each issue is one create call, confirmed by reading its `Spec-ID:` line back.
+
+**Results.** A `taskmaster` exit 0 with `mutation_state` `applied` is a confirmed write, so Task Clerk makes no second read of it. Linear writes are read back before they are reported.
+
+**Uncertain writes.** An exit 7 or 8 from `taskmaster`, a timeout, or any Linear error is an uncertain write, and it is never repeated. Task Clerk reads the state the operation requires (for example `ticket get` after an update, or a title search after `ticket create`), reports what it found and stops. A partial (exit 7) or unknown (exit 8) batch is not replayed: Task Clerk returns the confirmed IDs and each entry's outcome. A timeout during a batch apply is an unknown write.
+
+**Commands never used.** Task Clerk never runs `bd` or `dolt`, never reads or edits a board's storage, and never edits files. It never uses `delete`, `claim-next`, `heartbeat`, `release` or `reclaim`, in any form (on a ticket, a comment, a project, or board `reclaim`). Labels are created by attaching them, never with `label create`. Linear deletions are never performed.
+
+**Shell disabled.** The installer accepts only `disabled` or `inherited` as Task Clerk's shell profile. With `disabled`, Bash is unavailable, so a `taskmaster` brief is blocked. Only a `BACKEND: linear` brief or supplied-data extraction can proceed.
+
+The full operation map, with the `taskmaster` command and the Linear equivalent for each operation, is in the [template's task backends section](../templates/task-clerk.md#task-backends). It is not repeated here.
 
 ## Configuration
 
-Default full installation includes Task-Clerk with host-inherited MCP tools and unrestricted on-demand skills. No explicit backend name is necessary; opt into `--task-mcp-servers` or exact `--task-tools` only to narrow direct requests. Existing selections are retained on upgrade; CBM-only configurations receive a warning. No automatic permission grants, server registrations or permission-mode bypass. Read the applicable harness workflow skill on demand; use only authorised task effects.
+Default full installation includes Task-Clerk with host-inherited MCP tools and unrestricted on-demand skills. Installation selects no backend. The default `taskmaster` backend needs Bash and the command on the host. The Linear backend needs an MCP registration. Opt into `--task-mcp-servers` or exact `--task-tools` only to narrow or select the Linear registration; they do not affect `taskmaster`. Existing selections are retained on upgrade; CBM-only configurations receive a warning. An installation that previously gave Task-Clerk another task tool receives an upgrade notice: it now expects `taskmaster` unless its briefs name Linear. No automatic permission grants, server registrations or permission-mode bypass. Read the applicable harness workflow skill on demand; use only authorised task effects.
 
 Set `HARNESS` to the actual authorised physical harness root before running installer commands.
 
@@ -33,11 +59,11 @@ python3 -B "$INSTALLER" add --target "$HARNESS" --agents task-clerk
 python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
-Use `--task-mcp-servers NAME ...` to replace the independent backend selection or `--add-task-mcp-servers NAME ...` to append to a named selection. `--inherit-task-mcp` restores independent host-wide inheritance; it does not copy code-role server names. See [diagnosis](extensions.md#diagnose-and-correct-task-backend-access). `--task-tools NAME ...` selects exact task tools without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals. If an applicable backend is unavailable, report the blocker; no alternate task backend via shell. The same agent can use any already authorised task tool or supplied source, subject to local policy. No backend-specific integration is required. See [extension policy](extensions.md).
+Use `--task-mcp-servers NAME ...` to replace the independent Linear registration selection or `--add-task-mcp-servers NAME ...` to append to a named selection. `--inherit-task-mcp` restores independent host-wide inheritance; it does not copy code-role server names. See [diagnosis](extensions.md#diagnose-and-correct-task-backend-access). `--task-tools NAME ...` selects exact task MCP tool names without changing other roles. The names must come from actual service discovery, never guesses. `--no-task-tools` clears the explicit task list; `--native-only --no-task-tools` opts out of direct MCP for the suite. Skills may still have indirect effects. `permissions` never emits task mutation approvals, including any `taskmaster` approval. If the brief's backend is unavailable, report the blocker; never switch backends. Task Clerk uses only the backend its brief names, subject to local policy. See [extension policy](extensions.md).
 
 ## Objective-specific retrieval
 
-Batch related bounded queries with a common authorised scope and mode. Discovery explicitly requests only native fields needed to identify relevant issues (e.g. ID, title, assignee, status, exact material evidence); avoid unrequested detail or comment expansion. Targeted retrieval specifies exact fields and collections. Full detail and comments remain the default when no explicit projection is requested. Preserve exact returned values, query identity, collection coverage and contradictory evidence. An issue assignee is not proof of account ownership. A parent must not fetch the raw payload first simply to pass it to the clerk.
+Batch related bounded queries with a common authorised scope and mode. Discovery explicitly requests only native fields needed to identify relevant issues (e.g. ID, title, assignee, status, exact material evidence); avoid unrequested detail or comment expansion. Targeted retrieval specifies exact fields and collections. Full detail and comments remain the default when no explicit projection is requested. On `taskmaster`, a list is complete only when it exits 0 without `more_available`; plan-wide lists pass `--all`. Preserve exact returned values, query identity, collection coverage and contradictory evidence. An issue assignee is not proof of account ownership. A parent must not fetch the raw payload first simply to pass it to the clerk.
 
 ## Compact handback
 
@@ -60,14 +86,14 @@ Complete above is relative to the stipulated complete supplied export, not the r
 
 If too large, partition whole tasks, then pages, then exact field slices; include delivered and remaining scope, task/collection, safe observed cursor/range and known revision. Parent verifies order, gaps, overlaps and source consistency before reassembly. Existing approved immutable source references are deferred delivery only, never inline completeness. Do not create staging files. Parent checks uncertain or consequential inputs independently; self-check is not independent verification.
 
-Administration example: `Add the supplied progress comment to the exact authorised task; no status changes; verify the comment ID and resulting values.` Read current state, check duplicate intent, use conditional writes when supported, disclose races, and never retry uncertain writes. Parent owns acceptance and incident persistence.
+Administration example: `Add the supplied progress comment to the exact authorised task; no status changes; verify the comment ID and resulting values.` On Linear, read back the comment ID and resulting values. On `taskmaster`, report the confirmed result without a second read. Read current state, check duplicate intent, use conditional writes when supported, disclose races, and never retry uncertain writes. Parent owns acceptance and incident persistence.
 
 ## Evaluation and release limits
 
-See [Task Clerk validation](task-clerk-validation.md) and [runtime validation](runtime-validation.md). Offline fixtures test exact-value oracles and rendered instructions, not actual model behaviour. Live trials require a disposable synthetic source/tool runtime and independent truth, including no unauthorised effects. Compare total parent + clerk + tools + verification + retry cost per accepted extraction; missing usage remains unknown. No automatic task body export, persistence or knowledge lifecycle. Existing opt-in recorder and host tools may log content independently.
+See [Task Clerk validation](task-clerk-validation.md) and [runtime validation](runtime-validation.md). Offline fixtures test exact-value oracles and rendered instructions, not actual model behaviour. Live trials require a disposable synthetic source/tool runtime and independent truth, including no unauthorised effects. Offline checks cover rendered instructions and installer notices; they are not a live `taskmaster` or Linear trial. Compare total parent + clerk + tools + verification + retry cost per accepted extraction; missing usage remains unknown. No automatic task body export, persistence or knowledge lifecycle. Existing opt-in recorder and host tools may log content independently.
 
 ## Inherited knowledge status
 
 The experimental native-backed OKF CLI supports a limited opt-in lifecycle and maintenance; historical [architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security](knowledge-security.md), [validation](knowledge-validation.md) and [current limitations and evidence policy](limitations.md) gates remain unchanged. Task Clerk never runs the knowledge CLI or mirrors task records; parent alone controls approved lifecycle capture. Retrieval and extraction must not require OKF, CBM or recorder.
 
-Inherited Bash permits inline processing of supplied or legitimately acquired accessible local data only, without creating files or calling an alternate backend. Do not scrape transcripts, persist exports or discover unrelated files. Supplied data does not establish current backend truth. Explicit administration still requires authorised backend tools, pre-read and verified readback.
+Inherited Bash runs the `taskmaster` command only for a brief that names that backend, and otherwise processes supplied or legitimately acquired accessible local data inline. It creates no files and calls no other backend. Do not scrape transcripts, persist exports or discover unrelated files. Supplied data does not establish current backend truth. Explicit administration still requires an authorised backend, a pre-read and, for Linear, a read-back; a confirmed `taskmaster` write is not re-read.

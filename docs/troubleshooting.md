@@ -46,7 +46,17 @@ Use [CBM operations and recovery](cbm-operations.md) for trusted status, native 
 
 ## Chat management and CBM collection issues
 
-Use [management](management.md) for command mapping. For a container use `discover` or an explicit `register`/`index` request; trusted mode accepts non-Git roots and linked worktrees where the native build supports them. Discovery does not index. If a collection name conflicts, explicitly remove the old advisory record. If Task-Clerk lacks tools, inspect [MCP configuration and diagnosis](extensions.md#diagnose-and-correct-task-backend-access), explicitly required server selection, effective host permissions and a fresh-session read-only backend invocation. Never grant wildcard tools to make CBM work.
+Use [management](management.md) for command mapping. For a container use `discover` or an explicit `register`/`index` request; trusted mode accepts non-Git roots and linked worktrees where the native build supports them. Discovery does not index. If a collection name conflicts, explicitly remove the old advisory record. If a Task-Clerk brief naming Linear lacks tools, inspect [MCP configuration and diagnosis](extensions.md#diagnose-and-correct-task-backend-access), explicitly required server selection, effective host permissions and a fresh-session read-only backend invocation. For the default `taskmaster` backend, see [Task-Clerk blocked on taskmaster](#task-clerk-blocked-on-taskmaster). Never grant wildcard tools to make CBM work.
+
+## Task-Clerk blocked on taskmaster
+
+A brief with the default backend returns `Status: blocked` when the `taskmaster` command cannot be used. Read the reason in the result, then check the cause against this list. Do not switch to Linear unless the brief names it.
+
+- **Command not found, or version below v0.1.0-RC1.** Install or update `taskmaster` and confirm its PATH from inside the session that runs Task-Clerk. See [operator setup](operator-setup.md#task-clerk-backend-taskmaster).
+- **Denied call, or a permission prompt that could not be answered.** This is an operator decision. Answer the prompt or add an allow rule yourself, with the narrowest pattern that works. Task-Clerk does not retry the call by another route.
+- **Shell profile disabled.** Bash is unavailable, so `taskmaster` cannot run. Restoring inherited Bash for Task-Clerk is an operator decision; see [read-only shell](readonly-shell.md).
+- **Upgraded installation, unexpected block.** Earlier installations that gave Task-Clerk another task tool now expect `taskmaster` unless the brief says `BACKEND: linear`. Either install `taskmaster` or name the backend the brief needs.
+- **Exit 7 or 8, or a timeout on a write.** This is an uncertain write. Do not repeat it. Read the state the operation requires, as described in [Task Clerk](task-clerk.md#task-backends), and report it.
 
 ## Optional sub-agent recorder
 

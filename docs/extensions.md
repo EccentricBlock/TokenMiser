@@ -19,7 +19,7 @@ On Linux/macOS/WSL, host inheritance may omit Glob/Grep even if Bash is excluded
 | Engineer and Diagnostics tiers | LSP, Bash, Edit, Write, Agent |
 | Reviewer tiers | LSP, Agent, Bash (profile-dependent) |
 | Documentarian | LSP, Edit, Write, Bash (profile-dependent) |
-| Task-Clerk | Bash (profile-dependent); supplied/authorised accessible local data only |
+| Task-Clerk | Bash (profile-dependent) for the default `taskmaster` command and inline processing of supplied/authorised accessible local data; Linear uses MCP tools instead, only for `BACKEND: linear` |
 
 Explicit profiles request these tools plus Skill, ToolSearch, ListSkills and SearchSkills. Inherited profiles exclude known incompatible native tools without denying MCP or skill identities; the native list is an expectation, not an exhaustive inherited pool. Verify actual LSP and other capabilities. Missing/denied/failed/truncated searches are coverage gaps, not absence. Return partial/blocked or authorised verified fallback. Use authorised read-only shell retrieval when available; never bypass a denial.
 
@@ -66,13 +66,16 @@ Existing profiles are preserved on upgrade, not silently widened. For an existin
 python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --dry-run
 # Opt into broad inheritance when upgrading an existing full installation.
 python3 -B "$INSTALLER" upgrade --target "$HARNESS" --inherit-mcp --inherit-task-mcp --backup-dir "$BACKUP" --dry-run
-# Alternative explicit profile, using actual registration names:
+# Alternative explicit profile, using actual registration names
+# (the linear names are needed only if briefs say BACKEND: linear):
 python3 -B "$INSTALLER" install --target "$HARNESS" --mcp-servers codebase-memory-mcp linear --task-mcp-servers linear --dry-run
 ```
 
 Apply only after reviewing the preview. `permissions` prints reviewed exact CBM approval suggestions; it never changes settings or grants wildcard/task mutations. Direct native-only selection is not an indirect skill sandbox. Never infer role or mutation authority from host availability.
 
 ## Diagnose and correct task backend access
+
+This section covers the Linear MCP backend, used only when a brief says `BACKEND: linear`. The default `taskmaster` backend is a Bash command, not an MCP registration. `--required-task-servers` and the `capabilities.py status` checks do not verify it. Its task warnings concern MCP selection and a disabled Task-Clerk shell profile; neither shows that `taskmaster` is installed or on PATH. Check `taskmaster` as described in [operator setup](operator-setup.md#task-clerk-backend-taskmaster).
 
 Run `claude mcp list` or inspect `/mcp` in the actual client. These are operator-initiated operations that may connect to services. Optional offline project declaration discovery reports only names from the physical `.mcp.json`; it does not read a complete user/plugin/runtime inventory or print credential values. It is not needed for inheritance.
 

@@ -166,13 +166,13 @@ class RoutingAndTaskRegressions(unittest.TestCase):
     def test_offline_cases_and_scheduler(self):
         # investigation.guarded-offline needs an unprivileged Linux namespace and has its own test below, which reports it as skipped where unavailable.
         selected=[case['id'] for case in CASES if case['mode']=='offline' and case['id']!='investigation.guarded-offline']
-        self.assertEqual(10,len(selected))
-        obj=self.run_offline(selected);self.assertEqual(10,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
+        self.assertEqual(11,len(selected))
+        obj=self.run_offline(selected);self.assertEqual(11,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
     def test_guarded_offline_case_with_all_offline_cases(self):
-        if not namespace_available():self.skipTest('unprivileged Linux user namespaces are unavailable; investigation.guarded-offline and the full 11-case offline run were not executed')
+        if not namespace_available():self.skipTest('unprivileged Linux user namespaces are unavailable; investigation.guarded-offline and the full 12-case offline run were not executed')
         selected=[case['id'] for case in CASES if case['mode']=='offline']
         self.assertIn('investigation.guarded-offline',selected)
-        obj=self.run_offline(selected);self.assertEqual(11,len(selected));self.assertEqual(11,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
+        obj=self.run_offline(selected);self.assertEqual(12,len(selected));self.assertEqual(12,obj['attempts']);self.assertEqual('0',obj['charged_or_reserved_usd']);self.assertFalse(obj['catalogue_complete'])
 
 class NativeManagementRegressions(unittest.TestCase):
     def test_reviewed_installer_plan_and_drift(self):

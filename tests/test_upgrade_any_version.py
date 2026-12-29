@@ -351,7 +351,8 @@ class AnyVersionTests(unittest.TestCase):
         config = {**F.CONFIG}
         result, notes = U.migrate('1.5.7.5', config, ['task-clerk'])
         self.assertEqual(config, result)
-        self.assertEqual([], notes)
+        # Only the backend notice: Task-Clerk now expects taskmaster unless the brief names Linear.
+        self.assertEqual([U.TASK_BACKEND_NOTE], notes)
         result, notes = U.migrate('1.5.6-final', config, ['task-clerk'])
         self.assertIn('task_tools', result)
 

@@ -2,7 +2,7 @@
 
 TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
-**Release status:** incomplete candidate, machine identity `1.6-Beta1`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; Task-Clerk inherits Bash for authorised local read-only computation. Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
+**Release status:** incomplete candidate, machine identity `1.6-Beta1`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; Task-Clerk inherits Bash for its default `taskmaster` backend and authorised local read-only computation. Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
 
 ## Specialist architecture
 
@@ -62,6 +62,8 @@ python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
 Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: all nine roles inherit host-available MCP tools and user skills, with no TokenMiser server or skill identity allowlist. Known role-incompatible native tools are excluded; no host permissions are granted. Permission mode is `default`, no Investigator turn cap, and the Claude-specific delegation rule is used. On Linux/macOS/WSL, inherited Glob/Grep may be absent; see [extension policy](docs/extensions.md) for the operator-controlled search restoration and optional explicit named profiles. Existing selections are preserved during upgrades unless explicitly changed; use `--inherit-mcp --inherit-task-mcp` to adopt broad inheritance. Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
 
 Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-search --allow-global-search --dry-run` (apply without `--dry-run`). This does not restore omitted tools; see [extension policy](docs/extensions.md#optional-user-global-search-approval).
+
+Task-Clerk writes through the `taskmaster` command by default, which must be installed on the host (v0.1.0-RC1 or later) and reachable from Task-Clerk's Bash. TokenMiser installs no permission for it. See [Task-Clerk backend setup](docs/operator-setup.md#task-clerk-backend-taskmaster).
 
 ### Selective installation
 

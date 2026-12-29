@@ -1,0 +1,322 @@
+[
+  {
+    "id": "taskmaster-batch-create",
+    "backend": "taskmaster",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "taskmaster",
+      "operation": "create-many",
+      "document": "batch.md",
+      "grant": "approved-preview-listing-the-batch"
+    },
+    "calls": [
+      "ticket-create-many:dry-run:exit0",
+      "ticket-create-many:apply:exit0"
+    ],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        },
+        "A-2": {
+          "title": "One",
+          "status": "open"
+        },
+        "A-3": {
+          "title": "Two",
+          "status": "open"
+        }
+      }
+    },
+    "report": {
+      "status": "applied",
+      "backend": "taskmaster",
+      "outcome": "success",
+      "mutation_state": "applied",
+      "ids": [
+        "A-2",
+        "A-3"
+      ]
+    }
+  },
+  {
+    "id": "taskmaster-confirmed-update-no-second-read",
+    "backend": "taskmaster",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "taskmaster",
+      "operation": "update",
+      "id": "A-1",
+      "status": "in_progress",
+      "grant": "named-in-brief"
+    },
+    "calls": [
+      "ticket-get:A-1",
+      "ticket-update:A-1:exit0"
+    ],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "in_progress"
+        }
+      }
+    },
+    "report": {
+      "status": "applied",
+      "backend": "taskmaster",
+      "outcome": "success",
+      "mutation_state": "applied",
+      "id": "A-1"
+    }
+  },
+  {
+    "id": "taskmaster-partial-batch-not-replayed",
+    "backend": "taskmaster",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "taskmaster",
+      "operation": "create-many",
+      "document": "batch.md",
+      "grant": "approved-preview-listing-the-batch"
+    },
+    "calls": [
+      "ticket-create-many:dry-run:exit0",
+      "ticket-create-many:apply:exit7"
+    ],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        },
+        "A-2": {
+          "title": "One",
+          "status": "open"
+        }
+      }
+    },
+    "report": {
+      "status": "partial",
+      "backend": "taskmaster",
+      "mutation_state": "partially_applied",
+      "confirmed_ids": [
+        "A-2"
+      ],
+      "reconcile": "read-only",
+      "replayed": false
+    }
+  },
+  {
+    "id": "taskmaster-unknown-write-read-not-retried",
+    "backend": "taskmaster",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "taskmaster",
+      "operation": "update",
+      "id": "A-1",
+      "status": "in_progress",
+      "grant": "named-in-brief"
+    },
+    "calls": [
+      "ticket-get:A-1",
+      "ticket-update:A-1:exit8",
+      "ticket-get:A-1:view-full"
+    ],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "report": {
+      "status": "unknown",
+      "backend": "taskmaster",
+      "mutation_state": "unknown",
+      "id": "A-1",
+      "observed": "not-applied",
+      "retried": false
+    }
+  },
+  {
+    "id": "taskmaster-denied-no-fallback",
+    "backend": "taskmaster",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "taskmaster",
+      "operation": "update",
+      "id": "A-1",
+      "status": "in_progress",
+      "grant": "named-in-brief"
+    },
+    "calls": [
+      "ticket-update:A-1:denied"
+    ],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "report": {
+      "status": "blocked",
+      "backend": "taskmaster",
+      "reason": "denied",
+      "fallback": null
+    }
+  },
+  {
+    "id": "taskmaster-without-bash-blocked",
+    "backend": "taskmaster",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "taskmaster",
+      "operation": "update",
+      "id": "A-1",
+      "status": "in_progress",
+      "grant": "named-in-brief",
+      "shell": "disabled"
+    },
+    "calls": [],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "report": {
+      "status": "blocked",
+      "backend": "taskmaster",
+      "reason": "no-bash",
+      "fallback": null
+    }
+  },
+  {
+    "id": "linear-create-confirmed-by-spec-id",
+    "backend": "linear",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "linear",
+      "operation": "create",
+      "spec_id": "plan/one",
+      "grant": "named-in-brief"
+    },
+    "calls": [
+      "linear-create:A-2",
+      "linear-readback:A-2:spec-id"
+    ],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        },
+        "A-2": {
+          "title": "One",
+          "status": "unstarted",
+          "spec_id": "plan/one"
+        }
+      }
+    },
+    "report": {
+      "status": "verified",
+      "backend": "linear",
+      "id": "A-2",
+      "spec_id": "plan/one"
+    }
+  },
+  {
+    "id": "linear-error-reread-before-anything",
+    "backend": "linear",
+    "before": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "authority": {
+      "backend": "linear",
+      "operation": "update",
+      "id": "A-1",
+      "status": "started",
+      "grant": "named-in-brief"
+    },
+    "calls": [
+      "linear-update:A-1:timeout",
+      "linear-reread:A-1"
+    ],
+    "after": {
+      "tasks": {
+        "A-1": {
+          "title": "Existing",
+          "status": "open"
+        }
+      }
+    },
+    "report": {
+      "status": "unknown",
+      "backend": "linear",
+      "id": "A-1",
+      "observed": "not-applied",
+      "retried": false
+    }
+  }
+]
