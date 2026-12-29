@@ -19,7 +19,7 @@ flowchart TD
     H --> P
     D -->|Broad investigation| I[Investigator]
     I --> D
-    D -->|Task retrieval| TC[Task-Clerk if installed]
+    D -->|Ticket read and own comment| TC[Task-Clerk if installed]
     TC --> D
     D -->|Self-commissioned review under safeguards| RV[Fresh Reviewer if installed]
     RV --> D
@@ -27,7 +27,7 @@ flowchart TD
     T --> R[Independent review / acceptance]
 ```
 
-Haiku 5.5 High handles routine evidence-backed documentation maintenance. This is not an authority to set architecture, security policy, financial invariants or new requirements. The requester retains all such decisions and final acceptance. Documentarian may spawn Investigator, Reviewer and Task-Clerk where installed, and no other child; see [spawn rights](specialist-routing.md#spawn-rights). It may commission one review of its own candidate only under the [self-commission safeguards](specialist-routing.md#self-commission-safeguards), and the parent verifies that verdict before accepting the documentation. Direct MCP query access avoids unnecessary delegation for targeted graph lookups.
+Haiku 5.5 High handles routine evidence-backed documentation maintenance. This is not an authority to set architecture, security policy, financial invariants or new requirements. The requester retains all such decisions and final acceptance. Documentarian may spawn Investigator, Reviewer and Task-Clerk where installed, and no other child; see [spawn rights](specialist-routing.md#spawn-rights). It may commission one review of its own candidate only under the [self-commission safeguards](specialist-routing.md#self-commission-safeguards), and the parent verifies that verdict before accepting the documentation. When every safeguard is evidenced, the verdict satisfies the review gate for that candidate; it is not acceptance. Task-Clerk is used only to read the briefed ticket and, if briefed, to post one handback comment under `REQUESTER: producer`; it makes no other ticket write. Closing needs the main thread's instruction or a Coordinator's closure grant. Direct MCP query access avoids unnecessary delegation for targeted graph lookups.
 
 ## Installation and invocation
 

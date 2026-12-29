@@ -265,13 +265,25 @@ def select(base, root, raw, current, stack, ignore_hashes=False, requested=None)
 
 
 TASK_BACKEND_NOTE = ('Task-Clerk now expects the `taskmaster` command unless the brief says `BACKEND: linear`, and never falls back from one backend to the other. '
+                     'Only `taskmaster` and Linear task backends are supported. '
                      'Without taskmaster on the host and Bash allowed for Task-Clerk, a brief that does not name Linear is blocked.')
+MODEL_NOTE = ('Opus and Sonnet agents now use 5.6. This needs Claude Code 2.1.354 or later. '
+              'Opus 5.6 needs 30-day data retention unless your organisation qualifies under zero data retention.')
+COMMAND_LIST_NOTE = ('Engineer and Diagnostics no longer use an approved-command list. '
+                     'They run the documented build and test commands; any effect outside the checkout needs authority written in the brief.')
+SELF_REVIEW_NOTE = ('Engineer and Documentarian may now commission a review of their own work, under the safeguards in the delegation rule.')
+
+# (groups that make the notice relevant, notice). Printed only for an upgrade from an older release.
+UPGRADE_NOTES = (({'task-clerk'}, TASK_BACKEND_NOTE),
+                 ({'engineer', 'diagnostics', 'reviewer', 'tasks'}, MODEL_NOTE),
+                 ({'engineer', 'diagnostics'}, COMMAND_LIST_NOTE),
+                 ({'engineer', 'documentarian'}, SELF_REVIEW_NOTE))
 
 
 def migrate(label, config, roles, lenient=None):
     result, notes = migrate_config(label, config, roles, lenient)
-    if label != 'current' and 'task-clerk' in roles:
-        notes.append(TASK_BACKEND_NOTE)
+    if label != 'current':
+        notes.extend(text for groups, text in UPGRADE_NOTES if groups & set(roles))
     return result, notes
 
 

@@ -13,14 +13,14 @@ The main-thread loop is in [SKILL.md](../SKILL.md). This file holds the briefing
 Four levels at most. The host withholds `Agent` at level 3 by default, and you must not change host settings. Every brief states `LEVEL`. An agent that lacks `Agent`, or sits at level 3, never tries to spawn and returns its needs to its spawner. A level-2 agent that spawns a level-3 child hands over everything the child needs: the ticket text exactly as Task-Clerk returned it, the diff and the evidence. A level-3 Documentarian cannot commission a review of its own work; the Engineer that spawned it does. When a Coordinator cannot run (no `Agent`, lowered nesting limit), dispatch executors yourself at level 1.
 
 ## Task-Clerk operations
-A brief names an operation and Task-Clerk maps it to the backend. Give Task-Clerk the mode (`retrieve` or `administer`), `BACKEND`, level, project, ticket IDs or query, actor, exact changes or document paths, and the decision or grant that allows writes.
+A brief names an operation and Task-Clerk maps it to the backend. Give Task-Clerk `REQUESTER` (your kind: `main` for the main thread, `dispatcher` for a Coordinator), the mode (`retrieve` or `administer`), `BACKEND`, level, project, ticket IDs or query, actor, exact changes or document paths, and the decision or grant that allows writes. For a close, cite your own instruction (a decision ID or the owner's words) or the Coordinator's closure grant; Task-Clerk refuses it otherwise. An executor's Task-Clerk calls are reads and one comment.
 
 | Operation | Taskmaster | Linear MCP |
 |---|---|---|
 | Find the project | `project list`, `backend info` | find the project; a team key is needed to create one |
 | Find imported work | `ticket list --label plan-<slug> --view standard --all` (closed tickets included) | list the project's issues with that label; match the `Spec-ID:` line |
 | Create | `ticket create-many`, dry run first | one create per issue, in an unstarted state; epic as parent issue, task as sub-issue |
-| Create one ticket (a blocker) | `ticket create` with `--parent`, `--description-file`, `--acceptance-file`; `dependency add` for the edge | one create, in an unstarted state, as a sub-issue of the epic; a "blocked by" relation |
+| Create one ticket (a blocker or a follow-up) | `ticket create` with `--description-file`, `--acceptance-file`, and for a blocker `--parent`; `dependency add` for the blocker's edge | one create, in an unstarted state; a blocker is a sub-issue of the epic with a "blocked by" relation, a follow-up has no parent and no relation |
 | Stable identity | `spec_id` | first description line `Spec-ID: <slug>/<key>` |
 | Dependency | `depends_on` | "blocked by" relation |
 | Priority | `P0` to `P4` | P0 Urgent, P1 High, P2 Medium, P3 and P4 Low |
@@ -35,11 +35,11 @@ A brief names an operation and Task-Clerk maps it to the backend. Give Task-Cler
 | Uncertain write | exit 7 or 8 | any error or timeout: re-read, allowing for lag, before anything else; never retry blind |
 
 Taskmaster behaviour that shapes dispatch:
-- A claim lease lasts five minutes and `claim-next` cannot name a ticket. Assign the actor and set `in_progress` instead; never use `claim-next`, `heartbeat`, `release` or `reclaim`.
+- Never use `claim-next`, `heartbeat`, `release` or `reclaim`. Assign the actor and set `in_progress` instead.
 - `board ready` omits tickets that still have open dependencies, accepts repeated `--label` filters and refuses `--sort`. Blockers are therefore dependencies, and you choose by priority from the result. Priority comes back as a number: compare numbers, not `P1`.
 - A manual `blocked` status survives the close of its blocker, so never use it for blockers.
 - `--view brief` omits labels and `spec_id`; ask for `standard` and have Task-Clerk return only the fields you named. A list is complete when it exits 0 without `more_available`; request `--all` for plan-wide lists.
-- `close` refuses a ticket with an open blocker or child. The actor guard is partial: another actor cannot close, unassign, assign or change the status of in-progress work, yet can change its priority or comment. Pass `--actor` equal to the assignee; that records attribution and protects little. `assign` passes the name being assigned. Once a ticket has an assignee, every write to it (return to ready and close included) passes that assignee, read from the ticket. To reassign, unassign under the old name, then assign the new one. Actor names are lower-case letters and digits with a per-session suffix (`coorda7f2`, not `coord-1`).
+- `close` refuses a ticket with an open blocker or child. Another actor cannot close, unassign, assign or change the status of in-progress work. Pass `--actor` equal to the assignee. The actor records attribution and is not an access control. `assign` passes the name being assigned. Once a ticket has an assignee, every write to it (return to ready and close included) passes that assignee, read from the ticket. To reassign, unassign under the old name, then assign the new one. Actor names are lower-case letters and digits with a per-session suffix (`coorda7f2`, not `coord-1`).
 - Dependencies and parents must share one project. Removing a dependency, editing a comment and deleting a ticket are refused. Never give a plan epic the label `template`: closing the last child of such an epic is refused.
 - Documents passed with `--file`, `--description-file` or `--text-file` must sit in directories that group and others cannot write; the `.tokenmiser/` directories are mode `0700`.
 - Taskmaster creates labels on first use and refuses `label create`. On Linear the import has already created every `stage-`, `area-`, `kind-` and `follow-up` label the plan could need.
@@ -131,7 +131,7 @@ If the backend refuses the create or the dependency (exit 4, which Task-Clerk re
 
 The same route handles blockers that only the owner or an outside party can clear: use `kind-decision`. An executor with no coordinator returns to the main thread, which does the same. A blocker can be blocked in turn; a chain of two is escalated. If a returned source still fails for the same reason, comment `REMEDIATION n/2` on it, and escalate after two. The next executor on a source ticket is fresh and receives both tickets' comments. A blocker ticket beyond the coordinator's area or the stage goal is created the same way and reported under `BLOCKED ON`.
 
-Follow-up. A side issue that does not block becomes a separate ticket labelled `plan-<slug>`, `area-<name>`, `kind-<kind>` and `follow-up`, with no `stage-` label and no parent (an open child would keep its epic from closing), a priority matching its harm (default P3), and a comment saying where it was found. Never widen the current ticket. A follow-up does not keep the stage open.
+Follow-up. A side issue that does not block becomes a separate ticket (created like the blocker ticket in step 2, but with no `--parent` and no dependency edge) labelled `plan-<slug>`, `area-<name>`, `kind-<kind>` and `follow-up`, with no `stage-` label and no parent (an open child would keep its epic from closing), a priority matching its harm (default P3), and a comment saying where it was found. Never widen the current ticket. A follow-up does not keep the stage open.
 
 Escalate to the main thread for: a scope or design change; a new dependency or external effect; a material security or data decision; a need for an advanced tier; two failed attempts; a write that cannot be reconciled; a create or dependency the backend refuses (exit 4); conflicting sources. The main thread takes whatever exceeds the approved scope to the owner.
 

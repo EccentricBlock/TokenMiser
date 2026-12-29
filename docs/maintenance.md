@@ -143,7 +143,34 @@ Some tests need unprivileged Linux user namespaces. Where the host does not allo
 - Change `VERSION` only when authorised, and update release identity consistently (installer `1.6-Beta1`, release ID `1.6-Beta1`, ownership schema 4; recorder independently `1.5.2`, config schema 1 and session export schema 2). Release candidates can share installer version but have distinct release identities and ownership hashes. Ordinary operations reject previous ownership even when version numbers match. For `upgrade`, verify each registered snapshot (ZIP SHA-256 and byte-for-byte render), the manifest path with a manifest that has no agent groups, a manifest of an older shape, the `--ignore-hashes` override with and without the AGENTS.md block, both rule destinations, alias layout, recovery bundles of format 1 and 2 (rollback for each verification kind), interrupted application and drift refusal. Retain previous archives for unsupported releases and recovery. Explain all migration decisions.
 - Documentation sync: `tests/test_documentation_sync.py` and `tests/test_release_documentation.py` pass, and each document named in [Documentation with code](#documentation-with-code) for a changed source file is updated in the same commit.
 - Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical logs are not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
-- Archive this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`. Include `compat/` with its renderer snapshots, which the upgrade path needs. Exclude historical templates, installed harness snapshots and original release archives. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
+- Build the archive as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`, with `git archive` from a committed release revision. `git archive` cannot include uncommitted changes and omits untracked files, so first confirm that every `compat/` snapshot is tracked (`git ls-files compat`). Include `compat/` with its renderer snapshots, which the upgrade path needs. Exclude historical templates, installed harness snapshots and original release archives. The private submodule `skills/taskmaster` and `scratchpad/` must never be in an archive. Without the pathspec exclusions below, `git archive` still writes an empty `tokenmiser/skills/taskmaster/` entry:
+
+  ```bash
+  TM=/absolute/path/to/tokenmiser
+  COMMIT=<committed release revision>
+  ARCHIVE=/absolute/path/outside/the/repository/tokenmiser-v<version>.zip
+  git -C "$TM" archive --format=zip --prefix=tokenmiser/ -o "$ARCHIVE" "$COMMIT" -- . ':(exclude)skills/taskmaster' ':(exclude)scratchpad'
+  ```
+
+  Verify the built archive's file list. The check exits 0 only when it is readable, no entry lies under `tokenmiser/skills/taskmaster` or `tokenmiser/scratchpad`, and every entry is below `tokenmiser/`. Run it with `-I` because the archive is untrusted data:
+
+  ```bash
+  python3 -I -B -c '
+  import sys, zipfile
+  z = zipfile.ZipFile(sys.argv[1])
+  if z.testzip() is not None:
+      sys.exit("corrupt archive member")
+  names = z.namelist()
+  forbidden = ("tokenmiser/skills/taskmaster", "tokenmiser/scratchpad")
+  bad = [n for n in names if any(n.rstrip("/") == f or n.startswith(f + "/") for f in forbidden)]
+  roots = {n.split("/")[0] for n in names}
+  print(len(names), "entries; top-level:", sorted(roots))
+  if bad or roots != {"tokenmiser"}:
+      sys.exit("forbidden or unexpected entries: " + repr(bad))
+  ' "$ARCHIVE"
+  ```
+
+  Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with the committed revision, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
 ## Operational support and future work
 

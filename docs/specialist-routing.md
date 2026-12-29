@@ -14,7 +14,7 @@ Choose a specialist by the intended outcome, evidence and effects, not by indivi
 | Independently obtain executable evidence, reproduce a fault, run tests/builds or design comprehensive tests | Diagnostics | Test ownership from the assignment; commands from the acceptance criteria and documented repository commands, within host permissions; no production writes; the parent, an authorised Engineer or a named requester coordinates |
 | Discover source facts, callers, definitions, document passages or log evidence | Investigator | Read-only discovery; scoped shell permitted, no writes or children; factual accuracy is not an independent assurance verdict |
 | Implement approved change, fix defect, write basic tests and run local checks | Engineer | Approved exclusive paths; commands from the acceptance criteria and documented repository commands, within host permissions; no project planning and no self-review (a self-commissioned Reviewer is governed by [spawn rights](#spawn-rights)) |
-| All task search/list/retrieval/extraction; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; agents that may spawn it do so directly where installed, and other workers ask their spawner ([spawn rights](#spawn-rights)) |
+| All task search/list/retrieval/extraction; explicitly authorised administration | Task-Clerk | Existing backend authority and exact native fields; agents that may spawn it do so directly where installed, and other workers ask their spawner ([spawn rights](#spawn-rights)). Producers (Engineer, Diagnostics, Documentarian) read their briefed ticket and post one handback comment only; reviewers read only; closing needs the main thread's instruction or a Coordinator's closure grant. Each brief declares `REQUESTER:`, an instruction and not an access control |
 | Routine documentation change using approved facts | Documentarian | No production code, normative policy changes or publication; children only as listed in [spawn rights](#spawn-rights) |
 | Turn a complex objective into a staged, reviewed plan | Create-Plan | Writes one plan file and no tickets; spawns Investigator for broad discovery and Task-Clerk for retrieval only; the owner approves the plan ([task workflow](task-workflow.md)) |
 | Normalise a supplied plan, or import an approved plan as tickets | Build-Plan | Preview creates nothing; creation follows the owner's approval of the preview; tickets are written through Task-Clerk |
@@ -79,14 +79,14 @@ flowchart TD
     E -->|"Self-commissioned review"| R
     E -->|"Routine documentation"| W
     E -->|"Discovery"| I
-    E -->|"Task operations"| T
+    E -->|"Ticket read and own comment"| T
     D -->|"Discovery"| I
-    D -->|"Task operations"| T
+    D -->|"Ticket read and own comment"| T
     R -->|"Discovery"| I
     R -->|"Task text retrieval only"| T
     W -->|"Self-commissioned review"| R
     W -->|"Discovery"| I
-    W -->|"Task operations"| T
+    W -->|"Ticket read and own comment"| T
 ```
 
 The graph draws each advanced tier with its base tier. Engineer-Advanced is commissioned by the parent, or by a Coordinator whose brief authorises it. Diagnostics-Advanced is commissioned by the parent, by an Engineer tier whose original assignment authorises it, or by a Coordinator with the same grant. Reviewer-Advanced is commissioned only by an independent requester with explicit authority (the parent, or a named requester whose own brief grants it), so Engineer and Documentarian never reach it; they pass a Reviewer's escalation request to their requester. Investigator and Task-Clerk never spawn. Create-Plan and Build-Plan spawn only Investigator and Task-Clerk.
@@ -98,6 +98,7 @@ Rules that apply to every row:
 - **Depth.** The spawner writes the child's `LEVEL` in the brief: the main thread is 0 and a child is one deeper. An agent spawns only while it holds `Agent` and its level is below 3. Without a `LEVEL`, it spawns if it holds `Agent`. A level-3 agent never spawns, so its brief must carry the task text as received, the diff and the evidence.
 - **Installed children only.** A right to spawn an agent that is not installed falls back to asking the requester. The dependency closure is unchanged: `--agents engineer` adds only Investigator and Diagnostics, and `--agents documentarian` adds only Investigator. `--agents tasks` adds the six other groups, and no other group adds `tasks`. In installations without a child, Reviewer and Task-Clerk requests (and, for `engineer`, Documentarian requests) return to the requester. See [selective installation](../README.md#selective-installation).
 - **Advanced children.** Each needs explicit tier, scope and expenditure authority in the original assignment or from an authorised upstream requester. Immediate parenthood is not enough. A Coordinator's advanced children need the `ADVANCED TIERS` grant in its brief. Producers never commission Reviewer-Advanced: an Engineer or Documentarian passes a Reviewer's escalation request to its requester.
+- **Ticket operations.** Engineer, Diagnostics and Documentarian use Task-Clerk only to read their briefed ticket and, if briefed, to post one handback comment. Reviewer tiers read only. Closing needs the main thread's instruction or a Coordinator's closure grant; start, return to ready and reassign follow the operations table. Each brief declares its requester's kind in `REQUESTER:`, which is an instruction and not an access control.
 - **Handback format.** Engineer, Diagnostics, Documentarian and Coordinator return the fixed handback template (`STATE`, `DONE`, `DECISIONS`, `OPEN QUESTIONS`, `FILES/COMMANDS`, `BLOCKED ON`, `NEXT`, `CONCLUSION / OUTPUT`) only when the brief says `RETURN: handback`. Otherwise they return their standard output contract.
 
 ### Self-commission safeguards
@@ -109,6 +110,8 @@ An Engineer or Documentarian that produced a candidate may commission one fresh 
 3. The brief and the full report are saved unedited in the handoff file and cited in the return. With no handoff directory, both go in the return.
 4. One request is made per candidate. A further request follows only a changed candidate, or an `incomplete` verdict with the missing input supplied.
 5. Every verdict is reported.
+
+When every safeguard is evidenced, the verdict satisfies the review gate for that candidate. It is evidence for the parent, not acceptance.
 
 The Reviewer checks the producer's diff against the checkout itself, not against the producer's description of it.
 

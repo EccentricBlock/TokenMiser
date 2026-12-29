@@ -11,7 +11,7 @@ flowchart TD
  A -->|Engineer-coordinated only| D[Diagnostics]
  A -->|Explicit delegated approval| DA[Diagnostics-Advanced]
  A -->|Routine documentation| W[Documentarian if installed]
- A -->|Task operations| T[Task-Clerk if installed]
+ A -->|Ticket read and own comment| T[Task-Clerk if installed]
  A -->|Self-commissioned review under safeguards| R[Fresh Reviewer]
  A --> P
  P -->|Parent-commissioned review| R

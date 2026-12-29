@@ -1,6 +1,6 @@
 # TokenMiser v1.6-Beta1 (runtime qualification pending)
 
-TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. Its optional `tasks` group plans a multi-stage objective, imports the approved plan as tickets and runs it stage by stage. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
+TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. Its `tasks` group, included in a default install and left out by an explicit `--agents` list, plans a multi-stage objective, imports the approved plan as tickets and runs it stage by stage. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
 **Release status:** incomplete candidate, machine identity `1.6-Beta1`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; the planning agents (Coordinator, Create-Plan and Build-Plan) inherit Bash without a shell-profile option; Task-Clerk inherits Bash for its default `taskmaster` backend and authorised local read-only computation. The `tasks` workflow has no live run yet; see [task workflow](docs/task-workflow.md). Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
 
@@ -37,14 +37,14 @@ flowchart TD
     E -->|"Self-commissioned review"| R
     E -->|"Routine documentation"| W
     E -->|"Discovery"| I
-    E -->|"Task operations"| T
+    E -->|"Ticket read and own comment"| T
     D -->|"Discovery"| I
-    D -->|"Task operations"| T
+    D -->|"Ticket read and own comment"| T
     R -->|"Discovery"| I
     R -->|"Task text retrieval only"| T
     W -->|"Self-commissioned review"| R
     W -->|"Discovery"| I
-    W -->|"Task operations"| T
+    W -->|"Ticket read and own comment"| T
 ```
 
 Arrows indicate permitted delegation, not runtime enforcement; the [spawn rights](docs/specialist-routing.md#spawn-rights) table is the full matrix. Classify and commission substantive work before execution; task operations always route to Task-Clerk, even embedded in mixed assignments. Parent keeps planning, narrow acceptance checks and decisions. Advanced tiers require explicit scope and expenditure approval from the authorising requester upstream. Investigator and Task-Clerk are leaves. Create-Plan and Build-Plan spawn only Investigator and Task-Clerk; the Coordinator dispatches workers for one area of one stage under the same rules. Engineer and Documentarian may commission one review of their own candidate under safeguards, but never Reviewer-Advanced; they pass a Reviewer's escalation request to their requester. The parent verifies that review and accepts the work. Use one Diagnostics owner per test scope. Missing specialists do not waive mandatory gates.
@@ -85,7 +85,7 @@ Review the preview before applying. Adjust `TM` to the actual skill path (`.clau
 
 Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-search --allow-global-search --dry-run` (apply without `--dry-run`). This does not restore omitted tools; see [extension policy](docs/extensions.md#optional-user-global-search-approval).
 
-Task-Clerk writes through the `taskmaster` command by default, which must be installed on the host from your own approved source (v0.1.0-RC1 or later) and reachable from Task-Clerk's Bash. TokenMiser installs no permission for it, and the `tasks` group needs it for its default backend. See [Task-Clerk backend setup](docs/operator-setup.md#task-clerk-backend-taskmaster).
+Task-Clerk writes through the `taskmaster` command by default, which must be installed on the host from your own approved source (v0.1.0-RC1 or later) and reachable from Task-Clerk's Bash. `taskmaster` is not publicly distributed, and TokenMiser neither ships nor installs it. Task-Clerk supports only `taskmaster` (the default) and Linear (only when the brief names `BACKEND: linear`). Other trackers that earlier Task-Clerk versions could reach no longer work. TokenMiser installs no permission for `taskmaster`, and the `tasks` group needs it for its default backend. See [Task-Clerk backend setup](docs/operator-setup.md#task-clerk-backend-taskmaster).
 
 ### Selective installation
 
@@ -103,7 +103,7 @@ Task-Clerk writes through the `taskmaster` command by default, which must be ins
 | `all` | All | 12 |
 | `tasks` | Investigator, Diagnostics, Engineer, Reviewer, Documentarian, Task-Clerk, Tasks | 12 |
 
-`install --agents` replaces the selection; `add` is additive; `remove` is dependency-aware. Omission retains the selection or defaults to all. A role spawns only the children installed alongside it: `engineer` alone does not install Reviewer, Documentarian or Task-Clerk, so those requests return to the requester ([spawn rights](docs/specialist-routing.md#spawn-rights)). `tasks` installs its six dependencies, and no other group installs `tasks`; an upgrade adds it only when `--agents` names it or `all`. [User guide](docs/user-guide.md) · [`/tokenmiser` management](docs/management.md).
+`install --agents` replaces the selection; `add` is additive; `remove` is dependency-aware. Omission retains the selection or defaults to all. A role spawns only the children installed alongside it: `engineer` alone does not install Reviewer, Documentarian or Task-Clerk, so those requests return to the requester ([spawn rights](docs/specialist-routing.md#spawn-rights)). `tasks` installs its six dependencies, and no other group installs `tasks`; an upgrade adds it only when `--agents` names it or `all`. A fresh install without `--agents` selects every group, so it includes `tasks`; to leave it out, name the groups explicitly, for example `--agents engineer reviewer documentarian task-clerk`, which installs nine of the twelve agents. [User guide](docs/user-guide.md) · [`/tokenmiser` management](docs/management.md).
 
 ## Optional subsystems
 

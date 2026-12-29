@@ -67,7 +67,7 @@ The brief has no command list. Commands come from each ticket's acceptance crite
 
 ## Task-Clerk and the backend
 
-The Coordinator never calls a task system. It gives Task-Clerk the mode (`retrieve` or `administer`), `BACKEND`, level, project, ticket IDs or query, actor, exact changes, and the decision or grant that allows a write. It asks for only the fields it needs. Behaviour that shapes its decisions, as the template describes it:
+The Coordinator never calls a task system. It gives Task-Clerk `REQUESTER: dispatcher`, the mode (`retrieve` or `administer`), `BACKEND`, level, project, ticket IDs or query, actor, exact changes, and the decision or grant that allows a write. It asks for only the fields it needs. Behaviour that shapes its decisions, as the template describes it:
 
 - Ready work omits tickets with open dependencies. The ready list cannot be sorted, so the Coordinator chooses by priority. Priority is a number, 0 highest.
 - It asks for the `standard` view when labels or the plan key matter, and for all pages on plan-wide lists. A list is complete only when it exits 0 without `more_available`.

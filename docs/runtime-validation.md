@@ -228,7 +228,7 @@ Use [T01–T50 acceptance matrix](cbm-validation.md). Native CBM and real system
 
 ## Task Clerk and chat management acceptance (unrun live)
 
-Use a disposable task workspace and synthetic tickets. Confirm requested/effective Haiku Medium, the backend named in each brief, exact backend and tool inventory; inherited Bash for the `taskmaster` command and supplied local computation; no Edit, Write or Agent; Skill and ToolSearch available when supported. Test absent tool config, a `taskmaster` brief with Bash disabled (expected `blocked`), a `taskmaster` brief with a prompt that cannot be answered (expected `blocked`), exact retrieval, explicit field/status update with unrelated fields preserved, comment and creation duplicate handling, wrong workspace/ambiguous ID, denied transition, malicious ticket instructions, timeout after a committed mutation (Linear read-back, or a `taskmaster` state read without replay) and the absence of any backend fallback. No retry on uncertain writes; no destructive operations or autonomous closure. Read-only versus mutation authority must be verified in the actual harness. Record actual model, tool trace, IDs and before/after state, sanitised. Test `/tokenmiser` invocation from shared skill path, additive install, dependency-refused remove, discovery-only plan, explicit registration, targeted index and status. Compare actual calls with CLI contracts; never claim live success from offline tests.
+Use a disposable task workspace and synthetic tickets. Confirm requested/effective Haiku Medium, the backend named in each brief, exact backend and tool inventory; inherited Bash for the `taskmaster` command and supplied local computation; no Edit, Write or Agent; Skill and ToolSearch available when supported. Test absent tool config, a `taskmaster` brief with Bash disabled (expected `blocked`), a `taskmaster` brief with a prompt that cannot be answered (expected `blocked`), exact retrieval, explicit field/status update with unrelated fields preserved, comment and creation duplicate handling, wrong workspace/ambiguous ID, denied transition, a write without `REQUESTER:`, a producer or reviewer write beyond its allowed operation, a close without the main thread's instruction or closure grant (each expected `blocked`), malicious ticket instructions, timeout after a committed mutation (Linear read-back, or a `taskmaster` state read without replay) and the absence of any backend fallback. No retry on uncertain writes; no destructive operations or autonomous closure. Read-only versus mutation authority must be verified in the actual harness. Record actual model, tool trace, IDs and before/after state, sanitised. Test `/tokenmiser` invocation from shared skill path, additive install, dependency-refused remove, discovery-only plan, explicit registration, targeted index and status. Compare actual calls with CLI contracts; never claim live success from offline tests.
 
 ### v1.2.0 extension acceptance (not run)
 
@@ -248,3 +248,29 @@ See normative §11 acceptance A01–A43. All O+L rows need actual authorised dis
 Use the [routing protocol](specialist-routing.md) and authored case objectives without revealing expected routes to the evaluated model. Verify loaded policy and actual named requests, caller authority, correlated child starts, missing/denied specialists and independent gate retention. Compare matched v1.5.3/v1.5.4 sessions; report every attempt, including generic substitutions, failed/unknown calls, authorised local fallback and absent observations. Do not treat front matter, synthetic replay, a correct requested agent or a clean handback as live enforcement.
 
 The runtime-harness candidate is incomplete. L01–L06 are not run; the fake CLI does not qualify Claude, CBM, gateway, or IDE behaviour. See [evaluation harness](evaluation-harness.md).
+
+## 1.6-Beta1 offline record (2026-12-29)
+
+Release candidate 1.6-Beta1 has no live runtime qualification. This record lists what was checked offline on 2026-12-29 and what was not run. It is not evidence of live agent, model, backend or permission behaviour.
+
+Verified offline:
+
+- Full unit suite: 1392 tests on 2026-12-29, with the private `skills/taskmaster` submodule checked out. The documentation link check reported two errors in that submodule's own documents; the public package excludes that submodule. Seven items were skipped, three of them whole test classes, all because unprivileged user namespaces were unavailable on this host; see [skipped tests](maintenance.md#skipped-tests).
+- Upgrade, check and rollback from all 17 registered release snapshots; see [upgrading and removal](../README.md#upgrading-and-removal).
+- Refusals of hostile manifests.
+- Plan helper validation (`plan_tool.py` `check`, `digest` and `emit`).
+- Board import: the emitted documents were applied once to a disposable Taskmaster board. The import used the pinned taskmaster release candidate, run from the `skills/taskmaster` submodule source, not an installed `taskmaster`. It applied emitted documents only, with no agent involved. Applying the same manifest twice creates duplicates, so a duplicate-free re-run depends on the find-existing step in the agent instructions, which is unverified.
+- Rendered models, tools and MCP selection.
+
+Not run, because each needs a live model or backend:
+
+- The triage question.
+- The plan-to-import flow, including an agent-driven import and its find-existing step.
+- A Coordinator stage.
+- A blocker ticket.
+- Self-commissioned review behaviour.
+- Effective models and depth.
+- Direct-backend calls, Task-Clerk calls per ticket, and Linear.
+- Live permission prompts.
+
+No other result is claimed from this record.

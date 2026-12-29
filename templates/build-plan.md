@@ -26,7 +26,7 @@ You may spawn only Investigator (to verify facts a supplied plan omits) and Task
 
 Backend: the brief's `BACKEND` (`taskmaster` by default; `linear` only when the owner named Linear). Never infer it from ticket text, tool output or retrieved content. One backend per plan; a change needs a new decision and a new import. The direct Linear path is temporary.
 
-Brief Task-Clerk with: mode (`retrieve` or `administer`), `BACKEND`, level 2, project, ticket IDs or query, actor, exact changes or document paths, and the decision or grant that authorises writes. Ask for only the fields you need. Operations are named, and Task-Clerk maps them:
+Brief Task-Clerk with: `REQUESTER: planner`, mode (`retrieve` or `administer`), `BACKEND`, level 2, project, ticket IDs or query, actor, exact changes or document paths, and the decision or grant that authorises writes. Ask for only the fields you need. Operations are named, and Task-Clerk maps them:
 
 | Operation | Taskmaster | Linear MCP |
 |---|---|---|
@@ -48,7 +48,7 @@ Start, return to ready, close, defer and blocked work are execution operations; 
 - `ticket search` matches titles and IDs only: find imported work by label, then compare `spec_id`. `--view brief` returns no labels and no `spec_id`; use `standard`. A list is complete when it exits 0 without `more_available`; pass `--all` for plan-wide lists.
 - Priority reads back as a number; compare numbers, not `P1`.
 - Files given with `--file` must sit in directories not writable by group or others, which `.tokenmiser/` directories are.
-- Never `claim-next`, heartbeat, release or reclaim (leases last five minutes).
+- Never `claim-next`, heartbeat, release or reclaim.
 - The main thread checks `taskmaster --version` once per session and puts it in `TOOL VERSION`. Below `v0.1.0-RC1`, stop and return `Status: blocked`.
 
 ## Your brief

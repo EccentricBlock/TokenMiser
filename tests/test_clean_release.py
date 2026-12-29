@@ -2,9 +2,13 @@
 import importlib.util
 import hashlib
 import json
+import io
 import os
+import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -158,3 +162,41 @@ class CleanReleaseTests(unittest.TestCase):
             stream.truncate(16*1024*1024+1)
         self.run_cli('install', expected=2)
         self.assertFalse((self.root/I.STATE).exists())
+
+
+PRIVATE_PATHS = ('skills/taskmaster', 'scratchpad')
+
+
+class ArchiveBoundaryTests(unittest.TestCase):
+    """The private `skills/taskmaster` and `scratchpad/` must never reach a release archive."""
+
+    @staticmethod
+    def checklist():
+        text = (BASE / 'docs/maintenance.md').read_text(encoding='utf-8')
+        return text.split('\n## Release checklist\n', 1)[1].split('\n## ', 1)[0]
+
+    def test_release_checklist_builds_with_git_archive_and_excludes_the_private_paths(self):
+        section = self.checklist()
+        self.assertIn('git archive', section)
+        sentences = re.split(r'(?<=[.;])\s+|\n', section)
+        for private in ('skills/taskmaster', 'scratchpad'):
+            with self.subTest(path=private):
+                by_pathspec = re.search(r':\(exclude\)' + re.escape(private) + r'/?[\'"\s]', section)
+                by_sentence = any(private in x and re.search(r'\b(exclude|never be in|omit)', x, re.I) for x in sentences)
+                self.assertTrue(by_pathspec or by_sentence, f'the checklist must name {private} as excluded from the archive')
+
+    def test_git_archive_of_head_carries_no_file_under_the_private_paths(self):
+        git = shutil.which('git')
+        if git is None:
+            self.skipTest('git is not installed')
+        top = subprocess.run([git, '-C', str(BASE), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
+        if top.returncode != 0 or Path(top.stdout.strip()).resolve() != BASE.resolve():
+            self.skipTest('the source tree is not the top of a git work tree (an extracted archive)')
+        result = subprocess.run([git, '-C', str(BASE), 'archive', '--format=tar', 'HEAD'], capture_output=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        with tarfile.open(fileobj=io.BytesIO(result.stdout)) as archive:
+            names = archive.getnames()
+            self.assertIn('SKILL.md', names)
+            files = [m.name for m in archive if not m.isdir()
+                     and (m.name.split('/')[0] == 'scratchpad' or m.name.startswith('skills/taskmaster/'))]
+        self.assertEqual([], files)

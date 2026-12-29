@@ -24,7 +24,7 @@ flowchart TD
     D -->|Parent-coordinated results| P
     E -->|Actual diff and checks| P
     E -->|Routine documentation| W[Documentarian if installed]
-    E -->|Task operations| T[Task-Clerk if installed]
+    E -->|Ticket read and own comment| T[Task-Clerk if installed]
     P -->|Parent-commissioned review| R[Independent Reviewer if installed]
     E -->|Self-commissioned review under safeguards| R
     R --> P
@@ -105,13 +105,17 @@ Use a fresh named Engineer rather than a generic fork. It may start in the backg
 
 Return exact changed paths and `path:line` evidence, criterion status, security effects, commands and working directories, exit status and pass/fail/skip counts when available, reasons for skipped checks and owned artefacts left behind. Preserve unrelated changes; never attempt destructive rollback. The requester should separately run independent tests, inspect the actual diff and compare against the original baseline. The bundled synthetic exercise in [runtime validation](runtime-validation.md#synthetic-engineer-exercise) provides a reproducible starting point. When the brief says `RETURN: handback`, return the fixed handback template instead (`STATE`, `DONE`, `DECISIONS`, `OPEN QUESTIONS`, `FILES/COMMANDS`, `BLOCKED ON`, `NEXT`, `CONCLUSION / OUTPUT`).
 
+## Ticket operations
+
+When the brief names a ticket, the Engineer uses Task-Clerk only to read it and, if the brief asks, to post one comment with its handback. That is its only ticket operation. Its brief declares `REQUESTER: producer`. Closing needs the main thread's instruction or a Coordinator's closure grant, and the Engineer never closes or reassigns a ticket. This limit is an instruction, not a runtime control.
+
 ## Independent testing integration
 
 Engineer retains responsibility for implementation and basic regression tests. For substantive changes, delegate comprehensive independent testing to Diagnostics after confirming the implementation/test baseline and transferring exclusive ownership of named test paths. The parent, or a named requester whose brief says it owns the checks, may explicitly coordinate the independent assignment itself; the report then reads `parent-coordinated`. Engineer returns implementation/basic evidence with the independent gate pending, rather than invoking a duplicate. Freeze overlapping writes while the diagnostic agent runs; recheck baseline and actual test diff at handback. Pass approved requirements, business rules, controls, threat assumptions and invariants, not merely the patch or intended implementation. Do not instruct Diagnostics to modify production. If tests expose a defect, Engineer may remediate within its original authorised scope and repeat affected verification; material changes require parent approval. Failed or unverified mandatory checks prevent acceptance. Missing independent validation prevents completion of an engineer-coordinated assignment, but a parent-coordinated (including named-requester) implementation handback may complete with independent validation pending. For model-limited blockers the immediate requester can delegate to Diagnostics-Advanced with the same authority and prior evidence, or return upstream if depth/authority is insufficient. No child self-escalation. See [Diagnostics](diagnostics.md).
 
 ## Self-commissioned review
 
-An Engineer may commission one fresh Reviewer for the candidate it produced, and only when every safeguard in [spawn rights](specialist-routing.md#self-commission-safeguards) is evidenced: the Reviewer did not produce the candidate; the brief holds the task text as received (or its ID), the actual diff including untracked and deleted files, and the test or check evidence (or a statement that none exists), with no conclusion or wanted verdict; the brief and full report are saved unedited in the handoff file and cited in the return (or both go in the return when there is no handoff directory); and the request is made once per candidate, again only after the candidate changes or after an `incomplete` verdict with the missing input supplied. Report every verdict. If a safeguard cannot be met, return the candidate and let the requester commission the review. The Reviewer checks the diff against the checkout itself. These safeguards are instructions, not enforced controls; see the [security model](security-model.md).
+An Engineer may commission one fresh Reviewer for the candidate it produced, and only when every safeguard in [spawn rights](specialist-routing.md#self-commission-safeguards) is evidenced: the Reviewer did not produce the candidate; the brief holds the task text as received (or its ID), the actual diff including untracked and deleted files, and the test or check evidence (or a statement that none exists), with no conclusion or wanted verdict; the brief and full report are saved unedited in the handoff file and cited in the return (or both go in the return when there is no handoff directory); and the request is made once per candidate, again only after the candidate changes or after an `incomplete` verdict with the missing input supplied. Report every verdict. If a safeguard cannot be met, return the candidate and let the requester commission the review. The Reviewer checks the diff against the checkout itself. These safeguards are instructions, not enforced controls; see the [security model](security-model.md). When every safeguard is evidenced, the verdict satisfies the review gate for that candidate; it is evidence for the parent, not acceptance.
 
 ## Advanced-tier authority
 

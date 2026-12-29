@@ -8,7 +8,7 @@ Opus 5.6 High, bundled by `--agents diagnostics` or `engineer`. Explicitly autho
 flowchart TD
     P[Requester] -->|Approved bounded escalation and attempt history| A[Diagnostics-Advanced]
     A --> I[Investigator if additional discovery needed]
-    A -->|Task operations| TC[Task-Clerk if installed]
+    A -->|Ticket read and own comment| TC[Task-Clerk if installed]
     I --> M[Codebase Memory MCP / native retrieval]
     A -->|Targeted queries| M
     I --> A
