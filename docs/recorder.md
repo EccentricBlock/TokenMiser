@@ -4,7 +4,7 @@ For v1.3.1 root/custom agents, general tools, session graphs, capture policy and
 
 ## Purpose and scope
 
-Collect real-world delegation prompts, observed outputs and optional transcripts for future evaluations. The recorder is independent of `install.py`, CBM and Inspect AI; fresh agent installation does not create recorder state, install hooks or capture anything. It uses Python 3.9+ standard library on Linux, under the same trusted UID as Claude Code. No additional inference or model changes. The v1 compatibility view captures the nine specialist names case-insensitively; the v2 journal also captures all observed agents and root interactions. Optional OTLP and SQLite storage are documented separately. Configure per harness, not per individual repository nested inside it.
+Collect real-world delegation prompts, observed outputs and optional transcripts for future evaluations. The recorder is independent of `install.py`, CBM and Inspect AI; fresh agent installation does not create recorder state, install hooks or capture anything. It uses Python 3.9+ standard library on Linux, under the same trusted UID as Claude Code. No additional inference or model changes. The v1 compatibility view captures the twelve specialist names, including the planning roles, case-insensitively; the v2 journal also captures all observed agents and root interactions. Optional OTLP and SQLite storage are documented separately. Configure per harness, not per individual repository nested inside it.
 
 ## Enable and configure
 
@@ -19,6 +19,8 @@ python3 -B "$RECORDER" disable
 ```
 
 `enable` also reconfigures; omitted options preserve existing configuration (mode becomes basic if previously off). Defaults: all observed agents in the v2 journal, basic when enabled, 512 MiB total per project, 8 MiB per file, 90-day prune age. File limit max 16 MiB; input hook and import limit 16 MiB. `--log-dir /absolute/private-storage` chooses a parent directory; the recorder appends a SHA-256 project-path identifier. Existing nonempty corpus cannot be silently relocated. Log directories must be outside the selected project, physically resolved, owned by the invoking UID and private. Do not point them at any other repository or shared directory. The CLI does not discover every Git repository on the host. XDG_STATE_HOME defaults to `~/.local/state`; use the same environment for hook and operator commands.
+
+With `--agents all` (`capture_all`), the agent list is taken from the installed recorder each time the configuration is read, so agents added by an upgrade, such as the planning agents `coordinator`, `create-plan` and `build-plan`, are included without reconfiguring. `config.json` keeps the older list until the configuration is next written. An explicit `--agents` list is stored as given and does not grow. Live capture of the newly added names is unverified.
 
 Enable merges dedicated hook groups into `.claude/settings.local.json` and retains unrelated settings semantically (JSON formatting may change). Existing settings must be valid JSON; symlinks/hardlinks and ownership conflicts are refused. The exact owned groups are recorded in private config. Disable switches capture off first and removes only the owned groups; if they drift, disable remains effective but manual settings reconciliation is required. A newly created settings file may remain empty. Review hooks via `/hooks` and `/status`; restart the session if necessary. Managed settings or host hook policy may override or suppress capture. No automatic permission grant. Do not edit settings concurrently: the recorder serialises its own commands, not arbitrary external editors.
 
@@ -103,6 +105,6 @@ The owned hook command, configuration schema and journal schema are unchanged. A
 
 RC2 retains recorder configuration schema 1, event schema 2, hook paths and capture policy. A denial or completion can pair only with a compatible observed request at the same coordinates, with consistent operation type, outcome and ordering. Unknown or conflicting outcomes cannot establish execution or delegation success. Derived OTLP spans use the same compatibility checks; successful host completion leaves semantic status unset, while observed failure is marked error. Previously projected remote spans are not retroactively changed.
 
-See [read-only shell](readonly-shell.md) for v1.5.7.5 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.6-RC1 profile configuration, policy observations and current qualification limitations.
 
 Version 1.5.7.1 adds metadata-only policy decisions in the existing journal. Recording remains opt-in, and prior RC1 policy records remain exportable. See [shell profiles](readonly-shell.md#recorder).

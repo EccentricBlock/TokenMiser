@@ -4,6 +4,112 @@
 
 This is a fresh-operator checklist, not permission to modify an existing harness. The agent installer, account-level CBM, managed knowledge, native graph inventory and live client loading are separate. Do not reinstall or reindex an already working subsystem to make the checklist appear complete. The examples assume an ordinary non-root Linux user, the skill at `.agents/skills/tokenmiser`, and `repos/` as a container of independent checkouts. Adjust only explicitly authorised paths. No implicit permissions, commit, push, scope revocation, root unregister, graph deletion, service stop or harness configuration changes. These examples are decision branches: execute one command at a time, inspect the exit and output, and do not paste mutating examples as one script.
 
+## Model and Claude Code prerequisites
+
+These are provider and Claude Code requirements, not TokenMiser controls. The installer does not check them, so confirm them before installing or upgrading agents.
+
+- Sonnet 5.6 and Opus 5.6 need Claude Code v2.1.354 or later. This covers the Engineer, Diagnostics and Reviewer tiers and their Advanced variants, and the planning agents Coordinator, Create-Plan and Build-Plan. No separate minimum is stated here for the Haiku 5.5 tiers (Investigator, Documentarian and Task-Clerk).
+- Opus 5.6 is a [Covered Model](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements). It requires 30-day data retention unless your organisation qualifies to use it under [zero data retention](https://code.claude.com/docs/en/zero-data-retention#model-availability-under-zdr). Engineer-Advanced, Diagnostics-Advanced and Reviewer-Advanced request `claude-opus-5-6` and are installed with the `engineer`, `diagnostics` or `reviewer` groups. Coordinator, Create-Plan and Build-Plan also request `claude-opus-5-6`, without being Advanced tiers, and are installed with the `tasks` group. An installation that selects `tasks`, including a default install, therefore needs this eligibility even if it never uses an Advanced tier. For a zero-data-retention organisation these agents cannot run without that eligibility, so confirm it before authorising an Advanced tier or installing `tasks`.
+- Claude Sonnet 5.6 is not listed as a Covered Model on those pages (checked 2026-12-28). Model settings are described in the [Claude Code model configuration](https://code.claude.com/docs/en/model-config) page.
+
+## Task-Clerk backend (taskmaster)
+
+Task-Clerk writes through the `taskmaster` command by default, run through Bash, unless its brief says `BACKEND: linear`. TokenMiser does not install, configure, test or parse `taskmaster`, and it writes no `taskmaster` permission. These are operator actions on the host that runs Claude Code.
+
+`taskmaster` is not publicly distributed. Obtain it from your own approved source. Task-Clerk supports only `taskmaster` (the default) and Linear (only when the brief names `BACKEND: linear`). Other trackers that earlier Task-Clerk versions could reach no longer work, and Task-Clerk never falls back to them or between the two supported backends.
+
+1. Install `taskmaster` v0.1.0-RC1 or later, and the `taskmaster` skill that Task-Clerk uses, from your own approved source. TokenMiser installs neither. Make the `taskmaster` command resolve on the PATH that Claude Code's Bash tool uses for Task-Clerk, and confirm it from inside the session that runs Task-Clerk. A shell you open yourself may differ.
+2. Check the version with the same commands the Task-Clerk template uses. Run them yourself; the installer does not run them.
+
+   ```bash
+   taskmaster --version
+   taskmaster backend info --format json
+   ```
+
+   When Task-Clerk checks the backend, a version below v0.1.0-RC1, an unavailable backend or a missing `taskmaster` skill is reported as `blocked`, and Task-Clerk stops and reports it.
+3. Expect prompts. TokenMiser installs no permission for `taskmaster`, so each call goes through Claude Code's permission check and can prompt. A prompt that cannot be answered blocks the brief; Task-Clerk does not retry it by another route. In `dontAsk` mode, Claude Code denies every call that would otherwise prompt, so `taskmaster` calls are blocked unless an allow rule covers them.
+4. If you want fewer prompts, add allow rules yourself, as described below. TokenMiser does not write them into any settings file.
+5. Check the checkout's `.git` directory and the directories above it. `taskmaster` refuses board commands and documents that group or others can write, or that sit below such a directory. Its message may say only that the input is invalid. A umask such as `0007` makes new files and directories group-writable, and `git init` under it leaves `.git` writable by group; either triggers this. The [troubleshooting](troubleshooting.md#taskmaster-refuses-a-document) page gives the find command and the repair.
+
+### Allow rules for taskmaster (operator action)
+
+Claude Code permission rules are `Bash(pattern)` entries under `permissions.allow` in a settings file for your scope. The [Claude Code permissions documentation](https://code.claude.com/docs/en/permissions) (checked 2026-12-28) states that:
+
+- `*` matches any text, so `Bash(taskmaster ticket list *)` allows that subcommand only.
+- Rules are evaluated in this order: deny, then ask, then allow.
+- Every part of a compound command must be allowed.
+- A Bash rule matches the command text, not the program behind it, so it is not a security boundary.
+
+A narrow example that allows only read subcommands (the subcommands are illustrative; allow the ones your briefs use):
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(taskmaster ticket list *)",
+      "Bash(taskmaster ticket get *)",
+      "Bash(taskmaster board ready *)"
+    ]
+  }
+}
+```
+
+Leave writes (for example `ticket create-many`, `ticket update-many`, `ticket update`, `ticket close`, `comment add`, `dependency add-many`) without an allow rule, so that each write prompts for review. A broad rule such as `Bash(taskmaster *)` lets any agent with Bash write tickets, not only Task-Clerk. Choose patterns as narrow as practical and review them when briefs change.
+
+## Planning and task workflow (tasks group)
+
+Install the `tasks` group only where you intend to run the [planning and task workflow](task-workflow.md). A default install (no `--agents`) selects every group, so it includes `tasks`: the Coordinator, Create-Plan and Build-Plan agents (three Opus 5.6 agents), the `plan_tool.py` helper and the `tokenmiser-tasks` skill, which the model can invoke because it does not set `disable-model-invocation`. To leave the group out, name the groups you want instead of relying on the default, for example `--agents engineer reviewer documentarian task-clerk`; the installer adds Investigator and Diagnostics as dependencies. Preview with `--dry-run` first. To remove the group from an existing installation, use `remove --agents tasks`, which is dependency-aware. The `tasks` group depends on six other groups. The workflow writes every ticket through Task-Clerk, so Task-Clerk's shell profile must be `inherited` for the `taskmaster` backend. The installer prints a notice when it is not.
+
+The planning agents create nothing at plan approval. A project or ticket is created only by Build-Plan in `create` mode, after you approve a preview that lists it.
+
+### Taskmaster for the tasks group
+
+Everything in the [Task-Clerk backend (taskmaster)](#task-clerk-backend-taskmaster) section applies. In addition:
+
+- Before the first planner starts, confirm that `taskmaster --version` reports v0.1.0-RC1 or later, that `taskmaster backend info --format json` works, and that the `taskmaster` skill is available, all from the session that runs Task-Clerk. The workflow records the checked version in every brief.
+- The planning workflow stops at its early backend check, before any planner starts, when `configured_mode` or `mode` in `backend info` reads `server`. Build-Plan refuses the same way at preview and create, and it never imports a plan without its parent and dependency links. Check this before you plan, not after.
+- The project named in the plan must already exist, or be listed in the preview. A listed project is created only after you approve that preview.
+- Planning writes (`ticket create-many`, `ticket create`, `dependency add`, `ticket update`, `comment add`) prompt unless you add an allow rule. Keep the write rules unallowed, as above, and approve each prompt you have reviewed.
+
+### Allow rules for the task workflow
+
+Fewer prompts come from narrow rules that you write yourself. TokenMiser writes none. In one non-interactive run on 2026-12-30 (Claude Code 2.1.332), Claude Code ignored a project allow rule in an untrusted workspace and refused the command. That run tested only the `init` rule, so check each rule below in a trusted workspace before you rely on it. Keep each rule to one exact form, and do not use a bypass mode or a broad wildcard (for example `Bash(*)`, `Bash(taskmaster *)` or a `Read` rule for a whole home directory) to avoid prompts. Candidates for the workflow's reads:
+
+- **The installed `taskmaster` skill.** A `Read` rule for that skill's directory only, so Task-Clerk can open its reference cards. Check the path syntax of `Read` rules in the Claude Code permissions documentation.
+- **Taskmaster read subcommands.** Those the briefs use: `--version`, `backend info`, `project list`, `project get`, `ticket list`, `ticket get`, `ticket search`, `board ready`, `board blocked`, `board active`, `dependency list`, `dependency cycles` and `comment list`. Allow each one you use, for example `Bash(taskmaster ticket get *)`, where the `*` stands for that subcommand's arguments only.
+- **The plan helper's read-only subcommands.** `check` and `digest` only read a plan. `emit` writes to its `--out` directory, which the workflow sets to `.tokenmiser/import/<slug>/`, so leave it to prompt. `init` creates `.tokenmiser/` and its decision log in the checkout, so it is also a write. In an interactive session, leave its prompt for the operator to approve. TokenMiser recommends no allow rule for it; the note under [allow rules](#allow-rules-for-the-task-workflow) says what a non-interactive run needs.
+- **The clock.** The exact format the decision log uses.
+- **Read-only git.** Exact forms, such as `git status`. A pattern such as `git diff *` also matches `--output=<file>`, which writes a file, so use exact forms only.
+- **The project's test command.** Its exact form, as the project documents it, which Engineer and Diagnostics run.
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(taskmaster --version)",
+      "Bash(taskmaster backend info --format json)",
+      "Bash(taskmaster ticket get *)",
+      "Bash(python3 .claude/tokenmiser/plan_tool.py check *)",
+      "Bash(python3 .claude/tokenmiser/plan_tool.py digest *)",
+      "Bash(date -u +%Y-%m-%dT%H:%M:%SZ)",
+      "Bash(git status)"
+    ]
+  }
+}
+```
+
+The host cannot match a command that holds shell variables, substitutions, chaining or pipes. The former three-line set-up block was such a command, and the permission check refused it in the 2026-12-30 runs. The set-up step is now `python3 .claude/tokenmiser/plan_tool.py init`, run from the checkout root (see [set-up command](task-workflow.md#set-up-command)). It is a plain command, but it writes. In a non-interactive run it needs an exact-command allow rule in a trusted workspace, or it is refused. In one run on 2026-12-30 (Claude Code 2.1.332), a project allow rule was ignored in an untrusted workspace and the command was refused; with trust recorded, the command ran with no denial. TokenMiser does not add or recommend that rule, so the operator decides. Interactively, the operator can approve the prompt; that was not observed. Leave writes without a rule, for example `ticket create-many`, `ticket create`, `ticket update`, `comment add`, `dependency add` and `project create`, so that each write prompts for review.
+
+### Linear backend for the tasks group
+
+Use Linear only when the owner names it in the plan's decision. A plan has one backend, and Task-Clerk never falls back between Linear and Taskmaster.
+
+- Linear needs the Linear MCP registration selected for Task-Clerk. A fresh install inherits the host's MCP servers, so a configured Linear registration is already available. If you have narrowed Task-Clerk to named servers, add the actual registration name as described in [task backend access](extensions.md#diagnose-and-correct-task-backend-access). Check it in a fresh session with `/mcp`.
+- Creating a Linear project needs a team key. Labels that the preview lists are created at import.
+- Linear has no dry run. The preview is a summary that the server has not validated, so approve it on that basis.
+- Linear issues have real assignees. Agents never assign a person. They start work by moving an issue to a started state and commenting the actor.
+- Linear can return stale reads after a write. Task-Clerk re-reads the state before any retry and never repeats an uncertain write blind.
+
 ## Establish the actual baseline
 
 Run from the authorised host, not an unrelated execution container. Set `SCRATCH` to the existing session scratchpad (not a guessed `/tmp` path). Keep command output and private internal metadata there. The following commands are read-only in intent. Use `git --no-optional-locks` to avoid optional index refresh writes; compare the before and after snapshots. The nested repository status may expose pre-existing work; do not stage or clean it.
@@ -52,9 +158,11 @@ run python3 -B "$INSTALLER" install --target "$HARNESS" --agents all
 run python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
-On a fresh target, `list` can report an empty installed set and `check` exits 1 for missing desired state; exit 2 indicates an invalid target, conflict or other error. An existing installation must pass its owning release’s check before replacement. All six groups yield nine definitions. Supported `.claude/agents` and `.claude/skills` aliases may write into `.agents/agents` and `.agents/skills`, including separate Git repositories/submodules. The installer prints warnings for planned changes to shared physical directories, on dry-run and apply. Review their Git status first; warnings are not a second confirmation protocol, and do not imply that the target is inside one specific Git repository. Do not stage generated files automatically. `list` returns logical and physical relative paths plus expected SHA-256 from the verified ownership manifest `.claude/tokenmiser-install.json`; it is not an observed file hash or Git status. A shared `AGENTS.md` block, if selected, is separately identified. Use `check` for owned file integrity; compare before/after Git status to distinguish new output from pre-existing dirty files. `check` does not validate live agent loading.
+On a fresh target, `list` can report an empty installed set and `check` exits 1 for missing desired state; exit 2 indicates an invalid target, conflict or other error. An existing installation must pass its owning release’s check before replacement. All seven groups yield twelve definitions. Supported `.claude/agents` and `.claude/skills` aliases may write into `.agents/agents` and `.agents/skills`, including separate Git repositories/submodules. The installer prints warnings for planned changes to shared physical directories, on dry-run and apply. Review their Git status first; warnings are not a second confirmation protocol, and do not imply that the target is inside one specific Git repository. Do not stage generated files automatically. `list` returns logical and physical relative paths plus expected SHA-256 from the verified ownership manifest `.claude/tokenmiser-install.json`; it is not an observed file hash or Git status. A shared `AGENTS.md` block, if selected, is separately identified. Use `check` for owned file integrity; compare before/after Git status to distinguish new output from pre-existing dirty files. `check` does not validate live agent loading.
 
-To remove the restricted knowledge skill only while retaining the current agent selection, preview `install --target "$HARNESS" --no-knowledge --dry-run`, then apply only if authorised. This removes the seven owned knowledge skill/reference files, not the global store. The original owning installer’s `uninstall --target "$HARNESS" --dry-run` previews removal of owned agent files, rules, runtime skills/helpers and its manifest; it preserves unrelated files and supported aliases. Directories may remain. Modified managed files or ownership conflicts require review, not deletion by hand. For supported predecessor releases follow [in-place upgrade and recovery](user-guide.md#clean-replacement-and-recovery); use the original owning installer for unsupported releases. Reconcile recorder hooks separately if their source path or implementation changes. CBM trusted component version and knowledge storage schemas are unchanged; do not detach CBM or recreate knowledge merely for agent replacement.
+To remove the restricted knowledge skill only while retaining the current agent selection, preview `install --target "$HARNESS" --no-knowledge --dry-run`, then apply only if authorised. This removes the seven owned knowledge skill/reference files, not the global store. The original owning installer’s `uninstall --target "$HARNESS" --dry-run` previews removal of owned agent files, rules, runtime skills/helpers and its manifest; it preserves unrelated files and supported aliases. Directories may remain. Modified managed files or ownership conflicts require review, not deletion by hand. For an earlier installation follow [in-place upgrade and recovery](user-guide.md#clean-replacement-and-recovery). The upgrade verifies the installed files before it changes anything and refuses drift; if it refuses, use the original owning installer. Reconcile recorder hooks separately if their source path or implementation changes. CBM trusted component version and knowledge storage schemas are unchanged; do not detach CBM or recreate knowledge merely for agent replacement.
+
+**Upgrading an earlier installation.** Run `install.py upgrade --target "$HARNESS"` from the new release's `scripts/` directory (or `upgrade.py --target "$HARNESS"`, which takes the same options). The upgrade verifies the installed files before changing anything: by a registered release snapshot where one exists, otherwise against the checksums in the installation's own manifest. It refuses and lists each mismatched file. `--ignore-hashes`, which needs `--backup-dir`, skips verification and overwrites edited or missing managed files and deletes edited files the release no longer renders; use it only after reviewing its dry-run output. Keep the recovery bundle private. Roll back with `install.py rollback --target "$HARNESS" --backup-dir "$BACKUP"`. The bundle restores only files that match the recorded before or after bytes. See [in-place upgrade and recovery](user-guide.md#in-place-upgrade-preferred) and [upgrade verification](security-model.md#upgrade-verification-and-recovery).
 
 ## Trusted CBM and client readiness
 
@@ -138,7 +246,7 @@ Poll status at a bounded interval (e.g. 5–10 seconds) until a documented termi
 
 ## Restart and live acceptance
 
-After authorised changes, recheck all affected Git working trees and the manifest. Restart the harness session rather than stopping the shared native daemon. Confirm the selected installed names (nine for all groups; compare `list` definitions with the actual live agent selector), the restricted knowledge skill when enabled, and the `codebase-memory-mcp` MCP connection in that session. A tool list from `cbm.py verify` or a static file check is insufficient. Perform a representative permitted query in the live harness, verify its project identity and current source, and report actual result/limitations. If `.mcp.json` has a conflicting or broken registration, show the proposed diff and request approval before editing it. Do not alter unrelated MCP entries or submodule configuration automatically.
+After authorised changes, recheck all affected Git working trees and the manifest. Restart the harness session rather than stopping the shared native daemon. Confirm the selected installed names (twelve for all groups; compare `list` definitions with the actual live agent selector), the restricted knowledge skill when enabled, and the `codebase-memory-mcp` MCP connection in that session. A tool list from `cbm.py verify` or a static file check is insufficient. Perform a representative permitted query in the live harness, verify its project identity and current source, and report actual result/limitations. If `.mcp.json` has a conflicting or broken registration, show the proposed diff and request approval before editing it. Do not alter unrelated MCP entries or submodule configuration automatically.
 
 Completion report: exact source/baseline, commands and exit codes, per-root prior/current state and list membership (unknown is allowed), freshness/coverage limitations, new versus pre-existing Git changes, manifest ownership, enabled/disabled knowledge state, agent/MCP live checks, outstanding decisions and next command. No commit or push unless explicitly asked.
 

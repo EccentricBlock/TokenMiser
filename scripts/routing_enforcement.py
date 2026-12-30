@@ -18,7 +18,7 @@ from cbm_protocol import strict_json
 ID=re.compile(r'[A-Za-z0-9_.:-]{1,160}\Z',re.ASCII)
 TOOL=re.compile(r'mcp__[A-Za-z0-9_-]{1,100}__[A-Za-z0-9_-]{1,100}\Z',re.ASCII)
 SHA=re.compile(r'[a-f0-9]{64}\Z',re.ASCII)
-ROLES={'parent','investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk'}
+ROLES={'parent','investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk','coordinator','create-plan','build-plan'}
 EVENTS=('SessionStart','SessionEnd','SubagentStart','SubagentStop','PreToolUse','PostToolUse','PostToolUseFailure')
 
 

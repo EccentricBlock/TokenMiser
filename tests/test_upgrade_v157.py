@@ -203,8 +203,14 @@ class UpgradeTests(unittest.TestCase):
     def test_missing_unknown_and_foreign_manifest_fail_closed(self):
         self.run_cli('upgrade',expected=2);self.assertEqual({},self.snapshot())
         self.old_install();p=self.root/I.STATE;obj=json.loads(p.read_bytes());obj['version']='1.5.4';p.write_text(json.dumps(obj))
-        before=self.snapshot();self.run_cli('upgrade',expected=2);self.assertEqual(before,self.snapshot())
-        obj['product']='Foreign';p.write_text(json.dumps(obj));before=self.snapshot();self.run_cli('upgrade',expected=2);self.assertEqual(before,self.snapshot())
+        # An installation of an unregistered older version is no longer refused for its version: with every managed
+        # file intact it upgrades from its manifest checksums. An edited file is still refused, and so is a foreign product.
+        agent=self.root/helpers.AGENT;data=agent.read_bytes();agent.write_bytes(data+b'\nedit')
+        before=self.snapshot();_,err=self.run_cli('upgrade',expected=2);self.assertEqual(before,self.snapshot());self.assertIn('modified',err)
+        # With every file intact again, only the product can cause the next refusal.
+        agent.write_bytes(data);obj['product']='Foreign';p.write_text(json.dumps(obj));before=self.snapshot()
+        _,err=self.run_cli('upgrade',expected=2);self.assertEqual(before,self.snapshot());self.assertIn('Unsupported predecessor ownership',err)
+        obj['product']='TokenMiser';p.write_text(json.dumps(obj));self.run_cli('upgrade');self.run_cli('check')
 
     def test_upgrade_obeys_lock(self):
         self.old_install();before=self.snapshot()

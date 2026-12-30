@@ -12,7 +12,10 @@
 | `templates/diagnostics.md` | Shared Sonnet/Opus independent test engineering and escalation contract |
 | `templates/reviewer.md` | Shared Sonnet/Opus read-only review contract |
 | `templates/documentarian.md` | Evidence-backed documentation, protected sections and delivery vs validation |
-| `templates/task-clerk.md` | Haiku Medium lossless task retrieval/extraction and explicitly authorised administration |
+| `templates/task-clerk.md` | Haiku Medium lossless task retrieval/extraction and explicitly authorised administration, including single-ticket create and single dependency edges |
+| `templates/coordinator.md`, `templates/create-plan.md`, `templates/build-plan.md` | `tasks` group contracts (Opus 5.6): stage and area dispatch, plan writing, and plan normalise/preview/create |
+| `templates/plan_tool.py` | Standard-library plan `check`, `digest`, `emit` and `init`; no network, no other program; rendered as `.claude/tokenmiser/plan_tool.py` |
+| `skills/tokenmiser-tasks/` | Main-thread workflow skill and its three references; rendered only with the `tasks` group, from the skills directory rather than `templates/` |
 | `SKILL.md`, `references/` | Explicit chat management and progressive command references |
 | `scripts/cbm.py` | Public CBM dispatch and retained hardened control plane |
 | `scripts/cbm_trusted.py` | Trusted/external native integration, advisory inventory, client merge, startup and staged transition |
@@ -23,10 +26,49 @@
 | `scripts/observability.py` | v2 event journal, policy, graph, session export and retention |
 | `scripts/observability_otlp.py` | Optional OTLP/HTTP projection, transactional outbox and exporter |
 | `evals/recorded.py` | Offline observation inventory and independent rubric aggregation |
-| `tests/test_*.py` | Offline active-release regression tests; fixtures and independent oracles |
+| `tests/test_*.py` | Offline active-release regression tests; fixtures and independent oracles. The `tasks` group: `test_plan_tool.py` (helper, with `tests/fixtures/plan-tool/`), `test_tasks_group.py` and `test_tasks_group_independent.py` (selection, rendering, upgrade and rollback over all 127 selections) |
 | `docs/` | User guide, individual architectures, security, evaluation, troubleshooting and live acceptance |
 
-`VERSION` and exact rendered hashes identify ownership. Do not mutate distributed releases in place. `scripts/upgrade.py` contains the supported predecessor registry; `compat/` contains minimal hash-bound renderer inputs, not normal prompt context. Verify snapshots against exact original archives and retain immutable distributions. Only explicit `upgrade` accepts supported predecessor ownership; normal operations remain current-only.
+`VERSION` and exact rendered hashes identify ownership. Do not mutate distributed releases in place. `scripts/upgrade.py` contains the registry of release snapshots; `compat/` contains minimal hash-bound renderer inputs, not normal prompt context, and ships in release archives. Verify each snapshot's ZIP SHA-256 and, where an original release archive exists, check the snapshot against it; retain immutable distributions. `compat/1.5.7.5.zip` has no original release archive to check against: `upgrade.py` records none for 1.5.7.5. The two 1.6-Beta1 snapshots have none either. `upgrade.py` also records an original-archive digest for 1.5.7.3, but that archive is not in this package, so the digest is unchecked here. Only explicit `upgrade` accepts earlier installations; normal operations remain current-only. Installations of versions without a snapshot, including 1.5.7.4, are verified only against their own manifest checksums (see [upgrade verification](user-guide.md#in-place-upgrade-preferred)).
+
+## Documentation with code
+
+A documentation change ships in the same commit as the source change it describes. The table maps each source area to the documents it affects. Check every row that matches a changed file, and update the tables and sentences that `tests/test_documentation_sync.py` reads (each carries the comment `<!-- A test reads this table: tests/test_documentation_sync.py -->`, or the sentence it quotes).
+
+| Source (relative to the package) | Documents the change affects |
+| --- | --- |
+| `scripts/install.py` (selection, rendering, ownership, CLI, native tools, models) | `README.md` (selection and model tables), the model and effort statements on each role page, `docs/user-guide.md`, `docs/operator-setup.md`, `docs/extensions.md` (native table), `docs/specialist-routing.md` (spawn matrix), `docs/security-model.md`, `CHANGELOG.md` |
+| `scripts/upgrade.py`, `compat/` | `docs/user-guide.md` (upgrade paths and snapshot list), `README.md` (snapshot list), this page (registry), `docs/security-model.md` (upgrade verification), `CHANGELOG.md` |
+| `templates/investigator.md`, `templates/engineer.md`, `templates/diagnostics.md`, `templates/reviewer.md` | The role page of each tier: `docs/investigator.md`, `docs/engineering.md`, `docs/engineer-advanced.md`, `docs/diagnostics.md`, `docs/diagnostics-advanced.md`, `docs/reviewer.md`, `docs/reviewer-advanced.md`; `README.md` when a name, model or effort changes; `docs/specialist-routing.md` (spawn table) when a spawn right changes |
+| `templates/documentarian.md` | `docs/documentarian.md`, `docs/security-model.md` |
+| `templates/task-clerk.md` | `docs/task-clerk.md`, `docs/security-model.md`, `docs/extensions.md`, `references/agent-management.md` |
+| `templates/coordinator.md`, `templates/create-plan.md`, `templates/build-plan.md` | `docs/coordinator.md`, `docs/create-plan.md`, `docs/build-plan.md`, `docs/task-workflow.md`, `docs/security-model.md`, `docs/limitations.md` |
+| `templates/plan_tool.py` | `docs/create-plan.md` (format and limits), `docs/build-plan.md` (batches and encoding), `docs/troubleshooting.md`, `docs/security-model.md`, `docs/limitations.md` |
+| `templates/delegation.md` | `docs/specialist-routing.md`, `docs/task-workflow.md` (Task workflow line), `docs/security-model.md`, `docs/user-guide.md` (routine examples) |
+| `templates/retrieval.md`, `templates/corpus.py`, `templates/verify_evidence.py`, `templates/runtime-skill.md`, `templates/capability.md` | `references/retrieval.md`, `docs/corpus-planner.md`, `docs/evidence-verification.md`, `docs/investigator.md`, `docs/capability-validation.md`, `docs/user-guide.md` (commands) |
+| `skills/tokenmiser-tasks/` | `docs/task-workflow.md`, `docs/create-plan.md`, `docs/build-plan.md`; `SKILL.md` is also checked by the test |
+| `skills/tokenmiser-knowledge/`, `schemas/`, `vendor/okf/`, `scripts/knowledge*.py` | `docs/knowledge-architecture.md`, `docs/knowledge-operations.md`, `docs/knowledge-schema.md`, `references/knowledge-management.md` |
+| `scripts/recorder.py`, `scripts/observability*.py` | `docs/recorder.md`, `docs/observability.md`, `docs/observability-acceptance.md`, `references/recorder-management.md`, `references/observability-management.md` |
+| `scripts/capabilities.py`, `scripts/capability_runtime.py`, `scripts/global_search.py` | `docs/capability-validation.md`, `docs/extensions.md`, `docs/troubleshooting.md` |
+| `scripts/readonly_*.py`, `scripts/routing_*.py` | `docs/readonly-shell.md`, `docs/security-model.md`, `docs/limitations.md`, `docs/specialist-routing.md` |
+| `scripts/cbm*.py`, `scripts/search_mcp.py`, `scripts/claude_*.py` | `docs/cbm-installation.md`, `docs/cbm-architecture.md`, `docs/cbm-operations.md`, `docs/cbm-security.md`, `docs/cbm-validation.md`, `docs/cbm-project-management.md`, `docs/cbm-compatibility.md`, `docs/codebase-memory-mcp.md`, `docs/evaluation-harness.md`, `references/cbm-management.md`, `references/cbm-installation.md` |
+| `evals/run.py`, `evals/harness/` | `docs/evaluation-harness.md`, `docs/runtime-validation.md`, `docs/readonly-shell.md`, `evals/README.md` |
+| `evals/harness/delegation_graph.py` (`EDGES`) | `docs/specialist-routing.md` (spawn table and graph), `README.md` (delegation graph), `docs/security-model.md`, and the role page of each agent whose spawn rights it lists |
+| `evals/routing.py`, `evals/operation_routing.py`, `evals/recorded.py`, `evals/capability_audit.py`, `evals/cbm_*.py`, `evals/knowledge.py`, `evals/stream_audit.py` | `evals/README.md`, `docs/evaluation.md`, `docs/specialist-routing.md`, `docs/capability-validation.md`, `docs/observability.md` |
+| `evals/task-clerk/`, `tests/fixtures/task-clerk/` | `docs/task-clerk-validation.md`, `docs/task-clerk.md` |
+| `evals/cbm-pilot/` | `evals/cbm-pilot/README.md`, `docs/cbm-validation.md` |
+| `tests/` (test code and fixtures) | This page's test procedure, when a command or a skipped test changes; `docs/runtime-validation.md`, when a fixture's cases change |
+| `CHANGELOG.md`, `README.md`, `agent-start-here.md` | Each other: the README counts and snapshot list, and a CHANGELOG entry for every release-visible change |
+
+### Documentation sync test
+
+`tests/test_documentation_sync.py` is a release check. It reads its expected values from the installer and the rendered agent definitions, so a source change that alters them fails until the document is updated. Its mutation cases quote exact wording; a case that reports "no longer holds the text" means its anchor was reworded, so update the test in the same commit rather than restoring old wording silently. Run it with `tests/test_release_documentation.py` (README counts, local links and fences) from `tests/` under `umask 022`:
+
+```bash
+(umask 022 && cd tests && python3 -B -m unittest test_documentation_sync test_release_documentation)
+```
+
+It proves code facts against the marked tables and the common phrasings only. Free prose about models, spawn rights, counts and versions can still drift, so reviewers check it.
 
 ## Installer lifecycle architecture
 
@@ -56,26 +98,81 @@ flowchart TD
 
 1. Read `agent-start-here.md` and establish authorised checkout and scope. Use a temporary directory for tests, no live configuration changes. Run baseline tests from the extracted package root: `python3 -B -m unittest discover -s tests -v`. Use `-B` to avoid bytecode caches.
 2. For prompt/frontmatter changes inspect native tools, model IDs, permissions, delegation rule and relevant worker counterpart. Unrestricted on-demand skill access and inherited MCP selection are intentional; do not change host permissions as a workaround. Keep agent prompts proportional; docs are not preloaded. Verify official current schema and effective client behaviour. Use actual registration names and supported exact queries; verify the experimental global MCP selector or use documented named-server selectors. All advanced role templates are shared to avoid drift.
-3. For new agent roles update `ROLES`, `DEPENDENCIES`, `ROLE_FILES`, `FILES`, `render()`, and selection-aware rule prefixes; define exact model/effort/tool set, role boundary and parent escalation. Add every nonempty selection combination to dependency tests, collision/rollback/uninstall tests, named role docs, user CLI and README matrix, synthetic evaluation and live acceptance. Ensure no unconditional instruction points to an uninstalled role; unavailable independent checks must be reported.
+3. For new agent roles update `ROLES`, `DEPENDENCIES`, `ROLE_FILES`, `FILES`, `render()`, and selection-aware rule prefixes; define exact model/effort/tool set, role boundary and parent escalation. Add every nonempty selection combination to dependency tests, collision/rollback/uninstall tests, named role docs, user CLI and README matrix, synthetic evaluation and live acceptance. Ensure no unconditional instruction points to an uninstalled role; unavailable independent checks must be reported. The `tasks` group is the latest example of this list: `COORDINATOR`, `CREATE_PLAN`, `BUILD_PLAN`, `PLAN_TOOL` and `TASK_SKILL_FILES` in `scripts/install.py`; its `DEPENDENCIES` entry; `NATIVE` tool sets; `PLANNING_ROLES` for the shell rule; the `- Task workflow.` prefix in `delegation_text()`; the planning templates in `RETRIEVAL_TEMPLATES`; the recorder's `AGENTS` (`scripts/recorder.py`) and `SPECIALISTS` (`scripts/observability.py`); and the spawn graphs `EDGES` (`evals/harness/delegation_graph.py`) and `ALLOWED_PARENTS` (`evals/operation_routing.py`). Keep these, the spawn table in [specialist routing](specialist-routing.md#spawn-rights) and the operator and user pages aligned.
 4. For installer fixes cover dry-run, normal, repeat, selective and native-only configurations, exact shared aliases, foreign/invalid state, unowned/changed files, links, concurrent changes, partial failure/rollback, `check`, uninstall and shared document preservation. For retrieval changes verify boundary lines, huge lines, encoding, stale hashes, missing files, partial/truncated coverage, contradictory authority and prompt injection. For test oracles test reference plus defective variants and invalid execution; no real assets or live targets.
 5. Use authoritative requirement and exact source evidence. Verify source with the optional evidence helper, separate semantic review and trace-derived coverage. Never weaken a test to make a build pass. If a contract legitimately changes, update tests to assert the new behaviour and retain unchanged invariants. Include an independently reviewed diff and actual test evidence. Update documentation and known limitations alongside code. Add future predecessor support only with exact source snapshots, deliberate configuration mapping, drift/rollback tests and documented compatibility.
 
 ## Test procedure
 
+Run these commands from the package root under `umask 022`. In the verified run (Linux, Python 3.14.4), `umask 0007` caused many failures, mostly `group/world writable path refused`. Use a subshell so the session umask is unchanged.
+
 ```bash
-python3 -B -m unittest discover -s tests -v
-python3 -B -m unittest discover -s tests -p 'test_clean_release.py' -v
-python3 -B scripts/install.py --help
+(umask 022 && python3 -B -m unittest discover -s tests -v)
+(umask 022 && python3 -B -m unittest discover -s tests -p 'test_clean_release.py' -v)
+(umask 022 && python3 -B -m unittest discover -s tests -p 'test_plan_tool.py' -v)
+(umask 022 && python3 -B -m unittest discover -s tests -p 'test_tasks_group*.py' -v)
+(umask 022 && python3 -B scripts/install.py --help)
 ```
 
 Unit tests use temporary fixture harnesses; no Claude client required. The evidence lifecycle tests also require the local Git executable; they initialise only disposable repositories and do not touch user repositories. `tests/diagnostics_oracle.py` executes candidate Python tests in disposable copied fixtures against reference and mutants; `tests/engineer_oracle.py` imports candidate Python. They are **not sandboxes**. Only run inspected tests and code in isolated environments. `tests/documentarian_oracle.py` compares fixed fixture bytes/known wording; it cannot establish general semantic correctness. Run live cases separately using [runtime acceptance](runtime-validation.md), and track quality/cost as in [evaluation](evaluation.md). For YAML parsing use an available trusted parser in development (e.g. PyYAML, optional, not a runtime dependency) on *rendered* definitions in all default/native/subset layouts; verify exact tool list and no unresolved placeholders. A syntactic parse is not Claude runtime validation. Check relative Markdown links and Mermaid diagrams; use trusted renderer in an isolated environment if available; never claim rendering if not executed.
 
+### Environment
+
+- **Umask.** Use `umask 022` as shown above. Do not run the suite under a group- or world-writable umask such as `0007`.
+- **TMPDIR.** Leave `TMPDIR` unset, so the system `/tmp` (sticky bit set) is used, or point it at a directory with mode `0700` whose parent directories are not group- or world-writable (a root-owned sticky directory such as `/tmp` is accepted). In the verified run, `TMPDIR` modes `0770` and `0777` each caused many failures. `mktemp -d` creates a suitable directory. Remove it after the run:
+
+  ```bash
+  tmp="$(mktemp -d)"
+  (umask 022 && TMPDIR="$tmp" python3 -B -m unittest discover -s tests -v)
+  rm -rf -- "$tmp"
+  ```
+
+- **`/tmp`.** Keep `/tmp` writable. The socket test in `tests/test_specialist_capability_review.py` creates its socket under `/tmp` because pathname Unix socket paths have a short length limit. A `TMPDIR` path of 117 characters made no difference to the tests that ran; the skipped namespace tests and checkout path length are untested.
+
+### Skipped tests
+
+Some tests need unprivileged Linux user namespaces. Where the host does not allow them (for example, when AppArmor restricts them), these tests are skipped with a reason. A skipped test has not run and must not be reported as passed. Record it as unrun, with its reason. Do not change host security settings to make these tests run.
+
+- `tests/test_guard_v1571.py`: four methods that need a namespace are skipped.
+- `tests/test_runtime_harness_audit.py`: the full 12-case offline evaluation is skipped. The other 11 cases still run.
+- Three integration classes are skipped in `setUpClass`, so all their tests are skipped: `ComputationIntegration` (`tests/test_computation_v1574.py`), `ArchitectureIntegration` (`tests/test_runtime_harness_completion.py`, which `ComputationIntegration` reuses) and `NamespaceIntegration` (`tests/test_runtime_harness_namespace.py`).
+
 ## Release checklist
 
-- All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures.
-- Change `VERSION` only when authorised, and update release identity consistently (installer `1.5.7.5`, release ID `1.5.7.5`, ownership schema 4; recorder independently `1.5.2`, config schema 1 and session export schema 2). Release candidates can share installer version but have distinct release identities and ownership hashes. Ordinary operations reject previous ownership even when version numbers match. For `upgrade`, verify each supported prior renderer snapshot, exact archive digest, configuration mapping, both rule destinations, alias layout, backup replay, interrupted application and drift refusal. Retain previous archives for unsupported releases and recovery. Explain all migration decisions.
+- All in-scope acceptance criteria mapped to implementation, tests, documentation and remaining gaps. Review actual diff; ensure no unrelated edits, secrets, raw logs, worktrees, bytecode/cache, or generated temporary data. Fixtures are synthetic and intentional; preserve hidden `.gitignore` fixtures. `tests/fixtures/harness/kb/ignored/` is ignored by its own fixture rule, so add files there with `git add -f`.
+- Before a version bump, build, pin and commit the outgoing release's renderer snapshot. Build `compat/<outgoing label>.zip` from that release's committed revision, containing the entries `renderer()` admits (`scripts/install.py`, `templates/`, `skills/tokenmiser-knowledge/` and `skills/tokenmiser-tasks/`), stored, sorted, with the fixed timestamp and mode 0644 that the rebuild check in `tests/test_upgrade_any_version.py` uses. Register its label, version, ZIP SHA-256 and original-archive digest (`None` where no archive exists; that field is not read) in `RELEASES` in `scripts/upgrade.py`, and commit the ZIP and the registration before `VERSION` changes. Without the snapshot, installations of the outgoing release lose the byte-for-byte path and are checked only against their own manifests. Keep the ZIP at or under 2 MiB, and keep the `compat/` files and the `RELEASES` keys one-to-one, as the registry test requires. Do not replace a committed snapshot.
+- A release with several installed states needs one registered snapshot for each state, as 1.6-Beta1 does (`1.6-Beta1-db637f2` and `1.6-Beta1`). Add the outgoing labels to the three label lists in `migrate_config` in `scripts/upgrade.py`. Between the snapshot commit and the version change, one upgrade test is expected to fail.
+- Change `VERSION` only when authorised, and update release identity consistently (installer `1.6-RC1`, release ID `1.6-RC1`, ownership schema 4; recorder independently `1.5.2`, config schema 1 and session export schema 2). Release candidates can share installer version but have distinct release identities and ownership hashes. Ordinary operations reject previous ownership even when version numbers match. For `upgrade`, verify each registered snapshot (ZIP SHA-256 and byte-for-byte render), the manifest path with a manifest that has no agent groups, a manifest of an older shape, the `--ignore-hashes` override with and without the AGENTS.md block, both rule destinations, alias layout, recovery bundles (format 2 written by this release and format 1 fixtures, with rollback for each verification kind; a bundle restores only with the release that wrote it, so older releases' bundles are not promised to restore), interrupted application and drift refusal. Retain previous archives for unsupported releases and recovery. Explain all migration decisions.
+- Documentation sync: `tests/test_documentation_sync.py` and `tests/test_release_documentation.py` pass, and each document named in [Documentation with code](#documentation-with-code) for a changed source file is updated in the same commit.
 - Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical logs are not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
-- Archive only this source tree as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`; no historical templates, installed harness snapshots or previous ZIPs. Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with staged source, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
+- Build the archive as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`, with `git archive` from a committed release revision. `git archive` cannot include uncommitted changes and omits untracked files, so first confirm that every `compat/` snapshot is tracked (`git ls-files compat`). Include `compat/` with its renderer snapshots, which the upgrade path needs. Exclude historical templates, installed harness snapshots and original release archives. The private submodule `skills/taskmaster` and `scratchpad/` must never be in an archive. Without the pathspec exclusions below, `git archive` still writes an empty `tokenmiser/skills/taskmaster/` entry:
+
+  ```bash
+  TM=/absolute/path/to/tokenmiser
+  COMMIT=<committed release revision>
+  ARCHIVE=/absolute/path/outside/the/repository/tokenmiser-v<version>.zip
+  git -C "$TM" archive --format=zip --prefix=tokenmiser/ -o "$ARCHIVE" "$COMMIT" -- . ':(exclude)skills/taskmaster' ':(exclude)scratchpad'
+  ```
+
+  Verify the built archive's file list. The check exits 0 only when it is readable, no entry lies under `tokenmiser/skills/taskmaster` or `tokenmiser/scratchpad`, and every entry is below `tokenmiser/`. Run it with `-I` because the archive is untrusted data:
+
+  ```bash
+  python3 -I -B -c '
+  import sys, zipfile
+  z = zipfile.ZipFile(sys.argv[1])
+  if z.testzip() is not None:
+      sys.exit("corrupt archive member")
+  names = z.namelist()
+  forbidden = ("tokenmiser/skills/taskmaster", "tokenmiser/scratchpad")
+  bad = [n for n in names if any(n.rstrip("/") == f or n.startswith(f + "/") for f in forbidden)]
+  roots = {n.split("/")[0] for n in names}
+  print(len(names), "entries; top-level:", sorted(roots))
+  if bad or roots != {"tokenmiser"}:
+      sys.exit("forbidden or unexpected entries: " + repr(bad))
+  ' "$ARCHIVE"
+  ```
+
+  Test ZIP integrity, extract into a fresh temporary directory, rerun regression tests from the extracted archive, compare contents with the committed revision, inspect for path traversal or symlinks. Compute SHA-256 of final archive. Publish only with explicit authorisation; return archive and test/limitation summary and proposed commit message. Do not claim checks not run.
 
 ## Operational support and future work
 
@@ -97,9 +194,9 @@ The managed delegation markers and duplicate-detection constraints are described
 
 ## Management and Task Clerk maintenance
 
-Review `tests/test_management_v112.py`, `templates/task-clerk.md`, the installer configuration schema and `references/`. `add`/`remove` resolve under the existing lock before planning, never overwrite foreign state. Task tools are separate exact names, only rendered into Task Clerk, no default grant. Tool name syntax validation is not effect classification. Review actual backend tools and runtime permission enforcement. Collection records live in the current-release host manifest; preserve desired/observed separation, approval and physical identity checks. Never introduce automatic indexing on discovery, alternate backend shell/CLI fallback for Task Clerk, or automatic migration. Native validation remains separate from trusted installation and mandatory for hardened certification. Keep CLI examples in the references and user guides consistent with argparse and test actual CLI semantics.
+Review `tests/test_management_v112.py`, `templates/task-clerk.md` (including its single-ticket and single-dependency paths, which need a brief's named fields and grant), the installer configuration schema and `references/`. `add`/`remove` resolve under the existing lock before planning, never overwrite foreign state. Task tools are separate exact names, only rendered into Task Clerk, no default grant. Tool name syntax validation is not effect classification. Review actual backend tools and runtime permission enforcement. Collection records live in the current-release host manifest; preserve desired/observed separation, approval and physical identity checks. Never introduce automatic indexing on discovery, a fallback between Task Clerk backends (`taskmaster` and Linear) or to any other backend, or automatic migration. Native validation remains separate from trusted installation and mandatory for hardened certification. Keep CLI examples in the references and user guides consistent with argparse and test actual CLI semantics.
 
-For release validation, enumerate every non-empty group selection (63 for six groups), all supported rule destinations and representative native-only, full-CBM and restricted/custom MCP configurations. Parse rendered YAML with a development-only YAML parser (not an installer dependency), verify Task Clerk tool isolation, check relative documentation links and exercise targeted reconciliation with success, failure and changed daemon identity. Check the management skill frontmatter separately. Record actual results.
+For release validation, enumerate every non-empty group selection (127 for seven groups; 63 before the `tasks` group existed), all supported rule destinations and representative native-only, full-CBM and restricted/custom MCP configurations. Parse rendered YAML with a development-only YAML parser (not an installer dependency), verify Task Clerk tool isolation, check relative documentation links and exercise targeted reconciliation with success, failure and changed daemon identity. Check the management skill frontmatter separately. Record actual results.
 
 ## Optional sub-agent recorder
 
@@ -109,13 +206,15 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 
 Run `python3 -B -m unittest discover -s tests -p "test_recorder*.py" -v` and `python3 -B -m unittest discover -s tests -p test_recorded_eval.py -v`. Validate crash boundaries, sticky conflicts, schema provenance, export redaction and unknown criteria. Read [recorder](recorder.md) and [offline review](../evals/README.md). No live hook/native model acceptance is implied.
 
+Evaluator policy freeze: the current release's tool exclusions in `evals/cbm_utilisation.py` (`FORBIDDEN_V16`, line 96) are computed from the live `NATIVE`, `EXTENSIONS` and `LEGACY_EXTRA` tables imported from `scripts/install.py`, so they follow the live tool table. Earlier policies are frozen literals, and the current spawn table (`SPAWN_V16`) is already a literal. When the next release changes the live tool table, first freeze the 1.6-Beta1 exclusions into literals, as the earlier releases are, so that exports recorded under 1.6-Beta1 keep their scoring.
+
 For observability use the [operator guide](observability.md) and [acceptance matrix](observability-acceptance.md). Keep native client acceptance separate from replay tests.
 
 ## Knowledge maintenance
 The [knowledge architecture](knowledge-architecture.md), [operations](knowledge-operations.md), [security boundaries](knowledge-security.md) and [validation](knowledge-validation.md) describe the experimental subsystem. Existing native and empirical gates remain open. Explicit managed OKF CLI operations use the supplied native checker; several P0/P1 obligations remain blocked. Native syntax or fixture success is not independent acceptance or live model evidence.
 
 ## Specialist authority
-Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. Use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for supported releases; use the exact owning installer for unsupported releases. Recorder ownership remains separate. See [Engineer](engineering.md).
+Engineer selection bundles Engineer-Advanced (explicit approval only, from the parent or a Coordinator within its brief's grant); both Reviewer tiers may request only Investigator discovery and Task-Clerk retrieval directly. Coordinator (with the `tasks` group) commissions workers within its brief's grant, and Create-Plan and Build-Plan request only Investigator and Task-Clerk. Parent retains independent acceptance. Use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for earlier installations; use the exact owning installer when the upgrade refuses. Recorder ownership remains separate. See [Engineer](engineering.md).
 
 ## Trusted CBM maintenance
 Use [current limitations and evidence policy](limitations.md) and the current trusted sections of [installation](cbm-installation.md), [operations](cbm-operations.md) and [validation](cbm-validation.md). Review both dispatch paths, actual native CLI/protocol differences, effective cache/runtime and client scope, unit state, transition file ownership, and recovery after partial native effects. Do not reintroduce permission/approval gates for trusted operations or bypass hardened gates for explicitly selected hardened work. Preserve specialist graph-use restrictions, native caches, knowledge and recorder state.
@@ -130,4 +229,4 @@ Use the [operator setup runbook](operator-setup.md). Test installer target refus
 
 ## Specialist routing maintenance
 
-Read [specialist routing](specialist-routing.md). Keep role descriptions and the shared policy aligned with self-contained agent bodies and selective installation. Run `python3 -B -m unittest discover -s tests -p test_specialist_routing.py -v`, the installer render matrix and full suite. Preserve recorder capture modes and schemas; do not add hooks or grant permissions to improve routing. The offline scorer must bind labels to the session hash, preserve unknowns, expose unmatched hook observations and count adjudicable requests, and never interpret prompt keywords as gold labels.
+Read [specialist routing](specialist-routing.md). Keep role descriptions and the shared policy aligned with self-contained agent bodies and selective installation. Run `python3 -B -m unittest discover -s tests -p test_specialist_routing.py -v`, the installer render matrix and full suite. Preserve recorder capture modes and schemas; do not add hooks or grant permissions to improve routing. The spawn matrix has three sources that must agree: the spawn-rights table and graph in [specialist routing](specialist-routing.md#spawn-rights), the templates' spawn sentences, and the `EDGES` and `ALLOWED_PARENTS` tables named under [development](#development). Resolve any disagreement before release, and do not let the offline scorers stand in for it. The offline scorer must bind labels to the session hash, preserve unknowns, expose unmatched hook observations and count adjudicable requests, and never interpret prompt keywords as gold labels.

@@ -1,5 +1,6 @@
 """Regression coverage for the v1.5.7.2 capability audit corrections."""
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -65,7 +66,7 @@ class CapabilityReviewTests(unittest.TestCase):
         for row in C.status(self.root)['agents']:
             role=row['definition'];pol=row['declared_policy']
             self.assertIn('tools',pol);self.assertEqual('explicit',row['skill_request']);self.assertNotEqual('host-inherited',row['mcp_selection']['mode'])
-            self.assertEqual(role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk'),P.NOTEBOOK in pol.get('disallowedTools',[]))
+            self.assertEqual(role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk','coordinator','create-plan','build-plan'),P.NOTEBOOK in pol.get('disallowedTools',[]))
             self.assertNotIn('mcp__ide__*',pol.get('disallowedTools',[]))
     def test_reviewer_only_guard_stable_across_investigator_profiles(self):
         cfg=self.binding({**CFG,'shell_profiles':{'reviewer':'read-only'}},'reviewer')
@@ -97,7 +98,9 @@ class CapabilityReviewTests(unittest.TestCase):
             self.assertEqual(2,old.main(['check','--target',str(self.root)]))
             self.assertEqual(0,I.main(['rollback','--target',str(self.root),'--backup-dir',str(backup)]));self.assertEqual(before,snapshot())
     def test_probe_only_accepts_exact_typed_execution_options(self):
-        with Broker(self.top/'broker.sock') as b:
+        # Pathname Unix sockets are limited to 108 bytes, so do not place the socket under a long TMPDIR.
+        sock=Path(tempfile.mkdtemp(prefix='tm-sock-',dir='/tmp'));self.addCleanup(shutil.rmtree,sock,True)
+        with Broker(sock/'broker.sock') as b:
             for options,expected in (({},True),({'timeout':1,'run_in_background':False,'dangerouslyDisableSandbox':False},True),({'timeout':True},False),({'timeout':-1},False),({'timeout':120001},False),({'run_in_background':0},False),({'dangerouslyDisableSandbox':None},False),({'description':[]},False),({'cwd':'/elsewhere'},False),({'unknown':True},False)):
                 with self.subTest(options=options):
                     event={'hook_event_name':'PreToolUse','session_id':'s','agent_id':'a','agent_type':'Reviewer','tool_use_id':'t','tool_name':'Bash','tool_input':{'command':INHERITED_SEARCH,**options}}

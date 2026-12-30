@@ -184,9 +184,9 @@ def status(target, registered=None, required_task=None, discover_project=False, 
             if selection['not_in_operator_inventory']:
                 warnings.append('Selected registrations absent from supplied inventory; verify actual host registration')
             if role == 'task-clerk':
-                warning = install.task_mcp_warning(config)
-                if warning:
-                    warnings.append(warning)
+                for warning in (install.task_mcp_warning(config), install.task_shell_warning(config, owned['roles'])):
+                    if warning:
+                        warnings.append(warning)
                 selection['required_task_servers'] = required_task
                 selection['required_task_servers_not_selected'] = ([n for n in required_task if n not in selection['servers']]
                                                                    if required_task is not None and explicit else None)
@@ -198,7 +198,7 @@ def status(target, registered=None, required_task=None, discover_project=False, 
                     'inherited-policy' if selection['coverage'] == 'host-inherited' else
                     'unknown' if not explicit else 'declared-only')
                 if selection['required_task_servers_not_selected']:
-                    warnings.append('Required task backend absent from direct MCP selection; configure exact registered names and restart')
+                    warnings.append('Required task MCP registration absent from direct MCP selection; configure exact registered names and restart')
             front = desired[rel].decode('utf-8').split('---', 2)[1]
             declared = dict(re.findall(r'^(model|effort|maxTurns|permissionMode): (.+)$', front, re.M))
             agents.append({'declared_configuration': declared, 'definition': Path(rel).stem, 'declared_policy': policy, 'mcp_selection': selection, 'shell_profile': shell,
@@ -226,7 +226,7 @@ def main(argv=None):
     parser.add_argument('action', choices=('status', 'discover'))
     parser.add_argument('--target', type=Path, required=True)
     parser.add_argument('--registered-mcp-servers', nargs='*', help='Exact registration names supplied by operator after inspecting the target client; no inferred completeness')
-    parser.add_argument('--required-task-servers', nargs='+', help='Exact operator-declared required task backend registrations')
+    parser.add_argument('--required-task-servers', nargs='+', help='Exact operator-declared required task MCP registrations (the Linear backend; taskmaster needs none)')
     parser.add_argument('--discover-project-mcp', action='store_true', help='Explicitly inspect project .mcp.json declarations; not host runtime discovery')
     parser.add_argument('--inspect-routing-sources', action='store_true', help='Inspect bounded project instruction files for possible routing conflicts; not actual loaded context')
     parser.add_argument('--plan-explicit-profile', action='store_true', help='Plan reviewed explicit named code and task profiles; no apply')

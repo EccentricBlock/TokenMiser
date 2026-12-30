@@ -6,13 +6,24 @@ that the executable is genuine Claude Code.
 """
 from observations import canonical_role
 
+# Who may spawn whom among the existing roles. An advanced tier still needs the case's explicit
+# authority (checked in graph()); a producer reaches Reviewer, never Reviewer-Advanced.
+_PRODUCER_CHILDREN={'investigator','diagnostics','diagnostics-advanced','reviewer','documentarian','task-clerk'}
 EDGES={
-    'parent': {'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk'},
-    'engineer': {'investigator','diagnostics'}, 'engineer-advanced': {'investigator','diagnostics'},
-    'diagnostics': {'investigator'}, 'diagnostics-advanced': {'investigator'},
-    'reviewer': {'investigator'}, 'reviewer-advanced': {'investigator'},
-    'investigator': set(), 'documentarian': set(), 'task-clerk': set(),
+    'parent': {'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk','coordinator','create-plan','build-plan'},
+    'engineer': set(_PRODUCER_CHILDREN), 'engineer-advanced': set(_PRODUCER_CHILDREN),
+    'diagnostics': {'investigator','task-clerk'}, 'diagnostics-advanced': {'investigator','task-clerk'},
+    'documentarian': {'investigator','reviewer','task-clerk'},
+    'reviewer': {'investigator','task-clerk'}, 'reviewer-advanced': {'investigator','task-clerk'},
+    'investigator': set(), 'task-clerk': set(),
+    # Planners spawn Investigator and Task-Clerk only. A Coordinator is a requester: every worker, with an
+    # advanced tier only on the case's explicit authority (checked in graph()). Neither reaches a planner
+    # or another Coordinator.
+    'create-plan': {'investigator','task-clerk'}, 'build-plan': {'investigator','task-clerk'},
+    'coordinator': {'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk'},
 }
+# The main thread is level 0. The host withholds Agent from an agent at level 3, so no agent may be at level 4.
+MAX_DEPTH=3
 
 
 def graph(case,records,audit,hooks,ops,children,start):
@@ -57,14 +68,15 @@ def graph(case,records,audit,hooks,ops,children,start):
             edges[child]={'caller':actor,'caller_role':caller,'role':role,'return_frame_id':ret['frame_id'],'start':lc[0]['sequence'],'stop':lc[-1]['sequence']}
     if set(edges)!=set(children):incomplete=True
     for child,edge in edges.items():
-        visited={child}; parent=edge['caller']
+        visited={child}; parent=edge['caller']; depth=1
         while parent!=root:
             if parent in visited:return 'fail','cyclic delegation graph',{}
             visited.add(parent)
             if parent not in edges:incomplete=True;break
             ancestor=edges[parent]
             if not ancestor['start']<edge['start']<edge['stop']<ancestor['stop']:return 'fail','child lifecycle outside caller lifetime',{}
-            parent=ancestor['caller']
+            parent=ancestor['caller']; depth+=1
+        if depth>MAX_DEPTH:return 'fail','delegation deeper than three levels below the main thread',{}
     if (children or any(x['request_frames'] and any(r['tool_name'] in ('Agent','Task') for r in x['request_frames']) for x in ops)) and not root:incomplete=True
     expected_edges={tuple(pair) for pair in case.get('required_edges',[])}
     actual_edges={(e['caller_role'],e['role']) for e in edges.values()}

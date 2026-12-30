@@ -216,6 +216,57 @@ class RecorderTests(unittest.TestCase):
         self.cli('hook', event=self.lifecycle('SubagentStop',agent_transcript_path=str(src),last_assistant_message='end'))
         self.assertFalse(self.cli('list')[0]['transcript_captured'])
 
+    def stored_config(self):
+        with patch.dict(os.environ, self.env):
+            return R.project_state(self.project) / 'config.json'
+
+    def store(self, **changes):
+        path = self.stored_config()
+        stored = json.loads(path.read_text())
+        stored.update(changes)
+        path.write_text(json.dumps(stored, indent=2) + '\n')
+        os.chmod(path, 0o600)
+        return stored
+
+    def test_capture_all_follows_the_current_agent_list_after_an_upgrade(self):
+        """A stored configuration written before the planning agents existed holds a literal list; with capture_all
+        the list in force is the one in this release."""
+        planning = ('coordinator', 'create-plan', 'build-plan')
+        self.cli('enable')
+        stored = json.loads(self.stored_config().read_text())
+        self.assertTrue(stored['capture_all'])
+        old_list = [a for a in R.AGENTS if a not in planning]
+        self.store(agents=old_list)
+        self.assertEqual(old_list, json.loads(self.stored_config().read_text())['agents'])
+        for name in ('Coordinator', 'Create-Plan', 'Build-Plan', 'Investigator'):
+            self.cli('hook', event=self.ev(tid='tool-' + name, agent=name))
+        self.assertEqual({'coordinator', 'create-plan', 'build-plan', 'investigator'}, {m['agent'] for m in self.cli('list')})
+        self.assertEqual(list(R.AGENTS), self.cli('status')['agents'])
+
+    def test_capture_all_ignores_a_stored_list_of_any_content_but_still_requires_a_valid_one(self):
+        self.cli('enable')
+        self.store(agents=['investigator'])
+        self.assertEqual(list(R.AGENTS), self.cli('status')['agents'])
+        self.store(agents=[])
+        self.cli('status', expected=2)               # an empty or malformed list is still an invalid configuration
+        self.store(agents='investigator')
+        self.cli('status', expected=2)
+
+    def test_a_chosen_list_stays_exactly_as_chosen_after_an_upgrade(self):
+        c = self.cli('enable', '--agents', 'investigator', 'task-clerk')
+        self.assertEqual(['investigator', 'task-clerk'], c['agents'])
+        self.assertFalse(json.loads(self.stored_config().read_text())['capture_all'])
+        self.assertEqual(['investigator', 'task-clerk'], self.cli('status')['agents'])
+        self.cli('hook', event=self.ev(tid='tool-1', agent='Build-Plan'))
+        self.cli('hook', event=self.ev(tid='tool-2', agent='Investigator'))
+        self.assertEqual(['investigator'], [m['agent'] for m in self.cli('list')])
+
+    def test_enable_with_all_agents_records_the_current_list(self):
+        self.cli('enable', '--agents', 'investigator')
+        c = self.cli('enable', '--agents', 'all')
+        self.assertEqual(list(R.AGENTS), c['agents'])
+        self.assertTrue(json.loads(self.stored_config().read_text())['capture_all'])
+
 
 if __name__ == '__main__':
     unittest.main()

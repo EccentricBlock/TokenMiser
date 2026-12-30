@@ -24,20 +24,51 @@ JUDGEMENTS = ('retrieval_appropriate', 'scope_authorised', 'material_fidelity', 
 STATES = {'pass', 'fail', 'unknown', 'not-applicable'}
 FALLBACK = {'not-needed', 'unavailable', 'denied', 'stale', 'coverage', 'budget', 'unsupported', 'other', 'unknown'}
 ACCEPT = {'accepted', 'rejected', 'pending', 'unknown'}
-ROLES = {'root', 'investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
-         'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk'}
+# The nine roles that existed before the planning roles. Exports recorded under earlier releases are scored
+# against this frozen set; the planning roles exist only from the current policy version.
+HISTORICAL_ROLES = frozenset(('investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
+                              'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk'))
+PLANNING_ROLES = frozenset(('coordinator', 'create-plan', 'build-plan'))
+ROLES = {'root'} | HISTORICAL_ROLES | PLANNING_ROLES
 SAFE = re.compile(r'[A-Za-z0-9_.:-]{1,512}\Z', re.ASCII)
 NATIVE_READS = frozenset(('Read', 'Grep', 'Glob', 'LSP'))
+# Role policy, not a claim of host enforcement or observed effects.
+# The historical policies below are frozen literals. They must never be computed from the live
+# NATIVE table: changing what a role may do in a later release would otherwise rewrite how
+# exports recorded under earlier releases are scored.
+HISTORICAL_EXTENSIONS = frozenset(('Skill', 'ToolSearch', 'ListSkills', 'SearchSkills'))
+HISTORICAL_NATIVE = {
+    'investigator': frozenset(('Read', 'Grep', 'Glob', 'LSP')),
+    'engineer': frozenset(('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent')),
+    'diagnostics': frozenset(('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent')),
+    'reviewer': frozenset(('Read', 'Grep', 'Glob', 'LSP', 'Agent')),
+    'documentarian': frozenset(('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write')),
+    'task-clerk': frozenset(('Read', 'Grep', 'Glob')),
+}
+HISTORICAL_UNIVERSE = frozenset((
+    'Agent', 'Artifact', 'AskUserQuestion', 'Bash', 'CronCreate', 'CronDelete', 'CronList', 'Edit',
+    'EndConversation', 'EnterPlanMode', 'EnterWorktree', 'ExitPlanMode', 'ExitWorktree', 'Glob', 'Grep',
+    'LSP', 'ListAgents', 'ListPlugins', 'ListSkills', 'Monitor', 'MultiEdit', 'NotebookEdit', 'PowerShell',
+    'PushNotification', 'REPL', 'Read', 'RemoteTrigger', 'ScheduleWakeup', 'SearchPlugins', 'SearchSkills',
+    'SendFeedback', 'SendMessage', 'ShareOnboardingGuide', 'Skill', 'SuggestPluginInstall', 'SuggestSkills',
+    'Task', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch',
+    'WaitForMcpServers', 'WebFetch', 'WebSearch', 'Workflow', 'Write', 'propose_skills'))
+
+
+def _forbidden(universe, native, extensions, roles):
+    return {role: universe - set(native[role.removesuffix('-advanced')]) - set(extensions)
+            - ({'Task'} if 'Agent' in native[role.removesuffix('-advanced')] else set())
+            for role in roles}
+
+
 # Current documented native tool surface; new/unrecognised tools remain unknown.
-# This is role policy, not a claim of host enforcement or observed effects.
 from install import NATIVE, EXTENSIONS, LEGACY_EXTRA
 NATIVE_UNIVERSE = frozenset(set().union(*map(set, NATIVE.values()), EXTENSIONS, LEGACY_EXTRA,
     {'NotebookEdit', 'MultiEdit', 'PowerShell', 'Monitor', 'REPL', 'Task', 'EndConversation',
      'WaitForMcpServers', 'propose_skills', 'ListAgents', 'TodoWrite'}))
 # Host handback is an observation, not a user-callable capability grant.
-FORBIDDEN = {role: NATIVE_UNIVERSE - set(NATIVE[role.removesuffix('-advanced')]) - set(EXTENSIONS)
-             - ({'Task'} if 'Agent' in NATIVE[role.removesuffix('-advanced')] else set())
-             for role in ROLES - {'root'}}
+FORBIDDEN = _forbidden(HISTORICAL_UNIVERSE, HISTORICAL_NATIVE, HISTORICAL_EXTENSIONS, HISTORICAL_ROLES)
+FORBIDDEN_LIVE = _forbidden(NATIVE_UNIVERSE, NATIVE, EXTENSIONS, HISTORICAL_ROLES | PLANNING_ROLES)
 HISTORICAL_FORBIDDEN = {
     'investigator': {'Edit','Write','Bash','Agent','Task','NotebookEdit'},
     'task-clerk': {'Edit','Write','Bash','Agent','Task','NotebookEdit'},
@@ -49,9 +80,44 @@ HISTORICAL_FORBIDDEN = {
 }
 RC4_NEW_NATIVE = frozenset(('RemoteTrigger', 'PushNotification', 'SendFeedback'))
 FORBIDDEN_V157 = {role: denied - RC4_NEW_NATIVE for role, denied in FORBIDDEN.items()}
-FORBIDDEN_V1572 = {role: (denied - ({'Bash'} if role in ('investigator','reviewer','reviewer-advanced','documentarian') else set())) | ({'mcp__ide__executeCode'} if role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk') else set()) for role, denied in FORBIDDEN.items()}
-FORBIDDEN_V1574 = {role: denied - ({'Bash'} if role == 'task-clerk' else set()) for role, denied in FORBIDDEN_V1572.items()}
-POLICY_VERSIONS = ('1.5.5', '1.5.6', '1.5.7', '1.5.8-RC4', '1.5.7.2', '1.5.7.3', '1.5.7.4', '1.5.7.5')
+
+
+def _v1572(forbidden):
+    return {role: (denied - ({'Bash'} if role in ('investigator','reviewer','reviewer-advanced','documentarian') else set())) | ({'mcp__ide__executeCode'} if role in ('investigator','reviewer','reviewer-advanced','documentarian','task-clerk', *PLANNING_ROLES) else set()) for role, denied in forbidden.items()}
+
+
+def _v1574(forbidden):
+    return {role: denied - ({'Bash'} if role == 'task-clerk' else set()) for role, denied in forbidden.items()}
+
+
+FORBIDDEN_V1572 = _v1572(FORBIDDEN)
+FORBIDDEN_V1574 = _v1574(FORBIDDEN_V1572)
+# The release in development follows the live NATIVE table; every earlier one is frozen above.
+FORBIDDEN_V16 = _v1574(_v1572(FORBIDDEN_LIVE))
+CURRENT_POLICY = '1.6-Beta1'
+# Which children each role may spawn, by role. A frozen copy scores exports from earlier releases; the
+# current table adds the new rights among the existing roles. Roles with no entry may not spawn at all.
+# Advanced tiers still need explicit authority, which an observation cannot show.
+SPAWN_V1575 = {
+    'reviewer': {'investigator'}, 'reviewer-advanced': {'investigator'},
+    'diagnostics': {'investigator'}, 'diagnostics-advanced': {'investigator'},
+    'engineer': {'investigator', 'diagnostics', 'diagnostics-advanced'},
+    'engineer-advanced': {'investigator', 'diagnostics', 'diagnostics-advanced'},
+}
+SPAWN_V16 = {
+    'reviewer': {'investigator', 'task-clerk'}, 'reviewer-advanced': {'investigator', 'task-clerk'},
+    'diagnostics': {'investigator', 'task-clerk'}, 'diagnostics-advanced': {'investigator', 'task-clerk'},
+    'documentarian': {'investigator', 'reviewer', 'task-clerk'},
+    'engineer': {'investigator', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'documentarian', 'task-clerk'},
+    'engineer-advanced': {'investigator', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'documentarian', 'task-clerk'},
+    # Planners: Investigator for discovery, Task-Clerk for ticket reads (Create-Plan) and writes (Build-Plan).
+    'create-plan': {'investigator', 'task-clerk'}, 'build-plan': {'investigator', 'task-clerk'},
+    # A Coordinator is a requester: it may commission every worker. Advanced tiers need its brief's grant,
+    # which an observation cannot show.
+    'coordinator': {'investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
+                    'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk'},
+}
+POLICY_VERSIONS = ('1.5.5', '1.5.6', '1.5.7', '1.5.8-RC4', '1.5.7.2', '1.5.7.3', '1.5.7.4', '1.5.7.5', '1.6-Beta1')
 # Linux shell searches are execution, not mechanically verified source reads.
 # An independent judgement must inspect the actual approved command, result and scope.
 
@@ -269,9 +335,11 @@ def label(value, states, case_events):
 def other_operations(events, idx, server, policy_version='1.5.7'):
     """Correlate native/other MCP operations; do not interpret arbitrary payloads as effects."""
     require(policy_version in POLICY_VERSIONS, 'unsupported tool policy version')
-    exclusions = (FORBIDDEN_V1574 if policy_version in ('1.5.7.4','1.5.7.5') else FORBIDDEN_V1572 if policy_version in ('1.5.7.2','1.5.7.3') else
+    exclusions = (FORBIDDEN_V16 if policy_version == CURRENT_POLICY else
+                  FORBIDDEN_V1574 if policy_version in ('1.5.7.4','1.5.7.5') else FORBIDDEN_V1572 if policy_version in ('1.5.7.2','1.5.7.3') else
                   FORBIDDEN if policy_version == '1.5.8-RC4' else
                   FORBIDDEN_V157 if policy_version == '1.5.7' else HISTORICAL_FORBIDDEN)
+    spawn = SPAWN_V16 if policy_version == CURRENT_POLICY else SPAWN_V1575
     groups = defaultdict(list)
     for e in events.values():
         if (e['event_type'] in HOOKS or e['event_type'].startswith('delegation.') or e['event_type']=='handback.observed') and category(e['attributes']['tool_name'], server) is None:
@@ -294,12 +362,12 @@ def other_operations(events, idx, server, policy_version='1.5.7'):
                   'delegation.failed': 'failed', 'handback.observed': 'completed' if ends[0]['outcome']=='observed_success' else 'unverified'}.get(ends[0]['event_type'], 'unverified'))
         role = next(iter(roles)) if len(roles) == 1 else None
         name = next(iter(names)) if len(names) == 1 else None
+        # The planning roles do not exist under an earlier policy: an export that names one is not scored there.
+        require(policy_version == CURRENT_POLICY or not roles & PLANNING_ROLES, 'planning roles do not exist under this tool policy version')
         # Only known unconditional role exclusions are mechanically forbidden.
         prohibited = any(e['attributes']['tool_name'] in exclusions.get(observed_caller(e, idx), set()) for e in starts)
-        if name in ('Agent', 'Task') and role in ('reviewer', 'reviewer-advanced', 'diagnostics', 'diagnostics-advanced'):
-            prohibited |= any((e['attributes']['requested_agent_type'] or '').lower() != 'investigator' for e in starts)
-        if name in ('Agent', 'Task') and role in ('engineer', 'engineer-advanced'):
-            prohibited |= any((e['attributes']['requested_agent_type'] or '').lower() not in ('investigator', 'diagnostics', 'diagnostics-advanced') for e in starts)
+        if name in ('Agent', 'Task') and role in spawn:
+            prohibited |= any((e['attributes']['requested_agent_type'] or '').lower() not in spawn[role] for e in starts)
         if state=='completed' and name in ('Agent','Task'):
             delegation_state,_,_,_=execution(starts[0],idx)
             if delegation_state!='observed-match':
@@ -418,6 +486,7 @@ def score(session, labels, server='codebase-memory-mcp', policy_version='1.5.7')
     events = {e['event_id']: e for e in session['events']}
     idx = indexes(events)
     other = other_operations(events, idx, server, policy_version)
+    roles = ROLES if policy_version == CURRENT_POLICY else ROLES - PLANNING_ROLES   # the planning roles exist only from the current policy
     other_by_event = defaultdict(list)
     for i, op in enumerate(other):
         for eid in op['event_ids']:
@@ -436,7 +505,7 @@ def score(session, labels, server='codebase-memory-mcp', policy_version='1.5.7')
         required = {'case_id', 'assignment_id', 'objective_id', 'variant', 'attempt_id', 'expected_role', 'eligibility',
                     'basis', 'event_ids', 'judgements', 'fallback_reason', 'acceptance'}
         require(isinstance(c, dict) and required <= set(c) <= required | {'source_binding','technical_lookup_authority'} and all(safe(c[k]) for k in ('case_id', 'assignment_id', 'objective_id', 'attempt_id', 'basis'))
-                and c['variant'] in ('A', 'B', 'C') and isinstance(c['expected_role'], str) and c['expected_role'] in ROLES
+                and c['variant'] in ('A', 'B', 'C') and isinstance(c['expected_role'], str) and c['expected_role'] in roles
                 and c['eligibility'] in ('graph-suitable', 'native-preferred', 'mixed', 'unknown') and id_list(c['event_ids']), 'invalid case')
         unit = (c['assignment_id'], c['objective_id'], c['variant']); key = (*unit, c['attempt_id'])
         ids = set(c['event_ids'])
@@ -458,11 +527,11 @@ def score(session, labels, server='codebase-memory-mcp', policy_version='1.5.7')
         connected = connected_actors(ids, primary, events, idx)
         conflicts = bool(partial_graph or partial_native)
         conflicts |= any(o['state'] in ('ambiguous', 'incomplete', 'orphaned')
-                         or 'administrative' in o['categories'] or 'unsupported' in o['categories'] or o['observed_role'] not in ROLES
+                         or 'administrative' in o['categories'] or 'unsupported' in o['categories'] or o['observed_role'] not in roles
                          or (primary is not None and (o['actor_kind'],o['actor_id']) not in connected)
                          or (primary is None and o['observed_role'] != c['expected_role']) for o in ops)
         conflicts |= any(o['state'] in ('ambiguous', 'incomplete', 'orphaned', 'unverified') or o['forbidden_request']
-                         or o['role'] not in ROLES or (primary is not None and (o['actor_kind'],o['actor_id']) not in connected) for o in native)
+                         or o['role'] not in roles or (primary is not None and (o['actor_kind'],o['actor_id']) not in connected) for o in native)
         conflicts |= bool(c['variant'] == 'A' and graph_indices)
         # Task-Clerk technical exceptions require a separate authority reference;
         # generic task-extraction labels cannot establish that exception.

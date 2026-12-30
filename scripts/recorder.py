@@ -19,7 +19,7 @@ VERSION = '1.5.2'
 import observability as OBS
 SCHEMA = 1
 AGENTS = ('investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
-          'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk')
+          'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk', 'coordinator', 'create-plan', 'build-plan')
 EVENTS = {'PreToolUse': '^(Agent|Task)$', 'PostToolUse': '^(Agent|Task|SubagentHandback)$',
           'PostToolUseFailure': '^(Agent|Task)$', 'SubagentStart': '|'.join(AGENTS),
           'SubagentStop': '*'}
@@ -276,6 +276,9 @@ def config(base):
     modes = c.get('agent_modes', {})
     if not isinstance(modes, dict) or any(not OBS.ident(k) or v not in OBS.LEVELS for k,v in modes.items()):
         raise ValueError('invalid agent capture overrides')
+    if c.get('capture_all') is True:
+        # `configure` stores the list in force when it ran; after an upgrade that list lacks the agents added since.
+        c['agents'] = list(AGENTS)
     return c
 
 

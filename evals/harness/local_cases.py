@@ -25,10 +25,24 @@ def run(name):
             cfg={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
             install.apply(root,install.plan(root,'install',cfg,None,None,False,['all']))
             raw,state=install.state(root);check('schema-4',state['schema']==4 and state['release_id']==install.RELEASE_ID)
-            check('all-nine',len([p for p in state['files'] if p.startswith('.claude/agents/')])==9)
+            check('all-twelve',len([p for p in state['files'] if p.startswith('.claude/agents/')])==12)
             check('owned-check',all(a==b for _,a,b in install.plan(root,'check',state['config'],raw,state)))
             install.apply(root,install.plan(root,'uninstall',state['config'],raw,state))
             check('uninstalled',install.state(root)==(None,None));check('preserved-user-file',(root/'user.txt').read_bytes()==before)
+        elif name=='task-backend-rules':
+            # Installed (not template) Task-Clerk text for both shell profiles: backend choice, no fallback, and the
+            # permitted and forbidden shell uses. Rendering only; no model, taskmaster or Linear call.
+            cfg={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
+            for profile in ('inherited','disabled'):
+                root=top/profile;root.mkdir();c={**cfg,'shell_profiles':{'task-clerk':profile}}
+                install.apply(root,install.plan(root,'install',c,None,None,False,['task-clerk']))
+                text=(root/'.claude/agents/task-clerk.md').read_text()
+                check(profile+'-both-backends','`taskmaster` is the default' in text and 'only when it says `BACKEND: linear`' in text)
+                check(profile+'-no-fallback','never fall back or switch' in text and 'Never try the other backend instead.' in text)
+                check(profile+'-no-stale-wording',not any(s in text for s in ('alternate task backend','Bash is limited to authorised read-only','verified readback')))
+                check(profile+'-general-bans-kept','bulk mutations, workspace administration' in text and 'only two exceptions' in text)
+                check(profile+'-bd-dolt-forbidden','Never run `bd` or `dolt`' in text)
+                check(profile+'-shell-rule',('Bash may run `taskmaster` commands' in text) if profile=='inherited' else ('No Bash, so no `taskmaster` call.' in text and 'is blocked; only `BACKEND: linear` can proceed.' in text))
         elif name=='rc6-rollback':
             import upgrade
             root=top/'fixture';root.mkdir();recovery=top/'recovery';(root/'user.txt').write_text('keep')

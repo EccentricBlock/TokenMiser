@@ -11,10 +11,11 @@ import re
 import stat
 import sys
 import tempfile
+import unicodedata
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.5.7.5'
-DISPLAY_RELEASE = '1.5.7.5'
+VERSION = '1.6-RC1'
+DISPLAY_RELEASE = '1.6-RC1'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -42,17 +43,42 @@ DOCUMENTARIAN = '.claude/agents/documentarian.md'
 FILES[DOCUMENTARIAN] = 'documentarian.md'
 TASK_CLERK = '.claude/agents/task-clerk.md'
 FILES[TASK_CLERK] = 'task-clerk.md'
+# The `tasks` group: three planning and coordination agents, one helper script and the main-thread skill.
+COORDINATOR = '.claude/agents/coordinator.md'
+CREATE_PLAN = '.claude/agents/create-plan.md'
+BUILD_PLAN = '.claude/agents/build-plan.md'
+PLAN_TOOL = '.claude/tokenmiser/plan_tool.py'
+FILES[COORDINATOR] = 'coordinator.md'
+FILES[CREATE_PLAN] = 'create-plan.md'
+FILES[BUILD_PLAN] = 'build-plan.md'
+FILES[PLAN_TOOL] = 'plan_tool.py'
 # Explicit opt-in; do not change default file set or grant any new permissions.
 KNOWLEDGE_FILES = {'.claude/skills/tokenmiser-knowledge/'+name: 'skills/tokenmiser-knowledge/'+name
                    for name in ('SKILL.md','references/consume.md','references/contribute.md',
                                 'references/curate.md','references/provenance.md','references/applicability.md','references/lifecycle.md')}
-ALL_FILES = set(FILES) | set(KNOWLEDGE_FILES)
-ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')
+# The tasks skill is rendered only with the `tasks` group, from the repository's skills directory (not templates/).
+TASK_SKILL_FILES = {'.claude/skills/tokenmiser-tasks/'+name: 'skills/tokenmiser-tasks/'+name
+                    for name in ('SKILL.md','references/planning.md','references/plan-review.md','references/execution.md')}
+ALL_FILES = set(FILES) | set(KNOWLEDGE_FILES) | set(TASK_SKILL_FILES)
+# Knowledge files that every release offering the knowledge option rendered (a test recomputes this from the
+# snapshots). An installation that records the option must own all of them; do not grow this set for new files.
+KNOWLEDGE_REQUIRED = frozenset(KNOWLEDGE_FILES)
+# Managed paths that an earlier release shipped and a later one dropped: the union of FILES and
+# KNOWLEDGE_FILES over every compat snapshot, minus ALL_FILES (a test recomputes it). Empty today.
+# An upgrade may delete such a path when the old manifest lists it; it is never otherwise adopted.
+RETIRED_FILES = frozenset()
+CONFIG_KEYS = frozenset({'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit',
+                         'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode', 'shell_profiles', 'shell_guard'})
+ROLES = ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk', 'tasks')
+# `tasks` needs every group its agents may spawn. No other group depends on it, and the existing groups
+# gain no dependency, so an upgrade never adds files to an installation that did not choose `tasks`.
 DEPENDENCIES = {'investigator': (), 'diagnostics': ('investigator',),
-                'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': ()}
+                'engineer': ('investigator', 'diagnostics'), 'reviewer': ('investigator',), 'documentarian': ('investigator',), 'task-clerk': (),
+                'tasks': ('investigator', 'diagnostics', 'engineer', 'reviewer', 'documentarian', 'task-clerk')}
 ROLE_FILES = {'investigator': INVESTIGATION_FILES - {'.claude/rules/tokenmiser-delegation.md'},
               'engineer': {ENGINEER, ENGINEER_ADVANCED}, 'diagnostics': {DIAGNOSTICS, DIAGNOSTICS_ADVANCED},
-              'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}, 'task-clerk': {TASK_CLERK}}
+              'reviewer': {REVIEWER, REVIEWER_ADVANCED}, 'documentarian': {DOCUMENTARIAN}, 'task-clerk': {TASK_CLERK},
+              'tasks': {COORDINATOR, CREATE_PLAN, BUILD_PLAN, PLAN_TOOL, *TASK_SKILL_FILES}}
 RULE = '.claude/rules/tokenmiser-delegation.md'
 AGENTS_MD = 'AGENTS.md'
 ANCHOR = '<!-- TOKENMISER — AGENT DELEGATION -->'.encode('utf-8')
@@ -135,6 +161,23 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def display(text):
+    """Make text that came from an unverified manifest or block safe to print.
+
+    Control, format, line-separator and paragraph-separator characters (categories Cc, Cf, Zl, Zp) other than
+    newline and tab are shown as escapes, so hostile text can neither drive the terminal nor reorder or split
+    what is printed; CRLF prints as a newline. Only what is printed changes, never what is stored.
+    """
+    text = text.replace('\r\n', '\n')
+
+    def shown(c):
+        if c in '\n\t' or unicodedata.category(c) not in ('Cc', 'Cf', 'Zl', 'Zp'):
+            return c
+        code = ord(c)
+        return f'\\x{code:02x}' if code < 256 else f'\\u{code:04x}' if code < 0x10000 else f'\\U{code:08x}'
+    return ''.join(map(shown, text))
+
+
 def reject_constant(value):
     raise ValueError('Invalid non-finite JSON constant')
 
@@ -176,9 +219,31 @@ def owned_roles(owned):
     return owned['roles'] if owned else None
 
 
+def managed_selection(roles, agents_md, config):
+    """Files that a manifest's own roles, delegation location and config select."""
+    return selected_files(roles, agents_md is not None) | (set(KNOWLEDGE_FILES) if config.get('knowledge') is True else set())
+
+
+def check_listed(owned):
+    """An unverified manifest may list only paths its own selection owns, or retired paths.
+
+    Never bypassed: a forged manifest must not be able to name (and so delete) a user's file.
+    """
+    outside = sorted(set(owned['files']) - managed_selection(owned['roles'], owned['agents_md'], owned['config']) - RETIRED_FILES)
+    if outside:
+        raise ValueError('Manifest lists paths that its own agent selection and configuration do not own; refusing: '
+                         + ', '.join(ascii(p) for p in outside))
+    absent = sorted(KNOWLEDGE_REQUIRED - set(owned['files'])) if owned['config'].get('knowledge') is True else []
+    if absent:
+        # Otherwise the upgrade would create the knowledge skill without the knowledge prerequisite check.
+        raise ValueError('Manifest records the knowledge option but does not list its knowledge files; refusing: '
+                         + ', '.join(ascii(p) for p in absent))
+
+
 def delegation_text(roles=None):
     prefixes = {'- Investigation.': 'investigator', '- Engineering.': 'engineer',
-                '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk'}
+                '- Diagnostics.': 'diagnostics', '- Review.': 'reviewer', '- Documentation.': 'documentarian', '- Task administration.': 'task-clerk',
+                '- Task workflow.': 'tasks'}
     selected = resolve_roles(roles)
     lines = (BASE / 'templates' / 'delegation.md').read_text(encoding='utf-8').splitlines(keepends=True)
     return ''.join(line for line in lines if not any(line.startswith(prefix) and role not in selected
@@ -205,7 +270,7 @@ def state(root):
     if obj['layout'] != layout(root):
         raise ValueError('Managed directory layout changed; restore original layout before proceeding')
     config = obj['config']
-    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - {'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit', 'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode', 'shell_profiles', 'shell_guard'}:
+    if not isinstance(config, dict) or not {'server', 'turns', 'tools'} <= set(config) or set(config) - CONFIG_KEYS:
         raise ValueError('Invalid manifest config')
     validate(config)
     if obj['agents_md'] is not None:
@@ -218,13 +283,16 @@ def state(root):
 
 GUARD_ROLES = ('investigator', 'reviewer', 'reviewer-advanced')
 SHELL_ROLES = (*GUARD_ROLES, 'documentarian', 'task-clerk')
+# Roles whose shell is not configurable here: they always inherit the host's Bash.
+PLANNING_ROLES = ('coordinator', 'create-plan', 'build-plan')
+INHERITED_SHELL_ROLES = ('engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', *PLANNING_ROLES)
 
 
 def shell_profile(rel, config):
     name = Path(rel).stem
     requested = config.get('shell_profiles', {}).get(name, 'inherited')
     if name not in SHELL_ROLES:
-        return {'requested': 'unchanged', 'effective': 'inherited' if name in ('engineer','engineer-advanced','diagnostics','diagnostics-advanced') else 'disabled', 'qualification':'not-applicable'}
+        return {'requested': 'unchanged', 'effective': 'inherited' if name in INHERITED_SHELL_ROLES else 'disabled', 'qualification':'not-applicable'}
     active = name in config.get('shell_guard',{}).get('roles',[])
     return {'requested': requested, 'effective': 'disabled' if requested == 'read-only' and not active else requested,
             'qualification': ('configured-from-canaries; fresh-session verification required' if active else 'pending-native-canaries') if requested == 'read-only' else 'not-applicable'}
@@ -298,8 +366,11 @@ NATIVE = {
     'engineer': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
     'diagnostics': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
     'reviewer': ('Read', 'Grep', 'Glob', 'LSP', 'Agent'),
-    'documentarian': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write'),
+    'documentarian': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Agent'),
     'task-clerk': ('Read', 'Grep', 'Glob'),
+    'coordinator': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+    'create-plan': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
+    'build-plan': ('Read', 'Grep', 'Glob', 'LSP', 'Edit', 'Write', 'Bash', 'Agent'),
 }
 EXTENSIONS = ('Skill', 'ToolSearch', 'ListSkills', 'SearchSkills')
 # Default trusted host inheritance. Inheritance remains an open-ended native pool;
@@ -330,7 +401,7 @@ def tool_policy(rel, config):
     legacy = task_mode == 'legacy' if task_mode else config.get('legacy_inherit') and (not task or 'task_mcp_servers' not in config)
     if inherited and legacy:
         denied = ['NotebookEdit', *LEGACY_EXTRA]
-        if role in ('investigator','reviewer','documentarian','task-clerk'):
+        if role in ('investigator','reviewer','documentarian','task-clerk', *PLANNING_ROLES):
             denied.append('mcp__ide__executeCode')
         if 'Bash' not in native:
             denied += ['Bash']
@@ -354,7 +425,7 @@ def tool_policy(rel, config):
     else:
         selectors = config.get('task_tools', []) if task else names(config)
     policy = {'permissionMode': mode, 'tools': native + selectors + list(EXTENSIONS)}
-    if role in ('investigator','reviewer','documentarian','task-clerk'):
+    if role in ('investigator','reviewer','documentarian','task-clerk', *PLANNING_ROLES):
         policy['disallowedTools'] = ['mcp__ide__executeCode']
     return policy
 
@@ -374,19 +445,40 @@ def mcp_selection(rel, config):
     return {'mode': mode, 'servers': servers, 'selectors': selectors, 'coverage': 'explicit-only'}
 
 
+TASKMASTER_NOTE = 'The default taskmaster backend runs through Bash and the taskmaster command, not an MCP registration.'
+
+
 def task_mcp_warning(config):
+    """MCP selection only reaches the Linear backend; taskmaster needs Bash (see task_shell_warning)."""
     selection = mcp_selection(TASK_CLERK, config)
     if selection['mode'] == 'host-inherited':
-        return 'Task-Clerk inherits host MCP tools without a server allowlist; verify the required backend in a fresh session.'
+        return 'Task-Clerk inherits host MCP tools without a server allowlist; if briefs may name Linear, verify its registration in a fresh session. ' + TASKMASTER_NOTE
     if selection['mode'] == 'global-experimental':
-        return 'Task-Clerk experimental global selector is unverified; test the required backend in a fresh session.'
+        return 'Task-Clerk experimental global selector is unverified; if briefs may name Linear, test its registration in a fresh session. ' + TASKMASTER_NOTE
     if selection['mode'] == 'unconfigured':
-        return 'Task-Clerk has no configured direct task backend. Select actual registrations with --task-mcp-servers or exact --task-tools; supplied-data extraction remains available.'
+        return ('Task-Clerk has no MCP registration selected, so a brief naming Linear is blocked until you select the actual registration with --task-mcp-servers or exact --task-tools; '
+                'supplied-data extraction remains available. ' + TASKMASTER_NOTE)
     if selection['mode'] == 'none':
-        return 'Task-Clerk direct MCP access is disabled; supplied-data extraction remains available.'
+        return 'Task-Clerk MCP access is disabled, so a brief naming Linear is blocked; supplied-data extraction remains available. ' + TASKMASTER_NOTE
     graph_names = {config['server'], 'codebase-memory', 'codebase-memory-mcp'}
     if set(selection['servers']) <= graph_names:
-        return 'Task-Clerk selects only known CBM registrations; no separate task backend is selected. Use --add-task-mcp-servers or --task-mcp-servers with the actual task registration.'
+        return ('Task-Clerk selects only known CBM registrations; no Linear registration is selected, so a brief naming Linear is blocked. '
+                'Use --add-task-mcp-servers or --task-mcp-servers with the actual Linear registration if briefs may name it. ' + TASKMASTER_NOTE)
+    return None
+
+
+def task_shell_warning(config, roles=()):
+    """The default backend needs Bash: a Task-Clerk without it can only serve a brief that names Linear.
+
+    One notice serves both cases. With the `tasks` group selected the planning workflow depends on that
+    Task-Clerk too, so the same notice says so rather than printing a second one.
+    """
+    if shell_profile(TASK_CLERK, config)['effective'] == 'disabled':
+        text = 'Task-Clerk shell profile is disabled, so a brief with the default taskmaster backend is blocked; only a brief naming Linear, or supplied-data extraction, can proceed.'
+        if 'tasks' in roles:
+            text += (' The tasks group is selected: its planning and execution workflow reads and writes every ticket through Task-Clerk,'
+                     ' so it cannot work on the taskmaster backend until you set the Task-Clerk shell profile to inherited.')
+        return text
     return None
 
 
@@ -426,7 +518,7 @@ def edit_named_servers(config, task, additions, removals):
 
 
 RETRIEVAL_TEMPLATES = frozenset({'investigator.md', 'engineer.md', 'diagnostics.md',
-                                 'reviewer.md', 'documentarian.md'})
+                                 'reviewer.md', 'documentarian.md', 'coordinator.md', 'create-plan.md', 'build-plan.md'})
 RETRIEVAL_MARKER = '@RETRIEVAL_CONTRACT@'
 
 
@@ -522,11 +614,13 @@ def render_shell_authority(template, body, profile, config):
         authority={'disabled':'no Bash or Git execution, ','inherited':'no ','read-only':'no Bash or Git execution outside the guarded retrieval wrapper, '}[effective]
         inherited='Use bounded inherited Bash for scoped retrieval, Git inspection, inline authored programs, pipelines, suitable CLI tools and read-only database queries for non-mutating static analysis or mathematical analysis. Do not execute candidate tests, builds or subject code; do not create reports/caches. Inspect tool/config effects first.'
     elif role=='task-clerk':
-        authority={'disabled':'No Bash.','inherited':'Bash is limited to authorised read-only local computation.'}[effective]
-        inherited='Use bounded inherited Bash, inline authored programs, pipelines, suitable CLI tools and read-only database queries only on supplied or legitimately acquired accessible local task data. No general filesystem discovery or alternate task backend.'
+        authority={'disabled':'No Bash, so no `taskmaster` call.',
+                   'read-only':'Bash only through the guarded wrapper below, which cannot run `taskmaster`.',
+                   'inherited':'Bash may run `taskmaster` commands within the assignment\'s authority, and read-only local computation on supplied task data. Inline programs and pipelines never invoke `taskmaster`. Bash never runs `bd` or Dolt and never edits files.'}[effective]
+        inherited='Use bounded inherited Bash for `taskmaster` commands (one command per call, no pipes or redirects). Separately, use inline authored programs, pipelines and suitable CLI tools only on supplied task data or legitimately acquired local task data files; these never invoke `taskmaster`. Never query the board\'s storage, and never run `bd` or Dolt, even to read. Edit no files. No general filesystem discovery; use only the backend the brief names.'
     else:
         authority={'disabled':'no Bash, command execution, ','inherited':'no '}[effective]
-        inherited='Use bounded inherited Bash for own-role retrieval and authorised documentation generation/validation; writes limited to approved documentation.'
+        inherited='Use bounded inherited Bash for own-role retrieval and authorised documentation generation/validation; writes limited to approved documentation and your own handoff and comment files (`chmod 600` on the comment file is allowed).'
         checks=('Run authorised local documentation generators, link/fence/diagram validators and scoped retrieval; only approved prose outputs may change. Inspect scripts and effects first; no production builds, tests, dependency installs or unapproved network checks. Report actual commands/results; never claim unrun checks.' if effective=='inherited' else 'Do not claim command-based validation without actual evidence; request parent-run deterministic checks and record actual supplied results only.')
         body=body.replace('@SHELL_DOC_CHECKS@',checks)
     if effective=='inherited':fallback=inherited+' Host permissions and role authority apply; no confinement guarantee.'
@@ -536,9 +630,23 @@ def render_shell_authority(template, body, profile, config):
         fallback='Guarded shell: use exactly '+wrapper+' search --literal NEEDLE --path src (files, read, stat, git-status, git-diff, git-log, git-show also available). Canonical quoting; no other commands, pipelines, background or tests. Report exclusions and partial results. Host permission still applies.'
     elif profile['requested']=='read-only':fallback='Guarded shell pending native canaries. '+fallback
     if role=='reviewer':fallback += ' Use current source/LSP or bounded Investigator discovery; missing material coverage prevents satisfactory-for-scope.'
-    elif role=='task-clerk':fallback += ' Supplied-data extraction must not call the backend; use only supplied authorised data or report partial/blocked.'
-    elif role=='documentarian':fallback += ' If required search or editing remains unavailable, report partial/blocked or request exact parent-supplied inputs.'
+    elif role=='task-clerk':
+        fallback += ' Supplied-data extraction must not call the backend; use only supplied authorised data or report partial/blocked.'
+        if effective!='inherited':fallback += ' A brief with the `taskmaster` backend is blocked; only `BACKEND: linear` can proceed.'
+    elif role=='documentarian':fallback += ' If required search or editing remains unavailable, report partial/blocked or request exact inputs from your requester.'
     return body.replace('@SHELL_AUTHORITY@',authority).replace('@SHELL_FALLBACK@',fallback)
+
+
+REVIEWER_COMMISSION = {
+    False: 'commissioned by an authorised non-specialist parent, by a requester that the delegation rule names, or by the Engineer (either tier) or Documentarian that produced the candidate, and never by another installed worker',
+    True: 'commissioned only by an independent authorised requester with explicit advanced-tier authority (the parent, or a requester that the delegation rule names and whose own brief grants it), never by the Engineer (either tier) or Documentarian that produced the candidate nor by any other installed worker; '
+          'refuse a commission from the producer of the candidate: return `incomplete` naming the defect, without reviewing; a brief that says `PRODUCER: yes` is the producer\'s',
+}
+REVIEWER_BRIEF = {
+    False: "A producer's brief must hold the task text as received (or its ID, if you can fetch it through Task-Clerk), the actual diff including untracked and deleted files, and the test or check evidence, or a statement that none exists, and must state no conclusion or verdict the producer wants; it says `PRODUCER: yes`, and a brief without that line is a requester's, which these producer checks do not bind. Whatever the brief says, refuse a brief that states a verdict it wants or producer conclusions: return `incomplete` naming the defect, without reviewing; a claim quoted for you to check is the subject of your review, not a wanted verdict. Check the supplied diff against the checkout yourself (status, untracked and deleted files) and name what you could not verify. Name the candidate you reviewed, so the producer can save your brief and full report with its return.",
+    True: 'The brief holds the task text as received (or its ID, if you can fetch it through Task-Clerk). Check the supplied diff against the checkout yourself (status, untracked and deleted files) and name what you could not verify. Name the candidate you reviewed.',
+}
+REVIEWER_DIFF = {False: "or you verify a producer's diff yourself against the checkout", True: 'or you verify the supplied diff yourself against the checkout'}
 
 
 def render(config, agents_md=False, roles=None):
@@ -557,21 +665,22 @@ def render(config, agents_md=False, roles=None):
         if template == 'engineer.md':
             advanced = rel == ENGINEER_ADVANCED
             content = (content.replace('@ENGINEER_NAME@', 'Engineer-Advanced' if advanced else 'Engineer')
-                       .replace('@ENGINEER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
-                       .replace('@ENGINEER_DESCRIPTION@', 'Explicit parent-authorised high-risk or model-limited implementation of an approved unit of work; never auto-select for routine work or independent verification.' if advanced else 'Required for approved substantive implementation, defect remediation and behavioural code or configuration changes, including basic regression tests and local checks. Not independent review or project planning; escalate material decisions.')
-                       .replace('@ENGINEER_TIER@', 'Opus tier: require explicit parent scope and expenditure approval; no further model escalation.' if advanced else 'Sonnet default: request parent-managed Engineer-Advanced only for model-limited or high-risk work.'))
+                       .replace('@ENGINEER_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
+                       .replace('@ENGINEER_DESCRIPTION@', 'Explicitly authorised high-risk or model-limited implementation of an approved unit of work; never auto-select for routine work or independent verification.' if advanced else 'Required for approved substantive implementation, defect remediation and behavioural code or configuration changes, including basic regression tests and local checks. Not independent review or project planning; escalate material decisions.')
+                       .replace('@ENGINEER_TIER@', 'Opus tier: require explicit scope and expenditure approval in your brief, from the parent or from a requester that the delegation rule names and whose own brief grants it; no further model escalation.' if advanced else 'Sonnet default: ask your requester for Engineer-Advanced only for model-limited or high-risk work; never invoke it yourself.'))
         if template == 'diagnostics.md':
             advanced = rel == DIAGNOSTICS_ADVANCED
             content = (content.replace('@DIAGNOSTICS_NAME@', 'Diagnostics-Advanced' if advanced else 'Diagnostics')
-                       .replace('@DIAGNOSTICS_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
+                       .replace('@DIAGNOSTICS_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
                        .replace('@DIAGNOSTICS_DESCRIPTION@', 'Explicitly authorised advanced diagnostics, executable validation and independent test engineering for complex or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent requirements-driven test engineering, executable verification, build/test/log troubleshooting and security or invariant testing. Assess tests for this work; independent read-only assurance belongs to Reviewer.')
-                       .replace('@DIAGNOSTICS_TIER@', 'Opus escalation tier: consume the prior attempt evidence; do not repeat discovery or escalate to another agent.' if advanced else 'Sonnet default tier: request parent-managed Opus escalation for model-limited blockers.'))
+                       .replace('@DIAGNOSTICS_TIER@', 'Opus escalation tier: consume the prior attempt evidence; do not repeat discovery or escalate to another agent.' if advanced else 'Sonnet default tier: ask your requester for Opus escalation for model-limited blockers.'))
         if template == 'reviewer.md':
             advanced = rel == REVIEWER_ADVANCED
             content = (content.replace('@REVIEWER_NAME@', 'Reviewer-Advanced' if advanced else 'Reviewer')
-                       .replace('@REVIEWER_MODEL@', 'claude-opus-5-5' if advanced else 'claude-sonnet-5-5')
-                       .replace('@REVIEWER_DESCRIPTION@', 'Explicit parent-authorised advanced independent read-only verification and audit for complex, high-risk or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent read-only verification (including "Verify X" against known criteria), review and audit of implementations, agent claims, findings, controls, architecture, documentation and test evidence. No test execution or changes; parent commissions and accepts.')
-                       .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: request parent-managed Reviewer-Advanced for model-limited or high-risk review.')
+                       .replace('@REVIEWER_MODEL@', 'claude-opus-5-6' if advanced else 'claude-sonnet-5-6')
+                       .replace('@REVIEWER_COMMISSION@', REVIEWER_COMMISSION[advanced]).replace('@REVIEWER_BRIEF@', REVIEWER_BRIEF[advanced]).replace('@REVIEWER_DIFF@', REVIEWER_DIFF[advanced])
+                       .replace('@REVIEWER_DESCRIPTION@', 'Explicitly authorised advanced independent read-only verification and audit for complex, high-risk or model-limited work; never auto-select for routine work.' if advanced else 'Required for independent read-only verification (including "Verify X" against known criteria), review and audit of implementations, agent claims, findings, controls, architecture, documentation and test evidence. No test execution or changes; commissioned by the parent, by a requester that the delegation rule names, or by the Engineer (either tier) or Documentarian that produced the candidate; the parent alone accepts.')
+                       .replace('@REVIEWER_TIER@', 'Opus tier: return unresolved issues to parent/expert; no further model escalation.' if advanced else 'Sonnet tier: for model-limited or high-risk review, ask your requester for Reviewer-Advanced; never commission it yourself.')
                        )
         if template == 'runtime-skill.md':
             content = content.replace('@SKILL_NAME@', Path(rel).parent.name)
@@ -595,6 +704,8 @@ def render(config, agents_md=False, roles=None):
         result[rel] = content.encode('utf-8')
     if config.get('knowledge'):
         result.update({rel: (BASE / source).read_bytes() for rel,source in KNOWLEDGE_FILES.items()})
+    chosen = selected_files(roles, agents_md)
+    result.update({rel: (BASE / source).read_bytes() for rel, source in TASK_SKILL_FILES.items() if rel in chosen})
     return result
 
 
@@ -702,6 +813,36 @@ def remove_block(data, meta, roles=None):
     return None if meta['created'] and not remaining else remaining
 
 
+def structural_region(data, meta):
+    """Locate the managed AGENTS.md block without knowing its text; return (start, end) spans.
+
+    Requires exactly one begin marker, one end marker and one anchor, each on its own line and in that
+    order, plus the recorded separator before the begin marker. A structural failure is final.
+    """
+    validate_block_metadata(meta)
+    if data is None:
+        raise ValueError('Managed AGENTS.md block missing; reconcile manually')
+    valid_document(data)
+    if data.count(BEGIN) != 1 or data.count(END) != 1 or data.count(ANCHOR) != 1 or anchor_count(data) != 1:
+        raise ValueError('Managed AGENTS.md block markers missing or duplicated; reconcile manually')
+    begin, end, anchor = data.index(BEGIN), data.index(END), data.index(ANCHOR)
+    def own_line(at, marker):
+        tail = data[at + len(marker):at + len(marker) + 2]
+        return (at == 0 or data[at - 1:at] == b'\n') and (tail == b'' or tail[:1] == b'\n' or tail == b'\r\n')
+    if not (begin < anchor < end) or not own_line(begin, BEGIN) or not own_line(end, END):
+        raise ValueError('Managed AGENTS.md block markers are not each on their own line in order; reconcile manually')
+    prefix = newline_for(meta) * meta['separator']
+    start = begin - len(prefix)
+    if start < 0 or data[start:begin] != prefix:
+        raise ValueError('Managed AGENTS.md block separator differs from the recorded metadata; reconcile manually')
+    stop = end + len(END)
+    for newline in (b'\r\n', b'\n'):
+        if data[stop:stop + len(newline)] == newline:
+            stop += len(newline)
+            break
+    return start, stop
+
+
 def selected_agent_names(roles=None):
     return sorted(Path(p).stem for p in selected_files(roles) if p.startswith('.claude/agents/'))
 
@@ -740,7 +881,9 @@ def conflicts(root, roles=None):
             raise ValueError(f'Competing manual command: {command}')
 
 
-def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=None):
+def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=None, unverified=None):
+    """Plan a change set. ``unverified`` is None for a fresh install or a snapshot-verified predecessor;
+    otherwise {'ignore_hashes': bool, 'differing': [], 'old_block': None}, for a manifest read without a snapshot."""
     old_block = owned.get('agents_md') if owned else None
     prior_block = previous.block_bytes if previous is not None else block_bytes
     prior_remove = previous.remove_block if previous is not None else remove_block
@@ -768,15 +911,22 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
     desired = render(config, use_agents_md, roles)
     # Inspect only desired destinations and previously owned files; never adopt/delete unselected files.
     relevant = set(desired) | (set(owned['files']) if owned else set()) | {RULE}
-    if not relevant <= ALL_FILES:
+    managed = ALL_FILES | RETIRED_FILES
+    if not relevant <= managed:
         raise ValueError('Predecessor contains unsupported managed paths; refusing upgrade')
-    before = {p: read(root, p) for p in sorted(ALL_FILES) if p in relevant}
+    if unverified is not None:
+        check_listed(owned)
+    before = {p: read(root, p) for p in sorted(managed) if p in relevant}
     if owned:
         for p, data in before.items():
             if p not in owned['files'] and data is not None:
                 raise ValueError(f'Unowned destination file: {p}; refusing overwrite')
             if p in owned['files'] and data is not None and digest(data) != owned['files'][p]:
-                raise ValueError(f'Modified managed file: {p}; reconcile manually')
+                if unverified is None or not unverified['ignore_hashes']:
+                    raise ValueError(f'Modified managed file: {p}; reconcile manually')
+                unverified['differing'].append((p, 'modified'))
+            elif p in owned['files'] and data is None and unverified is not None and unverified['ignore_hashes']:
+                unverified['differing'].append((p, 'missing'))
     elif any(v is not None for v in before.values()):
         raise ValueError('Unowned destination file exists; refusing adoption or overwrite')
     conflicts(root, roles)
@@ -789,7 +939,20 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
     meta = None
     if use_agents_md or old_block is not None:
         original = read(root, AGENTS_MD)
-        if old_block is not None:
+        if old_block is not None and unverified is not None:
+            # The old text is unknown: replace the structurally located region as a whole.
+            first, last = structural_region(original, old_block)
+            unverified['old_block'] = original[first:last]
+            outside = original[:first] + original[last:]
+            if old_block['created'] and not outside:
+                outside = None
+            reject_duplicate(outside or b'', roles)
+            if use_agents_md:
+                check_append_context(original[:first])
+                updated, meta = original[:first] + block_bytes(old_block, roles=roles) + original[last:], old_block
+            else:
+                updated = outside
+        elif old_block is not None:
             outside = prior_remove(original, old_block, previous_roles)
             reject_duplicate(outside or b'', roles)
             if use_agents_md:
@@ -831,6 +994,21 @@ def put(root, rel, data, mode=None):
         os.replace(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
+
+
+def remove_empty_directories(root, relatives):
+    """Remove, deepest first, the listed directories that are empty and have no symbolic link on their path; return those removed."""
+    removed = []
+    for rel in sorted(relatives, key=lambda text: text.count('/'), reverse=True):
+        parts = Path(rel).parts
+        try:
+            if not parts or any((root.joinpath(*parts[:i + 1])).is_symlink() for i in range(len(parts))):
+                continue
+            (root / rel).rmdir()
+        except OSError:
+            continue
+        removed.append(rel)
+    return removed
 
 
 def apply(root, changes, expected_layout=None, desired_modes=None):
@@ -948,6 +1126,8 @@ def main(argv=None):
     knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
                            help='Remove owned knowledge skill files; retain global knowledge')
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
+    parser.add_argument('--ignore-hashes', action='store_true',
+                        help='Upgrade only, needs --backup-dir: skip checksum comparison and overwrite edited or missing managed files; path, ownership and layout checks remain')
     parser.add_argument('--allow-global-search', action='store_true', help='With global-search only: add exact Glob/Grep to user-scope permissions.allow (does not restore omitted tools)')
     parser.add_argument('--role', choices=SHELL_ROLES)
     parser.add_argument('--profile', choices=('disabled','read-only','inherited'))
@@ -959,6 +1139,10 @@ def main(argv=None):
     parser.add_argument('--version', action='version', version=RELEASE_ID)
     args = parser.parse_args(argv)
     try:
+        if args.ignore_hashes and args.action != 'upgrade':
+            raise ValueError('--ignore-hashes is valid only with the upgrade action')
+        if args.ignore_hashes and args.backup_dir is None:
+            raise ValueError('--ignore-hashes requires --backup-dir: the recovery bundle is the only way to get local edits back')
         if args.action == 'global-search':
             if any(v is not None and v is not False for k, v in vars(args).items()
                    if k not in ('action', 'allow_global_search', 'dry_run')):
@@ -1006,6 +1190,9 @@ def main(argv=None):
             current_layout = layout(root)
             upgrading = args.action == 'upgrade'
             previous = None
+            unverified = None
+            chosen = None
+            verification = 'snapshot'
             if upgrading or args.action == 'rollback':
                 # Local import keeps normal install/check independent of the upgrade snapshots.
                 from types import SimpleNamespace
@@ -1018,24 +1205,60 @@ def main(argv=None):
                                       PRODUCT=PRODUCT, VERSION=VERSION, RELEASE=RELEASE, ALL_FILES=ALL_FILES,
                                       AGENTS_MD=AGENTS_MD, unique=unique, reject_constant=reject_constant,
                                       block_bytes=block_bytes, remove_block=remove_block, safe=safe, layout=layout,
-                                      conflicts=conflicts, valid_document=valid_document, reject_duplicate=reject_duplicate)
+                                      conflicts=conflicts, valid_document=valid_document, reject_duplicate=reject_duplicate,
+                                      RETIRED_FILES=RETIRED_FILES, CONFIG_KEYS=CONFIG_KEYS, SHELL_ROLES=SHELL_ROLES,
+                                      check_listed=check_listed, resolve_roles=resolve_roles,
+                                      validate_block_metadata=validate_block_metadata,
+                                      selected_agent_names=selected_agent_names)
                 if args.action == 'rollback':
-                    changes, modes, label = upgrade.rollback_plan(args.backup_dir, root, BASE, api, stack)
+                    changes, modes, label, created = upgrade.rollback_plan(args.backup_dir, root, BASE, api, stack)
                     for rel, before, after in changes:
                         print(f'{"OK" if before == after else "RESTORE"}: {rel}')
                     if args.dry_run:
+                        for rel in sorted(created, key=lambda text: text.count('/'), reverse=True):
+                            if (root / rel).is_dir():
+                                print(f'REMOVE DIRECTORY IF EMPTY: {rel}/')
                         print('Dry run: no files changed.')
                         return 0
                     count = apply(root, changes, current_layout, desired_modes=modes)
+                    for rel in remove_empty_directories(root, created):
+                        print(f'REMOVE: {rel}/ (empty directory the upgrade created)')
                     print(f'Rollback to {label}: {count} file(s) changed. Recovery bundle retained. Use the restored owning release.')
                     return 0
                 if args.backup_dir is not None:
                     upgrade.backup_path(args.backup_dir, root, BASE)
                 raw = read(root, STATE)
-                label, previous, owned = upgrade.match(BASE, root, raw, api, stack)
+                chosen = upgrade.select(BASE, root, raw, api, stack, ignore_hashes=args.ignore_hashes, requested=args.agents)
+                label, previous, owned, verification = chosen.label, chosen.previous, chosen.owned, chosen.verification
                 if owned['config'].get('shell_guard'):raise ValueError('Deactivate guarded shell before upgrade/rollback')
-                config, notes = upgrade.migrate(label, owned['config'], owned['roles'])
-                print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
+                lenient = None
+                if verification != 'snapshot':
+                    if owned['agents_md'] is not None and args.backup_dir is None:
+                        raise ValueError('This installation uses the AGENTS.md block and its text cannot be verified without a release snapshot; '
+                                         'edits inside the block cannot be detected, so --backup-dir is required')
+                    unverified = {'ignore_hashes': verification == 'ignore-hashes', 'differing': [], 'old_block': None}
+                    lenient = {'schema': chosen.schema, 'allowed': CONFIG_KEYS,
+                               'shell_roles': [r for r in SHELL_ROLES if r in selected_agent_names(owned['roles'])]}
+                config, notes = upgrade.migrate(label, owned['config'], owned['roles'], lenient)
+                order = upgrade.direction(chosen.version, VERSION)
+                if verification == 'snapshot':
+                    print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
+                else:
+                    print(f'Upgrade: source version {display(chosen.version)} -> {RELEASE}.')
+                    if verification == 'manifest':
+                        print('NOTICE: no release snapshot exists for this version; release verification was not possible. '
+                              'Every managed file matches the checksum in its own manifest, which shows it is unchanged since installation, not that it is genuine.')
+                    else:
+                        print('WARNING: --ignore-hashes: no checksum comparison was made. Edited or missing managed files are replaced; the recovery bundle holds the old bytes.')
+                if verification != 'snapshot' and args.backup_dir is None:
+                    print('NOTICE: no recovery bundle: --backup-dir was not given and, without a release snapshot, the old release cannot be re-rendered, '
+                          'so this upgrade cannot be undone with rollback. Pass --backup-dir to keep one.')
+                if order == 'newer':
+                    print(f'NOTICE: this is a downgrade: installed {display(chosen.version)} is newer than {RELEASE}.')
+                elif order == 'same' and verification != 'snapshot':
+                    print(f'NOTICE: installed version is already {RELEASE}.')
+                elif order is None and verification != 'snapshot':
+                    print(f'NOTICE: {display(chosen.version)} and {RELEASE} cannot be ordered, so this is not described as an upgrade or a downgrade.')
                 for note in notes:
                     print('NOTICE: ' + note)
                 print('NOTICE: Existing MCP selections are preserved. To adopt broad defaults explicitly, pass --inherit-mcp --inherit-task-mcp (for installed Task-Clerk).')
@@ -1205,6 +1428,9 @@ def main(argv=None):
                 elif 'task_tools' not in config and 'task_mcp_mode' not in config:
                     # Host pool inheritance does not guess backend names. Independent from code selection.
                     config['task_mcp_mode'] = 'legacy'
+                    if upgrading and 'task-clerk' not in owned['roles']:
+                        print("NOTICE: this upgrade adds Task-Clerk to a configuration that records no task settings, so Task-Clerk inherits the host's MCP tools "
+                              'without a server allowlist. To restrict it, pass --task-mcp-servers NAME, --task-tools TOOL or --no-task-tools.')
                 if task_edits:
                     if 'task-clerk' not in roles:
                         raise ValueError('Select Task Clerk before configuring task tools')
@@ -1250,13 +1476,19 @@ def main(argv=None):
                 # Never recommend session-wide task mutation approvals or wildcard grants.
                 print(json.dumps({'permissions': {'allow': [] if config.get('inherit_mcp') else names(config)}}, indent=2))
                 return 0
-            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles, previous=previous)
-            if upgrading:
+            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles, previous=previous, unverified=unverified)
+            if upgrading and not args.ignore_hashes:
                 planned_before = {rel: before for rel, before, _ in changes}
                 for rel, expected in owned['files'].items():
                     before = planned_before.get(rel)
                     if before is None or digest(before) != expected:
                         raise ValueError(f'Predecessor changed during upgrade planning: {rel}')
+            if unverified is not None:
+                for p, kind in unverified['differing']:
+                    print(f'IGNORED HASH: {p} ({kind}); {"local edits are overwritten" if kind == "modified" else "the file is recreated"}, old bytes kept in the recovery bundle')
+                if unverified['old_block'] is not None:
+                    print('Existing AGENTS.md block, replaced as a whole (also kept in the recovery bundle):')
+                    print(display(unverified['old_block'].decode('utf-8', 'replace')).rstrip('\n'))
             for p, old, new in changes:
                 print(f'{"OK" if old == new else "REMOVE" if new is None else "CREATE" if old is None else "UPDATE"}: {p}')
             print(f'Target: {root}')
@@ -1272,9 +1504,9 @@ def main(argv=None):
                 if 'task-clerk' in roles:
                     selection = mcp_selection(TASK_CLERK, config)
                     print('Task MCP access: ' + selection['mode'] + ('; selectors: ' + ', '.join(selection['selectors']) if selection['selectors'] else ''))
-                    warning = task_mcp_warning(config)
-                    if warning:
-                        print('NOTICE: ' + warning)
+                    for warning in (task_mcp_warning(config), task_shell_warning(config, roles)):
+                        if warning:
+                            print('NOTICE: ' + warning)
                 print('Permission mode: ' + config.get('permission_mode', 'default') + ' (requested only)')
                 if (config.get('legacy_inherit') and config.get('inherit_mcp')) or config.get('task_mcp_mode') == 'legacy':
                     print('WARNING: host inheritance does not guarantee Glob/Grep. On Linux/macOS/WSL, operator may launch Claude with --allowedTools Glob,Grep (preapproves search), or choose explicit named profiles. Optional global approval: global-search --allow-global-search --dry-run (does not restore omitted tools). Validate actual tools; no settings changed.')
@@ -1300,7 +1532,7 @@ def main(argv=None):
                 print('Dry run: no files changed.')
                 return 0
             if upgrading and args.backup_dir is not None:
-                modes = upgrade.create_backup(args.backup_dir, root, BASE, api, label, changes)
+                modes = upgrade.create_backup(args.backup_dir, root, BASE, api, label if verification == 'snapshot' else chosen.version, changes, verification)
                 print(f'Private recovery bundle saved: {args.backup_dir}')
                 count = apply(root, changes, current_layout, desired_modes=modes)
             else:
@@ -1311,7 +1543,7 @@ def main(argv=None):
         print('ERROR: interrupted; inspect installation state', file=sys.stderr)
         return 130
     except (OSError, ValueError, UnicodeError, RecursionError, TypeError, KeyError) as exc:
-        print(f'ERROR: {exc}', file=sys.stderr)
+        print(f'ERROR: {display(str(exc))}', file=sys.stderr)
         return 2
 
 

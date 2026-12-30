@@ -23,6 +23,26 @@ MAX_OPERATION_PEERS = 64
 MAX_CASES = 20_000
 MAX_OUTPUT = 64 * 1024 * 1024
 
+# Which specialist may have spawned a child of the given role. The main thread may spawn any role. Advanced
+# tiers are reachable only from the main thread, or, for Diagnostics-Advanced, from an Engineer holding
+# explicit authority; a producer reaches Reviewer, not Reviewer-Advanced.
+_ENGINEERS = frozenset(('engineer', 'engineer-advanced'))
+_DIAGNOSTICS = frozenset(('diagnostics', 'diagnostics-advanced'))
+_REVIEWERS = frozenset(('reviewer', 'reviewer-advanced'))
+# The planning roles: a planner reaches Investigator and Task-Clerk; a Coordinator, as a requester, reaches
+# every worker (an advanced tier only on its brief's grant, which an observation cannot show). Nothing but the
+# main thread starts a planner or a Coordinator.
+_PLANNERS = frozenset(('create-plan', 'build-plan'))
+_COORDINATOR = frozenset(('coordinator',))
+ALLOWED_PARENTS = {
+    'investigator': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'} | _PLANNERS | _COORDINATOR,
+    'engineer': _COORDINATOR, 'engineer-advanced': _COORDINATOR,
+    'diagnostics': _ENGINEERS | _COORDINATOR, 'diagnostics-advanced': _ENGINEERS | _COORDINATOR,
+    'reviewer': _ENGINEERS | {'documentarian'} | _COORDINATOR, 'reviewer-advanced': _COORDINATOR,
+    'documentarian': _ENGINEERS | _COORDINATOR,
+    'task-clerk': _ENGINEERS | _DIAGNOSTICS | _REVIEWERS | {'documentarian'} | _PLANNERS | _COORDINATOR,
+}
+
 
 def safe(value):
     return isinstance(value, str) and SAFE.fullmatch(value) is not None
@@ -130,10 +150,7 @@ def child_route(actor, required, events, idx, stops_by_actor):
     if parent is None:
         return None
     if parent in ROLES:
-        allowed = {'investigator': {'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced', 'reviewer', 'reviewer-advanced'},
-                   'diagnostics': {'engineer', 'engineer-advanced'},
-                   'diagnostics-advanced': {'engineer', 'engineer-advanced'}}
-        if parent not in allowed.get(required, set()):
+        if parent not in ALLOWED_PARENTS.get(required, frozenset()):
             return None
     stops = stops_by_actor.get(actor, [])
     if len(stops) > 1 or (stops and (stops[0]['observed_at_ns'] < start or R.observed_caller(stops[0], idx) != required)):

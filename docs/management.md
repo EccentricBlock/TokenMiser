@@ -36,7 +36,7 @@ Append `--target /absolute/harness-root` (the actual authorised root) to every i
 
 ## Clean-release replacement
 
-For a different product release, retain its original skill and use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for supported predecessors. Use the original owning installer for unsupported releases. CBM and knowledge are independent; this release does not change the trusted CBM component version or knowledge schema, so do not detach an existing integration or recreate its store merely to replace the agent installer. For a deliberately authorised legacy CBM transition or removal see [operations](cbm-operations.md). Preserve native binary, cache, graphs and unrelated settings.
+For a different product release, retain its original skill and use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for an earlier installation. The upgrade refuses what it cannot verify; the original owning installer is the fallback. `--ignore-hashes` overwrites edited managed files and needs explicit operator approval. CBM and knowledge are independent; this release does not change the trusted CBM component version or knowledge schema, so do not detach an existing integration or recreate its store merely to replace the agent installer. For a deliberately authorised legacy CBM transition or removal see [operations](cbm-operations.md). Preserve native binary, cache, graphs and unrelated settings.
 
 ## Optional sub-agent recorder
 
@@ -49,10 +49,10 @@ See [knowledge architecture](knowledge-architecture.md) and [limitations](limita
 Task Clerk handles delegated lossless reads and extraction as well as authorised administration. See [Task Clerk](task-clerk.md).
 
 ## Specialist authority
-Engineer selection bundles Engineer-Advanced (explicit parent approval only); both Reviewer tiers may request only Investigator discovery directly. Parent retains independent acceptance. See [Engineer](engineering.md) for role constraints and [clean replacement](user-guide.md#clean-replacement-and-recovery) for lifecycle.
+Engineer selection bundles Engineer-Advanced (explicit approval only, from the parent or a Coordinator within its brief's grant); both Reviewer tiers may request only Investigator discovery and Task-Clerk retrieval directly. Create-Plan and Build-Plan (the `tasks` group) request only Investigator and Task-Clerk, and a Coordinator dispatches workers under its brief's grant; see [task workflow](task-workflow.md). Parent retains independent acceptance. See [Engineer](engineering.md) for role constraints and [clean replacement](user-guide.md#clean-replacement-and-recovery) for lifecycle.
 
-For schema-4 ownership and exact RC6 upgrade/rollback, see [evaluation harness](evaluation-harness.md#ownership-and-rollback).
+For schema-4 ownership and upgrade rollback details, see [evaluation harness](evaluation-harness.md#ownership-and-rollback).
 
-See [read-only shell](readonly-shell.md) for v1.5.7.5 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.6-RC1 profile configuration, policy observations and current qualification limitations.
 
 For shell-profile management, migration from RC1, and effective vs requested authority, see [shell profiles](readonly-shell.md). Deactivate using the owning release before replacing active guarded hooks.

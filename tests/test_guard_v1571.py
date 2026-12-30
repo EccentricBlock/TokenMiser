@@ -16,6 +16,10 @@ import readonly_policy as P
 import install as I
 import recorder as R
 import observability as O
+from ns_probe import namespace_available
+
+NAMESPACE=namespace_available()
+NEEDS_NAMESPACE=unittest.skipUnless(NAMESPACE,'Linux user namespaces unavailable; read-only shell launch not verified')
 
 CFG={'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True}
 
@@ -55,6 +59,27 @@ class GuardTests(unittest.TestCase):
                 self.assertEqual(want,P.decision(self.event(hook_event_name='PreSkillShellCommand',agent_type=actor),self.root,profile)[0])
         self.assertEqual('deny',P.decision(self.event(tool_name=P.NOTEBOOK),self.root,'inherited',role='investigator')[0])
         self.assertEqual('defer',P.decision(self.event(tool_name=P.NOTEBOOK,agent_type='Diagnostics'),self.root)[0])
+    def set_release_id(self,value):
+        path=self.root/I.STATE;obj=json.loads(path.read_bytes());obj['release_id']=value
+        path.write_bytes(json.dumps(obj).encode())   # in place, so the owner-only mode the wrapper requires is kept
+    def test_launch_admits_the_installers_release_identity_and_policy_version_is_separate(self):
+        search=['--root','source','search','--literal','needle']
+        # Whatever the installer says is the release is what the wrapper admits; nothing in the wrapper names a release.
+        with patch.object(I,'RELEASE_ID','9.9-probe'):
+            self.assertNotEqual(I.RELEASE_ID,json.loads((self.root/I.STATE).read_bytes())['release_id'])
+            with self.assertRaisesRegex(ValueError,'owning harness manifest required'):S.launch(search,self.root)
+        # The read-only shell policy version is not a release identity: a manifest carrying it is not admitted.
+        if P.POLICY_VERSION!=I.RELEASE_ID:
+            self.set_release_id(P.POLICY_VERSION)
+            with self.assertRaisesRegex(ValueError,'owning harness manifest required'):S.launch(search,self.root)
+    @NEEDS_NAMESPACE
+    def test_launch_runs_when_the_manifest_carries_the_installers_release_identity(self):
+        (self.root/'good.txt').write_text('needle\n')
+        with patch.object(I,'RELEASE_ID','9.9-probe'):
+            self.set_release_id('9.9-probe')
+            result=S.launch(['--root','source','search','--literal','needle'],self.root)
+        self.assertEqual([('good.txt',1,'needle')],[(r['path'],r['line'],r['text']) for r in result['entries']])
+    @NEEDS_NAMESPACE
     def test_actual_namespace_exact_and_protected(self):
         outside=self.top/'outside';outside.write_text('secret marker')
         (self.root/'good.txt').write_text('intro\nneedle é\n');(self.root/'alias').symlink_to(outside);(self.root/'.env').write_text('needle secret marker')
@@ -65,6 +90,7 @@ class GuardTests(unittest.TestCase):
         for bad in ('alias','.env','fifo','../outside'):
             with self.subTest(bad=bad),self.assertRaises(ValueError):S.launch(['--root','source','read','--path',bad],self.root)
         self.assertEqual('secret marker',outside.read_text())
+    @NEEDS_NAMESPACE
     def test_git_no_mutation_and_config_refusal(self):
         env={**S.ENV,'HOME':str(self.top)}
         def git(*args):return subprocess.run(['/usr/bin/git','-C',str(self.root),*args],env=env,check=True,capture_output=True).stdout
@@ -143,7 +169,7 @@ class GuardTests(unittest.TestCase):
             result=P.decision(event,self.root,role='investigator')
             with R.locked(self.root,create=True) as base:
                 c=R.configure(self.root,base,argparse.Namespace(command='enable',mode='basic',agents=None,log_dir=None,quota_mib=None,file_mib=None,retention_days=None))
-                for version in ('1.5.7.1-RC1','1.5.7.1',I.RELEASE_ID):
+                for version in ('1.5.7.1-RC1','1.5.7.1',P.POLICY_VERSION):
                     ev=O.capture_policy(c,R,event,'investigator','read-only',result,version)
                     self.assertIsNotNone(ev)
                     exported=json.dumps(otlp.log_record(ev,'0123456789abcdef'*4,{}))
@@ -158,6 +184,7 @@ class GuardTests(unittest.TestCase):
         for args in (['search','--literal='],['search','--literal='+'a'*1025],['files','--glob','../*'],['files','--glob','/etc/*'],['files','--glob','a'*257]):
             with self.subTest(args=args):self.assertEqual('deny',P.decision(self.event(args),self.root,role='investigator')[0])
 
+    @NEEDS_NAMESPACE
     def test_contained_worktree_staged_history_and_escape(self):
         env={**S.ENV,'HOME':str(self.top)}
         repo=self.root/'repo';repo.mkdir()

@@ -38,8 +38,8 @@ class ReviewerTests(unittest.TestCase):
     def test_default_all_and_exact_read_only_reviewers(self):
         self.run_cli('install', '--all-mcp-tools')
         self.assertEqual(list(I.ROLES), self.manifest()['roles'])
-        for path, model, name in ((I.REVIEWER, 'claude-sonnet-5-5', 'Reviewer'),
-                                  (I.REVIEWER_ADVANCED, 'claude-opus-5-5', 'Reviewer-Advanced')):
+        for path, model, name in ((I.REVIEWER, 'claude-sonnet-5-6', 'Reviewer'),
+                                  (I.REVIEWER_ADVANCED, 'claude-opus-5-6', 'Reviewer-Advanced')):
             text = (self.root / path).read_text()
             front = text.split('---')[1]
             self.assertIn(f'name: {name}\n', front)
@@ -52,7 +52,7 @@ class ReviewerTests(unittest.TestCase):
                 self.assertNotIn(token, front)
             self.assertNotIn('@REVIEWER_', text)
             for token in ('changes-required', 'satisfactory-for-scope', 'incomplete', 'minimal redacted reproduction',
-                          'non-mutating static analysis', 'Do not execute tests', 'Parent alone invokes', 'Re-review after relevant changes'):
+                          'non-mutating static analysis', 'Do not execute tests', 'invokes the advanced tier, with explicit tier/scope/expenditure', 'Re-review after relevant changes'):
                 self.assertIn(token, text)
         self.run_cli('check')
 

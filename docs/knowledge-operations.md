@@ -22,7 +22,7 @@ python3 -B scripts/knowledge.py handback --request examples/knowledge/investigat
 
 ## Parent commands
 
-Every command below has prefix `python3 -B scripts/knowledge.py`; JSON output is default. Commands with `--approve-content` require actual parent/operator review of the submitted material, not an assertion from a leaf. That flag does not establish independent acceptance. Use the `Scope`, `Event`, `Proposal`, `StageRequest`, `Query` and v2 schemas in `schemas/` for inner inputs. `ID` below means the admitted scope or registered bundle as appropriate, not a fabricated ID.
+Every command below has prefix `python3 -B scripts/knowledge.py`; JSON output is default. Commands with `--approve-content` require actual parent/operator review of the submitted material, not an assertion from a sub-agent or other worker. That flag does not establish independent acceptance. Use the `Scope`, `Event`, `Proposal`, `StageRequest`, `Query` and v2 schemas in `schemas/` for inner inputs. `ID` below means the admitted scope or registered bundle as appropriate, not a fabricated ID.
 
 | Command | Input/effect |
 |---|---|

@@ -59,7 +59,7 @@ class InstallerTests(unittest.TestCase):
         old = self.snapshot()
         self.run_cli('install')
         new = self.snapshot()
-        self.assertEqual(set(old) | set(I.FILES) | {I.STATE}, set(new))
+        self.assertEqual(set(old) | set(I.FILES) | set(I.TASK_SKILL_FILES) | {I.STATE}, set(new))
         for p in old:
             self.assertEqual(old[p], new[p])
         times = {p: (self.root / p).stat().st_mtime_ns for p in new}

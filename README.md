@@ -1,8 +1,8 @@
-# TokenMiser v1.5.7.5 (runtime qualification pending)
+# TokenMiser v1.6-RC1 (runtime qualification pending)
 
-TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
+TokenMiser installs project-local Claude Code specialists for context-efficient discovery, engineering, independent validation, documentation and lossless task administration. Its `tasks` group, included in a default install and left out by an explicit `--agents` list, plans a multi-stage objective, imports the approved plan as tickets and runs it stage by stage. It complements an existing orchestrator, with optional CBM, LSP, managed OKF knowledge, recording and offline evaluation.
 
-**Release status:** incomplete candidate, machine identity `1.5.7.5`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; Task-Clerk inherits Bash for authorised local read-only computation. Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
+**Release status:** incomplete candidate, machine identity `1.6-RC1`. Investigator, both Reviewers and Documentarian inherit Bash by default under host permissions and role authority. Diagnostics and Engineer tiers retain existing Bash access; the planning agents (Coordinator, Create-Plan and Build-Plan) inherit Bash without a shell-profile option; Task-Clerk inherits Bash for its default `taskmaster` backend and authorised local read-only computation. The `tasks` workflow has had two disposable live trials (2026-12-30), which are not runtime qualification; see [runtime validation](docs/runtime-validation.md#2026-12-30-live-trials) and [task workflow](docs/task-workflow.md). Optional guarded retrieval remains conditional. See [shell profiles](docs/readonly-shell.md). Experimental local evaluator, launcher and search adapter are not runtime-qualified. See [evaluation harness](docs/evaluation-harness.md) and [limitations](docs/limitations.md).
 
 ## Specialist architecture
 
@@ -12,9 +12,11 @@ flowchart TD
     E["Engineer / Engineer-Advanced<br/>Implementation"]
     D["Diagnostics / Diagnostics-Advanced<br/>Independent executable validation"]
     R["Reviewer / Reviewer-Advanced<br/>Independent read-only verification"]
-    I["Investigator<br/>Read-only discovery"]
+    I["Investigator<br/>Read-only discovery, leaf"]
     W["Documentarian<br/>Approved documentation edits"]
-    T["Task-Clerk<br/>Lossless task operations"]
+    T["Task-Clerk<br/>Lossless task operations, leaf"]
+    C["Coordinator<br/>One area of one plan stage"]
+    PL["Create-Plan / Build-Plan<br/>Planning and import, leaves below"]
 
     P --> E
     P --> D
@@ -22,22 +24,44 @@ flowchart TD
     P --> I
     P --> W
     P --> T
-    E -->|Independent tests| D
-    E -->|Discovery| I
-    D -->|Discovery| I
-    R -->|Discovery| I
+    P --> C
+    P --> PL
+    C -->|"Implementation and test tickets"| E
+    C -->|"Test tickets and gates"| D
+    C -->|"Docs tickets"| W
+    C -->|"Gate reviews"| R
+    C -->|"Ticket operations"| T
+    PL -->|"Discovery"| I
+    PL -->|"Retrieval and import"| T
+    E -->|"Independent tests"| D
+    E -->|"Self-commissioned review"| R
+    E -->|"Routine documentation"| W
+    E -->|"Discovery"| I
+    E -->|"Ticket read and own comment"| T
+    D -->|"Discovery"| I
+    D -->|"Ticket read and own comment"| T
+    R -->|"Discovery"| I
+    R -->|"Task text retrieval only"| T
+    W -->|"Self-commissioned review"| R
+    W -->|"Discovery"| I
+    W -->|"Ticket read and own comment"| T
 ```
 
-Arrows indicate permitted delegation, not runtime enforcement. Classify and commission substantive work before execution; task operations always route to Task-Clerk, even embedded in mixed assignments. Parent keeps planning, narrow acceptance checks and decisions. Advanced tiers require explicit parent scope/expenditure approval. Investigator, Documentarian and Task-Clerk are leaves. Use one Diagnostics owner per test scope. Only the parent commissions Reviewer and accepts work; missing specialists do not waive mandatory gates.
+Arrows indicate permitted delegation, not runtime enforcement; the [spawn rights](docs/specialist-routing.md#spawn-rights) table is the full matrix. Classify and commission substantive work before execution; task operations always route to Task-Clerk, even embedded in mixed assignments. Parent keeps planning, narrow acceptance checks and decisions. Advanced tiers require explicit scope and expenditure approval from the authorising requester upstream. Investigator and Task-Clerk are leaves. Create-Plan and Build-Plan spawn only Investigator and Task-Clerk; the Coordinator dispatches workers for one area of one stage under the same rules. Engineer and Documentarian may commission one review of their own candidate under safeguards, but never Reviewer-Advanced; they pass a Reviewer's escalation request to their requester. The parent verifies that review and accepts the work. Use one Diagnostics owner per test scope. Missing specialists do not waive mandatory gates.
+
+<!-- A test reads this table: tests/test_documentation_sync.py -->
 
 | Selectable group | Definitions and requested model/effort | Role guide |
 |---|---|---|
 | `investigator` | Investigator — Haiku 5.5 High | [Investigation](docs/investigator.md) |
-| `engineer` | Engineer — Sonnet 5.5 High; Engineer-Advanced — Opus 5.5 High | [Engineering](docs/engineering.md), [advanced](docs/engineer-advanced.md) |
-| `diagnostics` | Diagnostics — Sonnet 5.5 High; Diagnostics-Advanced — Opus 5.5 High | [Diagnostics](docs/diagnostics.md), [advanced](docs/diagnostics-advanced.md) |
-| `reviewer` | Reviewer — Sonnet 5.5 High; Reviewer-Advanced — Opus 5.5 High | [Review](docs/reviewer.md), [advanced](docs/reviewer-advanced.md) |
+| `engineer` | Engineer — Sonnet 5.6 High; Engineer-Advanced — Opus 5.6 High | [Engineering](docs/engineering.md), [advanced](docs/engineer-advanced.md) |
+| `diagnostics` | Diagnostics — Sonnet 5.6 High; Diagnostics-Advanced — Opus 5.6 High | [Diagnostics](docs/diagnostics.md), [advanced](docs/diagnostics-advanced.md) |
+| `reviewer` | Reviewer — Sonnet 5.6 High; Reviewer-Advanced — Opus 5.6 High | [Review](docs/reviewer.md), [advanced](docs/reviewer-advanced.md) |
 | `documentarian` | Documentarian — Haiku 5.5 High | [Documentation](docs/documentarian.md) |
 | `task-clerk` | Task-Clerk — Haiku 5.5 Medium | [Task administration](docs/task-clerk.md) |
+| `tasks` | Coordinator — Opus 5.6 Medium; Create-Plan — Opus 5.6 High; Build-Plan — Opus 5.6 High | [Task workflow](docs/task-workflow.md), [Coordinator](docs/coordinator.md), [Create-Plan](docs/create-plan.md), [Build-Plan](docs/build-plan.md) |
+
+Sonnet tiers request `claude-sonnet-5-6`, Advanced tiers and the planning agents (Coordinator, Create-Plan and Build-Plan) request `claude-opus-5-6`, and Haiku tiers request `claude-haiku-5-5`. Sonnet 5.6 and Opus 5.6 need Claude Code v2.1.354 or later. Opus 5.6 is a Covered Model: unless your organisation qualifies under zero data retention, it requires 30-day data retention, so the Advanced tiers and the `tasks` group need that eligibility. See [model and Claude Code prerequisites](docs/operator-setup.md#model-and-claude-code-prerequisites).
 
 [Specialist routing](docs/specialist-routing.md) · [Evidence-preserving retrieval](references/retrieval.md). Retrieve narrowly without losing exact IDs, code, relationships or provenance. Use CBM for suitable structural work; reuse references only with authorised access and verified candidate identity.
 
@@ -57,11 +81,15 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
 ```
 
-Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: all nine roles inherit host-available MCP tools and user skills, with no TokenMiser server or skill identity allowlist. Known role-incompatible native tools are excluded; no host permissions are granted. Permission mode is `default`, no Investigator turn cap, and the Claude-specific delegation rule is used. On Linux/macOS/WSL, inherited Glob/Grep may be absent; see [extension policy](docs/extensions.md) for the operator-controlled search restoration and optional explicit named profiles. Existing selections are preserved during upgrades unless explicitly changed; use `--inherit-mcp --inherit-task-mcp` to adopt broad inheritance. Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
+Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: all twelve definitions inherit host-available MCP tools and user skills, with no TokenMiser server or skill identity allowlist. Known role-incompatible native tools are excluded; no host permissions are granted. Permission mode is `default`, no Investigator turn cap, and the Claude-specific delegation rule is used. On Linux/macOS/WSL, inherited Glob/Grep may be absent; see [extension policy](docs/extensions.md) for the operator-controlled search restoration and optional explicit named profiles. Existing selections are preserved during upgrades unless explicitly changed; use `--inherit-mcp --inherit-task-mcp` to adopt broad inheritance. Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
 
 Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-search --allow-global-search --dry-run` (apply without `--dry-run`). This does not restore omitted tools; see [extension policy](docs/extensions.md#optional-user-global-search-approval).
 
+Task-Clerk writes through the `taskmaster` command by default, which must be installed on the host from your own approved source (v0.1.0-RC1 or later) and reachable from Task-Clerk's Bash. `taskmaster` is not publicly distributed, and TokenMiser neither ships nor installs it or its `taskmaster` skill. Task-Clerk checks that the skill is available and is blocked without it. Task-Clerk supports only `taskmaster` (the default) and Linear (only when the brief names `BACKEND: linear`). Other trackers that earlier Task-Clerk versions could reach no longer work. TokenMiser installs no permission for `taskmaster`, and the `tasks` group needs it for its default backend. See [Task-Clerk backend setup](docs/operator-setup.md#task-clerk-backend-taskmaster).
+
 ### Selective installation
+
+<!-- A test reads this table: tests/test_documentation_sync.py -->
 
 | `--agents` selection | Resolved groups | Definitions |
 |---|---|---:|
@@ -72,9 +100,10 @@ Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-sear
 | `documentarian` | Investigator, Documentarian | 2 |
 | `task-clerk` | Task-Clerk | 1 |
 | `engineer reviewer` | Investigator, Diagnostics, Engineer, Reviewer | 7 |
-| `all` | All | 9 |
+| `all` | All | 12 |
+| `tasks` | Investigator, Diagnostics, Engineer, Reviewer, Documentarian, Task-Clerk, Tasks | 12 |
 
-`install --agents` replaces the selection; `add` is additive; `remove` is dependency-aware. Omission retains the selection or defaults to all. [User guide](docs/user-guide.md) · [`/tokenmiser` management](docs/management.md).
+`install --agents` replaces the selection; `add` is additive; `remove` is dependency-aware. Omission retains the selection or defaults to all. A role spawns only the children installed alongside it: `engineer` alone does not install Reviewer, Documentarian or Task-Clerk, so those requests return to the requester ([spawn rights](docs/specialist-routing.md#spawn-rights)). `tasks` installs its six dependencies, and no other group installs `tasks`; an upgrade adds it only when `--agents` names it or `all`. A fresh install without `--agents` selects every group, so it includes `tasks`; to leave it out, name the groups explicitly, for example `--agents engineer reviewer documentarian task-clerk`, which installs nine of the twelve agents. [User guide](docs/user-guide.md) · [`/tokenmiser` management](docs/management.md).
 
 ## Optional subsystems
 
@@ -116,7 +145,7 @@ Off by default. Inspect existing overrides and export policy before reconfigurin
 
 ## Upgrading and removal
 
-Upgrade supported releases in place using the new installer; no agent uninstall required. Close active sessions and review the [upgrade guide](docs/user-guide.md#clean-replacement-and-recovery). From an extracted owning successor package, set `NEW` to its absolute root and `HARNESS` to the existing harness. Choose a new private recovery directory outside both trees:
+Upgrade an earlier installation in place using the new installer; no agent uninstall required. The upgrade verifies the installed files by a registered release snapshot, by the checksums in the installation's own manifest, or, only with the explicit `--ignore-hashes` flag and a recovery directory, not at all. Close active sessions and review the [upgrade guide](docs/user-guide.md#in-place-upgrade-preferred). From an extracted owning successor package, set `NEW` to its absolute root and `HARNESS` to the existing harness. Choose a new private recovery directory outside both trees:
 
 ```bash
 mkdir -p -m 700 "$HOME/.local/state/tokenmiser-upgrades"
@@ -126,11 +155,12 @@ python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 ```
 
-Supports the exact revision-5 runtime-harness predecessor, v1.5.5, v1.5.6 RC1/Final, historical v1.5.7 RC1/Final and v1.5.8 RC1–RC6; exact predecessor bytes and ownership must match. The optional backup supports explicit `rollback`. Retain previous source until verification, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
+Registered snapshots cover v1.5.5, v1.5.6 RC1 and Final, v1.5.7 RC1 and Final, the runtime-harness revision 5 predecessor, v1.5.7.1-RC1, v1.5.7.1, v1.5.7.2, v1.5.7.3, v1.5.7.5 and v1.5.8 RC1 to RC6, and two 1.6-Beta1 states: 1.6-Beta1-db637f2 (the first) and 1.6-Beta1 (the final). Other installations, including 1.5.7.4, are checked against their own manifest checksums. An upgrade that cannot verify a file refuses and changes nothing. The optional backup supports explicit `rollback` and is required for `--ignore-hashes`. A bundle restores only with the release that wrote it, and rollback refuses it if a recorded file, such as `AGENTS.md`, was edited afterwards. Block-based installations of 1.0.1 and 1.1.0 have no AGENTS.md anchor and cannot be upgraded in place by this release. Retain previous source until verification passes, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
 
 ## Documentation and validation
 
 - Operator: [setup runbook](docs/operator-setup.md), [troubleshooting](docs/troubleshooting.md).
+- Planning and tasks: [task workflow](docs/task-workflow.md), with [Coordinator](docs/coordinator.md), [Create-Plan](docs/create-plan.md) and [Build-Plan](docs/build-plan.md).
 - Maintainer: [agent entry point](agent-start-here.md), [maintenance](docs/maintenance.md), [documentation map](docs/README.md).
 - Assurance: [security model](docs/security-model.md), [runtime validation](docs/runtime-validation.md), [capability validation](docs/capability-validation.md), [offline evaluation](evals/README.md), [limitations](docs/limitations.md).
 - Release history: [changelog](CHANGELOG.md), [design contracts](docs/specifications/README.md).

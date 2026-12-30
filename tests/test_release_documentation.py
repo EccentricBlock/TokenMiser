@@ -4,12 +4,16 @@ This is not a full Markdown or Mermaid parser. External links and renderer
 compatibility require separate authorised verification.
 """
 from collections import Counter
+import hashlib
 from pathlib import Path
 import re
 import tempfile
 import unittest
 from urllib.parse import unquote, urlsplit
 from test_install import I, BASE
+
+
+SUPPLIED = {'skills/taskmaster/docs/design/stage4.md': '010b82da42b9a4e8657e92a188d893a7c10a1d54748e7c746e0a2a73f07f8e00'}
 
 
 def prose(source):
@@ -71,7 +75,12 @@ class ReleaseDocumentationTests(unittest.TestCase):
         paths = sorted(set(BASE.glob('*.md')) | {p for d in directories for p in (BASE/d).rglob('*.md')})
         count = fragments = 0
         for p in paths:
-            with self.subTest(path=p.relative_to(BASE).as_posix()):
+            rel = p.relative_to(BASE).as_posix()
+            # This file's links are relative to its package root, not its own directory. It is excused only while
+            # byte-identical to the pinned digest, so any edit subjects it to the normal link checks.
+            if SUPPLIED.get(rel) == hashlib.sha256(p.read_bytes()).hexdigest():
+                continue
+            with self.subTest(path=rel):
                 for _, fragment in local_links(p, BASE):
                     count += 1
                     fragments += fragment
@@ -102,17 +111,17 @@ class ReleaseDocumentationTests(unittest.TestCase):
 
     def test_readme_selection_counts_from_renderer(self):
         readme=(BASE/'README.md').read_text()
-        for label in ('investigator','diagnostics','engineer','reviewer','documentarian','task-clerk','engineer reviewer','all'):
+        for label in ('investigator','diagnostics','engineer','reviewer','documentarian','task-clerk','tasks','engineer reviewer','all'):
             roles=list(I.ROLES) if label=='all' else label.split()
             rendered=I.selected_files(roles,False)
             count=sum(p.startswith('.claude/agents/') for p in rendered)
             row=re.search(r'^\| `'+re.escape(label)+r'` \| [^|]+ \| (\d+) \|$',readme,re.M)
             self.assertIsNotNone(row,label); self.assertEqual(count,int(row[1]),label)
-        self.assertIn('Engineer-Advanced — Opus 5.5 High', readme)
-        self.assertIn('Reviewer-Advanced — Opus 5.5 High', readme)
-        self.assertIn('Diagnostics-Advanced — Opus 5.5 High', readme)
+        self.assertIn('Engineer-Advanced — Opus 5.6 High', readme)
+        self.assertIn('Reviewer-Advanced — Opus 5.6 High', readme)
+        self.assertIn('Diagnostics-Advanced — Opus 5.6 High', readme)
         self.assertIn('| engineer | Engineer, Engineer-Advanced |',(BASE/'docs/user-guide.md').read_text())
-        self.assertEqual('1.5.7.5',I.VERSION)
+        self.assertEqual('1.6-RC1',I.VERSION)
         self.assertIn(f'# TokenMiser v{I.VERSION}', readme)
         self.assertIn(f'## {I.VERSION}', (BASE/'CHANGELOG.md').read_text())
         self.assertIn('Bash profile-dependent; direct Edit/Write/Agent/NotebookEdit excluded; leaf by instruction',(BASE/'docs/security-model.md').read_text())

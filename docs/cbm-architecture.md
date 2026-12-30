@@ -36,7 +36,7 @@ flowchart TD
     L --> F[Independent native stdio frontend]
     F --> D
     D --> G[Local project graphs and watches]
-    H[Nine TokenMiser agents] --> A
+    H[Twelve TokenMiser agents] --> A
     H --> N[Current source fallback and evidence]
 ```
 

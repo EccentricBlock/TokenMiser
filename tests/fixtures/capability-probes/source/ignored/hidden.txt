@@ -1,0 +1,2 @@
+# Synthetic ignored source only
+CAPABILITY_IGNORED_C9F1 = ignored-known-value
