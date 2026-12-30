@@ -9,7 +9,9 @@ import io
 import itertools
 import json
 import re
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -705,7 +707,69 @@ class EvaluatorTests(unittest.TestCase):
 
 
 BRIEF = re.compile(r'```text\nLEVEL: 1     MODE: normalise \| preview \| create\n.*?```', re.S)
-PRIVATE = ('\u00a7', 'scratchpad', r'[Ii]mport-[Pp]lan', '/home/', '/Users/')
+# Patterns that must not appear in a tracked text file. Words that would match themselves are written in two
+# parts so that this file passes its own scan.
+SCRATCH, HOME_DIR, USERS_DIR = 'scratch' 'pad', '/ho' 'me/', '/Us' 'ers/'
+PRIVATE = ('\u00a7', SCRATCH, r'[Ii]mport-[Pp]lan', HOME_DIR, USERS_DIR,
+           r'\b(?:OD|AC|OQ)-\d+\b',   # decision, acceptance-criterion and open-question identifiers of a private plan
+           r'\b[A-E]-F\d{2}\b',      # review finding identifiers
+           r'\bT-\d{2}\b')          # trial finding identifiers
+# Public text that legitimately holds a pattern: (pattern, path or directory prefix ending in '/', text that the line must hold or None for any line).
+ALLOWED = (
+    ('\u00a7', 'vendor/okf/', None), ('\u00a7', 'docs/specifications/', None),  # vendored and historical documents cite their own sections
+    ('\u00a7', 'docs/knowledge-traceability.md', None), ('\u00a7', 'docs/runtime-validation.md', None),
+    (SCRATCH, '.gitignore', None), (SCRATCH, 'docs/maintenance.md', None), (SCRATCH, 'docs/operator-setup.md', None),  # generic or excluded-from-archive uses
+    (SCRATCH, 'examples/cbm_index_evidence.py', None), (SCRATCH, 'tests/test_clean_release.py', None), (SCRATCH, 'tests/test_documentation_sync.py', None),
+    (HOME_DIR, 'docs/specifications/', None), (HOME_DIR, 'evals/harness/isolation.py', HOME_DIR + 'worker'),  # example paths and a fake sandbox home
+    (HOME_DIR, 'docs/cbm-project-management.md', 'collection-add'),  # an existing personal path in a public document
+    *((r'[Ii]mport-[Pp]lan', path, "'Import-Plan'") for path in ('tests/test_spawn_rights.py', 'tests/test_spawn_rights_independent.py',
+                                                                'tests/test_tasks_group.py', 'tests/test_tasks_group_independent.py')),  # lists of retired names
+)
+
+
+def tracked_text_files(top=BASE):
+    """Every tracked (or new and not ignored) text file as {path: text}, without compat/ and the private submodule.
+
+    Files with a NUL byte are binary and skipped. Outside a git work tree, every file below the top is read except
+    the paths that a release archive never holds.
+    """
+    git = shutil.which('git')
+    names = None
+    if git is not None:
+        found = subprocess.run([git, '-C', str(top), 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], capture_output=True)
+        root = subprocess.run([git, '-C', str(top), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
+        if found.returncode == 0 and root.returncode == 0 and Path(root.stdout.strip()).resolve() == Path(top).resolve():
+            names = sorted(n for n in found.stdout.decode('utf-8', 'replace').split('\0') if n)
+    if names is None:
+        names = sorted(p.relative_to(top).as_posix() for p in Path(top).rglob('*') if p.is_file() and '.git' not in p.relative_to(top).parts)
+    texts = {}
+    for name in names:
+        if name.startswith(('compat/', 'skills/taskmaster/', SCRATCH + '/')) or name in ('skills/taskmaster', SCRATCH):
+            continue
+        path = Path(top) / name
+        if not path.is_file() or path.is_symlink():
+            continue
+        data = path.read_bytes()
+        if b'\0' not in data:
+            texts[name] = data.decode('utf-8', 'replace')
+    return texts
+
+
+def private_hits(texts, patterns=PRIVATE, allowed=ALLOWED):
+    """(path, line number, pattern) for every line that holds a pattern, except where ALLOWED says it may. Also returns the unused allowances."""
+    hits, used = [], set()
+    for path, text in texts.items():
+        for number, line in enumerate(text.splitlines(), 1):
+            for pattern in patterns:
+                if re.search(pattern, line):
+                    for entry in allowed:
+                        pat, prefix, needle = entry
+                        if pat == pattern and (path == prefix or (prefix.endswith('/') and path.startswith(prefix))) and (needle is None or needle in line):
+                            used.add(entry)
+                            break
+                    else:
+                        hits.append((path, number, pattern))
+    return hits, [entry for entry in allowed if entry not in used]
 
 
 class WorkflowTextTests(unittest.TestCase):
@@ -789,15 +853,51 @@ class WorkflowTextTests(unittest.TestCase):
         execution = (BASE / 'skills/tokenmiser-tasks/references/execution.md').read_text()
         self.assertIn('| In-progress work | `board active` with labels |', execution)
 
-    def test_no_tracked_text_carries_private_names_or_specification_references(self):
-        files = [BASE / f'templates/{n}.md' for n in (*PLANNING, 'task-clerk', 'delegation')] + [BASE / 'templates/plan_tool.py']
-        files += sorted((BASE / 'skills/tokenmiser-tasks').rglob('*.md'))
-        for path in files:
-            text = path.read_text()
-            if path.name == 'SKILL.md' and path.parent.name == 'tokenmiser-tasks':
-                text = split(text)[1]  # the front matter carries the required creator field
-            for pattern in PRIVATE:
-                self.assertIsNone(re.search(pattern, text), (path.name, pattern))
+    def test_every_tracked_text_file_is_free_of_private_names_paths_and_plan_identifiers(self):
+        texts = tracked_text_files()
+        for path in ('README.md', 'scripts/install.py', 'templates/plan_tool.py', 'templates/task-clerk.md', 'tests/test_tasks_group.py',
+                     'skills/tokenmiser-tasks/SKILL.md', 'docs/maintenance.md', '.gitignore'):
+            self.assertIn(path, texts)
+        self.assertGreater(len(texts), 300)
+        self.assertEqual([], [p for p in texts if p.startswith(('compat/', 'skills/taskmaster'))])
+        hits, unused = private_hits(texts)
+        self.assertEqual([], hits)
+        in_git = subprocess.run(['git', '-C', str(BASE), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
+        if in_git.returncode == 0 and Path(in_git.stdout.strip()).resolve() == BASE.resolve():
+            self.assertEqual([], unused, 'every allowance must still match a line; remove the stale ones')
+
+    def test_the_private_scan_finds_what_it_forbids_and_honours_only_the_listed_allowances(self):
+        def make(*parts):
+            return ''.join(parts)
+        samples = {
+            'decision': make('see ', 'OD', '-', '12'), 'criterion': make('AC', '-', '3', ' is met'), 'question': make('OQ', '-', '7'),
+            'finding': make('fixes ', 'A', '-F', '02'), 'trial': make('per ', 'T', '-', '09'), 'section': make('as in ', '\u00a7', '4.1'),
+            'path': make('cd ', HOME_DIR, 'someone/work'),
+            'mac path': make('cd ', USERS_DIR, 'someone'), 'scratch': make('in the ', SCRATCH, ' directory'), 'agent': make('the ', 'Import', '-Plan', ' agent'),
+        }
+        for name, line in samples.items():
+            with self.subTest(sample=name):
+                hits, _ = private_hits({'docs/new.md': 'fine\n' + line + '\n'})
+                self.assertEqual(1, len(hits), line)
+                self.assertEqual(('docs/new.md', 2), hits[0][:2])
+        clean = 'Tasks A-1 and AC power, SHA-256, UTF-8, TLS 1.3, OD and F-02 stay free.\n'
+        self.assertEqual(([], list(ALLOWED)), private_hits({'docs/new.md': clean}))
+        # An allowance covers its own path (or directory) and, where given, only a line that holds its text.
+        line = make('cd ', HOME_DIR, 'worker')
+        self.assertEqual([], private_hits({'evals/harness/isolation.py': line})[0])
+        self.assertEqual(1, len(private_hits({'evals/harness/isolation.py': make('cd ', HOME_DIR, 'someone')})[0]))
+        self.assertEqual(1, len(private_hits({'evals/harness/other.py': line})[0]))
+        self.assertEqual([], private_hits({'docs/specifications/anything.md': make('see ', '\u00a7', '2')})[0])
+        self.assertEqual(1, len(private_hits({'docs/specificationsx/anything.md': make('see ', '\u00a7', '2')})[0]))
+        # The scan reads every file it is given, not a list of known ones.
+        with tempfile.TemporaryDirectory() as folder:
+            top = Path(folder)
+            (top / 'deep/er').mkdir(parents=True)
+            (top / 'deep/er/new.txt').write_text(samples['finding'])
+            (top / 'compat').mkdir()
+            (top / 'compat/old.txt').write_text(samples['finding'])
+            (top / 'blob.bin').write_bytes(b'\0' + samples['finding'].encode())
+            self.assertEqual({'deep/er/new.txt': samples['finding']}, tracked_text_files(top))
 
 
 class CommandCardTests(unittest.TestCase):

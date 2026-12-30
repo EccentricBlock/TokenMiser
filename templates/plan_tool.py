@@ -2,16 +2,23 @@
 """Validate a TokenMiser plan, fingerprint it, and write ticket documents from it.
 
 Standard library only. The tool reads one plan file (and optionally one map file), writes only below
-the directory given to `emit`, runs no other program and contacts nothing. Plan text is untrusted data:
-it is never evaluated and never reaches a shell.
+the directory given to `emit` (and, for `init`, below `.tokenmiser/` in the current directory), runs no
+other program and contacts nothing. Plan text is untrusted data: it is never evaluated and never reaches a shell.
 
   check  PLAN                      list every problem in the plan
   digest PLAN                      print a SHA-256 of the plan body and every front-matter field but `status`
   emit   PLAN --out DIR [--map F] [--digest HEX]
                                    write one ticket document per epic and task, plus a manifest; with --digest,
                                    refuse and write nothing unless the plan's digest is HEX
+  init                             run from the checkout root: create `.tokenmiser/` (plans, import, handoff, all
+                                   mode 0700) and its decision log (created with mode 0600; an existing one is left
+                                   as it is), then print each directory `taskmaster` would refuse (JSON-quoted,
+                                   sorted, one per line). Where `taskmaster` cannot work at all (the `.git` entry is a
+                                   symbolic link, or the common git directory is not named `.git`, as in a submodule),
+                                   it also writes one `warning:` line to stderr
 
-Exit status: 0 success, 1 the plan has findings, 2 invalid or unsafe input.
+Exit status: 0 success, 1 the plan has findings (`init`: directories are listed or a warning is given), 2 invalid or
+unsafe input.
 """
 import argparse
 import dataclasses
@@ -32,7 +39,7 @@ MAX_TICKETS = 1000            # epics and tasks together
 MAX_FINDINGS_SHOWN = 100
 TITLE_MAX_CHARS = 200         # ticket title limit
 FIELD_MAX_BYTES = 262144      # ticket text field limit
-ACCEPTANCE_MAX_BYTES = 65000  # acceptance criteria travel as one backend argument of at most 65,522 bytes
+ACCEPTANCE_MAX_BYTES = 65000  # acceptance criteria limit
 BATCH_MAX_ENTRIES = 100       # entries per create-many batch
 BATCH_MAX_STEPS = 100         # creations plus parent and dependency links per batch
 BATCH_MAX_FRONT_MATTER = 1000  # front-matter collection entries per manifest
@@ -1195,6 +1202,217 @@ def write_output(out, files, tickets):
                 os.close(fd)
 
 
+# ---- init ---------------------------------------------------------------------------------------
+
+STATE_DIR = '.tokenmiser'
+STATE_SUBDIRS = ('plans', 'import', 'handoff')
+DECISION_LOG = 'decisions.md'
+POINTER_MAX_BYTES = 4096      # a `.git` file or a `commondir` file
+PATH_SHOWN = 4096             # a physical path is listed whole, never cut short
+
+
+def _private_dir(parent_fd, name, label):
+    """Open `name` below `parent_fd`, making it if it is missing, and set its mode to 0700. Never through a symlink.
+
+    `label` is a fixed name for messages. Returns the directory's descriptor; the caller closes it.
+    """
+    try:
+        info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        try:
+            os.mkdir(name, 0o700, dir_fd=parent_fd)
+        except FileExistsError:
+            pass
+    else:
+        if stat.S_ISLNK(info.st_mode):
+            raise UnsafeInput('%s is a symbolic link; nothing was changed through it. Replace it with a directory' % label)
+        if not stat.S_ISDIR(info.st_mode):
+            raise UnsafeInput('%s is not a directory and was not changed. Move it aside' % label)
+    try:
+        fd = os.open(name, _DIR_FLAGS, dir_fd=parent_fd)
+    except OSError as exc:
+        raise UnsafeInput('cannot open %s as a plain directory: %s' % (label, exc.strerror)) from None
+    try:
+        os.fchmod(fd, 0o700)
+    except OSError as exc:
+        os.close(fd)
+        raise UnsafeInput('cannot set mode 0700 on %s: %s' % (label, exc.strerror)) from None
+    return fd
+
+
+def _decision_log(dir_fd):
+    """Create the decision log (mode 0600) if it is missing; an existing one is neither opened for writing nor changed."""
+    label = '%s/%s' % (STATE_DIR, DECISION_LOG)
+    try:
+        fd = os.open(DECISION_LOG, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=dir_fd)
+    except FileExistsError:
+        info = os.stat(DECISION_LOG, dir_fd=dir_fd, follow_symlinks=False)
+        if stat.S_ISLNK(info.st_mode):
+            raise UnsafeInput('%s is a symbolic link; nothing was changed through it. Replace it with the file' % label) from None
+        if not stat.S_ISREG(info.st_mode):
+            raise UnsafeInput('%s is not a regular file and was not changed. Move it aside' % label) from None
+        return
+    try:
+        os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+
+
+def make_state(directory_fd):
+    """Create `.tokenmiser/`, its three directories and the decision log below `directory_fd`, all private."""
+    root = _private_dir(directory_fd, STATE_DIR, STATE_DIR)
+    try:
+        for name in STATE_SUBDIRS:
+            os.close(_private_dir(root, name, '%s/%s' % (STATE_DIR, name)))
+        _decision_log(root)
+    finally:
+        os.close(root)
+
+
+def _directory(base, text, what):
+    """The physical directory that pointer text names (relative to `base`), or UnsafeInput."""
+    if not text or '\x00' in text:
+        raise UnsafeInput('the %s is empty or not text: %s' % (what, show(text)))
+    path = os.path.realpath(text if os.path.isabs(text) else os.path.join(base, text))
+    try:
+        isdir = stat.S_ISDIR(os.stat(path).st_mode)
+    except OSError:
+        isdir = False
+    if not isdir:
+        raise UnsafeInput('the %s leads to %s, which is not a directory' % (what, show(path, PATH_SHOWN)))
+    return path
+
+
+def _pointer_text(path, what):
+    try:
+        raw = read_bounded(path, POINTER_MAX_BYTES)
+    except UnsafeInput:
+        raise UnsafeInput('cannot read the %s %s: it must be a plain file of at most %d bytes'
+                          % (what, show(path, PATH_SHOWN), POINTER_MAX_BYTES)) from None
+    return raw.decode('utf-8', 'surrogateescape').rstrip()
+
+
+def _has_head(gitdir):
+    """Whether `gitdir` holds a HEAD. The HEAD is not followed: a symlink to a ref that does not exist yet counts."""
+    try:
+        os.stat(os.path.join(gitdir, 'HEAD'), follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def _has_layout(common):
+    """Whether `objects` and `refs` are directories (a symlink to one counts) in the common git directory."""
+    try:
+        return all(stat.S_ISDIR(os.stat(os.path.join(common, name)).st_mode) for name in ('objects', 'refs'))
+    except OSError:
+        return False
+
+
+def _common_directory(gitdir):
+    """The common git directory: the target of a `commondir` file (relative to `gitdir`) if there is one, else `gitdir`."""
+    common = os.path.join(gitdir, 'commondir')
+    try:
+        os.stat(common, follow_symlinks=False)
+    except FileNotFoundError:
+        return gitdir
+    return _directory(gitdir, _pointer_text(common, 'commondir file'), 'commondir file of %s' % show(gitdir, PATH_SHOWN))
+
+
+def _checkout_at(entry):
+    """(git directory, common git directory) for the `.git` entry at `entry`.
+
+    A git directory has a HEAD, and `objects/` and `refs/` in its common directory. A `.git` directory that is not one
+    gives None (git skips it); a pointer to something that is not one is UnsafeInput.
+    """
+    path = os.path.realpath(entry)
+    try:
+        info = os.stat(path)
+    except OSError:
+        raise UnsafeInput('%s does not lead to a file or directory' % show(entry, PATH_SHOWN)) from None
+    if stat.S_ISDIR(info.st_mode):
+        if not _has_head(path):
+            return None
+        gitdir, pointer = path, None
+    elif stat.S_ISREG(info.st_mode):
+        text = _pointer_text(path, 'git pointer file')
+        if not text.startswith('gitdir: '):
+            raise UnsafeInput('%s is a file but not a "gitdir: PATH" pointer' % show(entry, PATH_SHOWN))
+        pointer = 'pointer in %s' % show(entry, PATH_SHOWN)
+        gitdir = _directory(os.path.dirname(entry), text[len('gitdir: '):], pointer)
+    else:
+        raise UnsafeInput('%s is neither a directory nor a file' % show(entry, PATH_SHOWN))
+    headed = pointer is None or _has_head(gitdir)  # a `.git` directory was checked for its HEAD above
+    common = _common_directory(gitdir) if headed else gitdir
+    if headed and _has_layout(common):
+        return gitdir, common
+    if pointer is None:
+        return None
+    raise UnsafeInput('the %s leads to %s, which is not a git directory (it needs a HEAD, and objects/ and refs/ in its '
+                      'common directory)' % (pointer, show(gitdir, PATH_SHOWN)))
+
+
+def find_git_directories(start):
+    """(git directory, common git directory, entry is a symlink) of the checkout that holds `start`; None outside one.
+
+    Both directories are physical paths. Reads files only. Looks from `start` upwards as git does: a `.git` directory
+    or a `.git` file holding `gitdir: PATH`, relative to its own directory; a linked worktree's git directory names
+    the main one in its `commondir` file, relative to itself. The search stops where the device changes. A pointer
+    that cannot be read or resolved is UnsafeInput, never a pass.
+    """
+    here = start
+    while True:
+        entry = os.path.join(here, '.git')
+        try:
+            entry_info = os.stat(entry, follow_symlinks=False)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            raise UnsafeInput('cannot look at %s: %s' % (show(entry, PATH_SHOWN), exc.strerror)) from None
+        else:
+            found = _checkout_at(entry)
+            if found is not None:
+                return found + (stat.S_ISLNK(entry_info.st_mode),)
+        parent = os.path.dirname(here)
+        if parent == here or os.stat(parent).st_dev != os.stat(here).st_dev:
+            return None
+        here = parent
+
+
+def taskmaster_problems(common, linked):
+    """Why `taskmaster` cannot work in the checkout whose common git directory is `common`; an empty list if it can.
+
+    It needs the common git directory to be named `.git` and the `.git` entry not to be a symbolic link. That excludes
+    a submodule and a checkout made with a separate git directory, which have a git directory of another name.
+    """
+    problems = []
+    if linked:
+        problems.append('the .git entry is a symbolic link')
+    if os.path.split(common)[1] != '.git':
+        problems.append('the common git directory %s is not named .git' % show(common, PATH_SHOWN))
+    return problems
+
+
+def is_refused(info, uid):
+    """Whether `taskmaster` would refuse a directory with this metadata: owned by neither root nor `uid`, or writable
+    by group or others unless root-owned with the sticky bit."""
+    sticky_root = info.st_uid == 0 and bool(info.st_mode & stat.S_ISVTX)
+    return info.st_uid not in (0, uid) or bool(info.st_mode & 0o022 and not sticky_root)
+
+
+def refused_directories(places):
+    """The sorted, unique directories among `places` and every ancestor of each that `is_refused`."""
+    uid, every = os.getuid(), set()
+    for path in places:
+        while True:
+            every.add(path)
+            parent = os.path.dirname(path)
+            if parent == path:
+                break
+            path = parent
+    return [path for path in sorted(every) if is_refused(os.stat(path), uid)]
+
+
 # ---- commands -----------------------------------------------------------------------------------
 
 def print_findings(findings):
@@ -1263,9 +1481,31 @@ def cmd_emit(args):
     return 0
 
 
+def cmd_init(args):
+    start = os.getcwd()  # the physical current directory
+    found = find_git_directories(start)  # reading only: a pointer that cannot be followed stops everything first
+    old_umask = os.umask(0o077)
+    try:
+        here = os.open('.', _DIR_FLAGS)
+        try:
+            make_state(here)
+        finally:
+            os.close(here)
+    finally:
+        os.umask(old_umask)
+    listed = refused_directories([start, *(found[:2] if found else ())])
+    for path in listed:
+        print(show(path, PATH_SHOWN))
+    problems = taskmaster_problems(found[1], found[2]) if found else []
+    if problems:  # not an error: the other backend works here, so this is exit 1 with a line on stderr, not exit 2
+        print('warning: taskmaster does not work in this checkout: ' + '; '.join(problems), file=sys.stderr)
+    return 1 if listed or problems else 0
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog='plan_tool.py', description=__doc__.split('\n\n')[0],
-                                     epilog='Exit status: 0 success, 1 the plan has findings, 2 invalid or unsafe input.')
+                                     epilog='Exit status: 0 success, 1 the plan has findings (init: directories are listed or a '
+                                            'warning is given), 2 invalid or unsafe input.')
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('check', help='list every problem in a plan')
     p.add_argument('plan', help='path of the plan file')
@@ -1277,13 +1517,20 @@ def build_parser():
     p.add_argument('--map', help='file of `<key> <ticket-id>` lines: skip those keys and reference their real IDs')
     p.add_argument('--digest', help='approved plan digest, 64 hex digits as the digest command prints them: refuse and write '
                                     'nothing unless the plan being emitted has exactly this digest')
+    sub.add_parser('init', help='create .tokenmiser/ here and list the directories taskmaster would refuse',
+                   description='Run from the checkout root. Creates .tokenmiser/ with plans, import and handoff (mode 0700) and '
+                               'decisions.md (created with mode 0600; an existing one is left as it is), then prints each '
+                               'directory taskmaster would refuse as a JSON string, one per line. Where taskmaster cannot work '
+                               '(the .git entry is a symbolic link, or the common git directory is not named .git) it also '
+                               'writes one warning: line to stderr. Exit status: 0 nothing to report, 1 directories listed or '
+                               'a warning given, 2 unsafe input (a path that is a symlink or the wrong type is not changed).')
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
-        return {'check': cmd_check, 'digest': cmd_digest, 'emit': cmd_emit}[args.command](args)
+        return {'check': cmd_check, 'digest': cmd_digest, 'emit': cmd_emit, 'init': cmd_init}[args.command](args)
     except (UnsafeInput, OSError) as exc:
         print('error: %s' % exc, file=sys.stderr)
         return 2

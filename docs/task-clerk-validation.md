@@ -72,7 +72,7 @@ Abbreviations: `TC` = `templates/task-clerk.md`; `D` = `templates/delegation.md`
 | T29 | F:T29 redacted fragment, false complete | Fixture | Not run |
 | T30 | R seeded negative mutations, strict types, key/array checks | Fixture; exact fixture-specific comparator not universal semantic validator | Not run |
 | T31 | F:T31 unknown evidence vs invented provenance | Fixture | Not run |
-| T32 | R all 63 group combinations; existing rules/role tests | Static | N/A |
+| T32 | R all 127 group combinations; existing rules/role tests | Static | N/A |
 | T33 | Existing extension and role tests, R clean lifecycle | Static; effective permissions require real runtime | Not run |
 | T34 | R total attempted cost/accepted, missing cost and zero acceptance | Partial: no matched live cost trials | Not run |
 | T35 | Existing clean release regression, R uninstall/reinstall, packaged validation log | Static + package | N/A |

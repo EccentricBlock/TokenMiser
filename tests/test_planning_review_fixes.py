@@ -50,11 +50,11 @@ class ReviewRevisionTests(unittest.TestCase):
         for path in (BUILD, PLANNING):
             blocks = BRIEF.findall(read(path))
             self.assertEqual(1, len(blocks), path)
-            self.assertIn('REVIEW REPORT: <path>                     (normalise, revision only)', blocks[0], path)
+            self.assertIn('REVIEW REPORT: <path>                     (normalise, revision only; the brief says whether PLAN is yours or the owner\'s)', blocks[0], path)
         self.assertEqual(BRIEF.findall(read(BUILD)), BRIEF.findall(read(PLANNING)))
         mode = between(read(BUILD), '## MODE normalise', '## MODE preview')
         for fragment in ('With `REVIEW REPORT`', 'the one revision after a verdict of `changes-required`',
-                         '`PLAN` is your own earlier normalised plan', 'revise that plan in place and never create another',
+                         'Your own earlier normalised plan: read the report, revise that plan in place and never create another',
                          'fix each blocking finding', 'keep `status: draft`', 'rerun `check` until it exits 0', 'return `Status: draft-ready`'):
             self.assertIn(fragment, mode)
         self.assertIn('which you only read, unless the brief has `REVIEW REPORT`', read(BUILD))

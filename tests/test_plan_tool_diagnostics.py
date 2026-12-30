@@ -1,7 +1,7 @@
 """Independent diagnostics of templates/plan_tool.py.
 
-The oracle here is the plan format and the emit contract, written down again from the specification rather than
-taken from the tool: the expected ticket text is derived by a small line parser of its own, the batch limits are
+The oracle here is the plan format and the emit contract as documented, written down again rather than taken from
+the tool: the expected ticket text is derived by a small line parser of its own, the batch limits are
 counted from the manifest text, and the digest sensitivities are listed by hand. Standard library only; every
 case runs the tool as a separate process, the way an installed copy is used.
 """
@@ -204,7 +204,7 @@ class HostileInputTests(Base):
         code, _, err = run('check', self.write('big.md', b'x' * (4 * 1024 * 1024 + 1)))
         self.assertEqual(2, code, err)
         head = plan_text([])
-        # Specification: a file of more than 100,000 lines is unsafe input (exit 2, nothing parsed); a long single
+        # Documented limit: a file of more than 100,000 lines is unsafe input (exit 2, nothing parsed); a long single
         # line is within the size limit and is judged by the plan format (exit 1 with a finding, here because the
         # plan holds no epic or an over-long epic title).
         refused = 'input has more than 100000 lines'

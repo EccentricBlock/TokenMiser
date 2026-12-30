@@ -100,13 +100,10 @@ class HistoricalPolicyRoleTests(unittest.TestCase):
         lab['cases'][0]['expected_role'] = 'coordinator'
         credited = U.score(s, copy.deepcopy(lab), policy_version=U.CURRENT_POLICY)['cases'][0]['verdict']
         self.assertNotEqual('conflict-or-failure', credited)  # the same export is not a conflict where the role exists
+        # Every historical policy refuses the label outright (it never scores to a verdict), so each version is asserted to refuse.
         for version in self.HISTORICAL:
-            with self.subTest(version=version):
-                try:
-                    verdict = U.score(s, copy.deepcopy(lab), policy_version=version)['cases'][0]['verdict']
-                except RoutingInputError:
-                    continue
-                self.assertEqual('conflict-or-failure', verdict)
+            with self.subTest(version=version), self.assertRaises(RoutingInputError):
+                U.score(s, copy.deepcopy(lab), policy_version=version)
 
 
 if __name__ == '__main__':

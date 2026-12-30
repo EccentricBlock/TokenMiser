@@ -146,15 +146,17 @@ class RenderedDefinitionTests(unittest.TestCase):
                                    "list the project's issues with that label; match the `Spec-ID:` line"],
             'Create': ['`ticket create-many`, dry run first',
                        'one create per issue, in an unstarted state; epic as parent issue, task as sub-issue'],
-            'Create one ticket': ['`ticket create` with the two document options, and with `--parent` and `--depends-on` for a blocker; `dependency add` for one edge',
-                                  'one create, in an unstarted state; a blocker is a sub-issue of the named parent with the named "blocked by" relations, a follow-up has neither'],
+            'Create one ticket': ['`ticket create` with the two document options, and with `--parent` for a blocker',
+                                  'one create, in an unstarted state; a blocker is a sub-issue of the named parent with no relation, a follow-up has neither'],
+            'Add one dependency': ['`dependency add KEY:ID --depends-on ID`', 'the first issue gets a "blocked by" relation to the second'],
+            'List dependencies': ['`dependency list KEY:ID`; the dependencies are the rows of `kind` `depends_on`, a `parent` row is not one', 'the issue\'s "blocked by" relations'],
             'Stable identity': ['`spec_id`', 'first description line `Spec-ID: SLUG/key`'],
             'Dependency': ['`depends_on`', 'a "blocked by" relation'],
             'Priority': ['`P0` to `P4`', 'P0 Urgent, P1 High, P2 Medium, P3 and P4 Low'],
-            'Ready work': ['`board ready` with the labels',
-                           'issues with the labels, in an unstarted state (not backlog), with every blocker completed'],
-            'Blocked work': ['`board blocked`', 'issues with an incomplete blocker'],
-            'In-progress work': ['`board active` with the labels', 'issues with the labels, in a started state'],
+            'Ready work': ['`board ready` with the labels and `--unassigned`',
+                           'issues with the labels, never an epic, in an unstarted state (not backlog), with every blocker completed'],
+            'Blocked work': ['`board blocked`', 'issues with an incomplete blocker, never an epic'],
+            'In-progress work': ['`board active` with the labels', 'issues with the labels, never an epic, in a started state'],
             'Start': ['`ticket assign`, `ticket update --status in_progress`, `comment add`',
                       'move to a started state, then comment naming the actor; assignees are real people, so never assign'],
             'Return to ready': ['`ticket update --status open`, `ticket unassign`', 'move to an unstarted state'],
@@ -187,15 +189,15 @@ class RenderedDefinitionTests(unittest.TestCase):
             '`ticket create-many`, `ticket update-many` and `dependency add-many` take a document the brief names.',
             'Pass it with `--file PATH`, unopened and unedited, and run with `--dry-run` first.',
             "Apply (same command and unchanged document, without `--dry-run`) only when the preview is clean and the brief's grant covers it; otherwise return the preview.",
-            'use the longest command timeout available, and treat a timeout as an unknown write.',
+            'give the Bash call `timeout` 600000 (milliseconds, the maximum), and treat a timeout as an unknown write.',
             'Never replay a partial (exit 7) or unknown (exit 8) batch: return the confirmed IDs and each entry\'s outcome.',
             'If the document fails validation, report the error and stop; do not open or fix it.',
             'Other documents (`--description-file`, `--acceptance-file`, `--text-file`) are likewise passed by path without opening them.',
             'Creating a project (`project create`) only when the approved preview named in the brief lists it.',
-            'Create a project or label only when the approved preview named in the brief lists it.',
+            'create a project or label only when the approved preview named in the brief lists it and none exists.',
             'labels are created by attaching them, never with `label create`',
             'Several issues from approved documents are created one call per issue, and each is confirmed by reading its `Spec-ID:` line back.',
-            'Read a document the brief names and pass each field unchanged.',
+            'Read a document the brief names and map it: `title` to the title, the text after the front matter to the description,',
         ):
             self.assertIn(fragment, body)
 
@@ -206,11 +208,11 @@ class RenderedDefinitionTests(unittest.TestCase):
             _, body = rendered(config)
             with self.subTest(variant=name):
                 for fragment in (
-                    'That exception also covers the one blocker or follow-up ticket a requester asks for, from a description and an acceptance document the requester wrote and the brief names: on Taskmaster a single `ticket create` (and, for a blocker, a single `dependency add`), on Linear one issue create (and, for a blocker, its "blocked by" relation), each only as the rules for that backend below describe.',
-                    'One ticket, a blocker or a follow-up, only when the brief gives its title, type, priority, labels, the paths of its description and acceptance documents (which you pass by path without opening them) and, for a blocker, its parent and dependencies; a follow-up has no parent and no dependency: ',
-                    '`taskmaster ticket create --project KEY --title TEXT --type TYPE --priority PRIORITY --label NAME --parent ID --depends-on ID '
-                    '--description-file PATH --acceptance-file PATH --format json`, with `--label` and `--depends-on` repeated once per value and any option the brief does not give left out.',
-                    'With `--parent` or `--depends-on` the new ID is `data.steps[0].mutation.ids[0]`, otherwise `data.ids[0]`. There is no dry run.',
+                    'That exception also covers the one blocker or follow-up ticket a requester asks for, from a description and an acceptance document the requester wrote and the brief names, and the one dependency edge of a blocker, each in its own brief: on Taskmaster a single `ticket create` or a single `dependency add`, on Linear one issue create or one "blocked by" relation, each only as the rules for that backend below describe.',
+                    'One ticket, a blocker or a follow-up, only when the brief gives its title, type, priority, labels, the paths of its description and acceptance documents (which you pass by path without opening them) and, for a blocker, its parent (a blocker has no dependency here: its one edge is a separate `dependency add`); a follow-up has no parent and no dependency: ',
+                    '`taskmaster ticket create --project KEY --title TEXT --type TYPE --priority PRIORITY --label NAME --parent ID '
+                    '--description-file PATH --acceptance-file PATH --format json`, with `--label` repeated once per label and any option the brief does not give left out.',
+                    'With `--parent` the new ID is `data.steps[0].mutation.ids[0]`, otherwise `data.ids[0]`. There is no dry run.',
                     'After exit 7 or 8 never repeat it: read `ticket search TEXT --project KEY --view standard --format json` for the title, report what you found and stop.',
                     'One dependency, when the brief names both tickets: `taskmaster dependency add KEY:ID --depends-on ID --format json` stores that the first ticket requires the second.',
                     'After exit 7 or 8 read `dependency list KEY:ID`, report and stop; never repeat it.',
@@ -257,8 +259,8 @@ class RenderedDefinitionTests(unittest.TestCase):
 
     def test_version_check_and_availability(self):
         _, body = rendered({**CODE, **MCP_MODES['host-inherited']})
-        self.assertIn('run `taskmaster --version` and `taskmaster backend info --format json` and return both outputs. '
-                      'A version below `v0.1.0-RC1`, or an unavailable backend, is `blocked`', body)
+        self.assertIn('run `taskmaster --version` and `taskmaster backend info --format json` and return both outputs, say whether the `taskmaster` skill is available, and read one of its reference cards with Read (name it). '
+                      'A version below `v0.1.0-RC1`, an unavailable backend, a missing skill or a denied card read is `blocked`', body)
         self.assertIn('A call that is denied, or whose permission prompt cannot be answered, returns `blocked` with the denial; never retry it by another route.', body)
 
     def test_reconciled_sentences_keep_the_other_safeguards(self):
@@ -361,11 +363,12 @@ class WriteAuthorityTests(unittest.TestCase):
             _, body = rendered(config)
             with self.subTest(variant=name):
                 self.assertIn('the one blocker or follow-up ticket a requester asks for', body)
-                self.assertIn('on Linear one issue create (and, for a blocker, its "blocked by" relation)', body)
+                self.assertIn('on Linear one issue create or one "blocked by" relation', body)
                 self.assertIn('- One blocker or follow-up issue, only when the brief gives its title, priority and labels and names the description '
-                              'and acceptance documents the requester wrote. A blocker also has a parent and a blocking issue: create it in an unstarted state '
-                              'as a sub-issue of the named parent and add the one "blocked by" relation. A follow-up has neither: create it in an unstarted state '
-                              'with no parent and no relation. Confirm the result by reading the issue back.', body)
+                              'and acceptance documents the requester wrote. A blocker also has a parent: create it in an unstarted state '
+                              'as a sub-issue of the named parent, with no relation; its one relation is a separate brief (one dependency). A follow-up has neither: create it in an unstarted state '
+                              'with no parent and no relation. Confirm the result by reading the issue back. '
+                              'One dependency, when the brief names both issues: add a "blocked by" relation from the first to the second.', body)
 
     def test_every_place_that_lists_the_task_clerk_brief_names_the_requester_field(self):
         for rel in ('templates/engineer.md', 'templates/diagnostics.md', 'templates/documentarian.md'):

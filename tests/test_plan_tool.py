@@ -2250,7 +2250,58 @@ class RobustnessTests(Base):
 
 # ---- properties of the file itself --------------------------------------------------------------
 
+# What the tool may import and which attributes of each module it may use. Anything else is a change to the statement that the
+# tool runs no other program, opens no network connection and evaluates nothing, so it has to be made here on purpose.
+ALLOWED_MODULE_ATTRIBUTES = {
+    'argparse': {'ArgumentParser'},
+    'dataclasses': {'dataclass', 'field'},
+    'hashlib': {'sha256'},
+    'json': {'dumps'},
+    'os': {'O_CLOEXEC', 'O_CREAT', 'O_DIRECTORY', 'O_EXCL', 'O_NOFOLLOW', 'O_NONBLOCK', 'O_RDONLY', 'O_WRONLY',
+           'close', 'fchmod', 'fdopen', 'fstat', 'fsync', 'getcwd', 'getpid', 'getuid', 'listdir', 'mkdir', 'open', 'path', 'rename', 'stat', 'umask',
+           'unlink', 'urandom'},
+    're': {'IGNORECASE', 'compile', 'escape', 'fullmatch'},
+    'stat': {'S_ISDIR', 'S_ISLNK', 'S_ISREG', 'S_ISVTX'},
+    'sys': {'exit', 'stderr'},
+    'unicodedata': {'category', 'unidata_version'},
+}
+ALLOWED_OS_PATH = {'abspath', 'dirname', 'isabs', 'join', 'realpath', 'split'}
+EVALUATING_CALLS = {'eval', 'exec', 'compile', '__import__', 'open', 'globals', 'locals', 'vars'}
+
+
+def outside_the_allow_list(source):
+    """Every import, module attribute or call that the source uses beyond ALLOWED_MODULE_ATTRIBUTES."""
+    tree = ast.parse(source)
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    problems, imported = [], set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name not in ALLOWED_MODULE_ATTRIBUTES or alias.asname is not None:
+                    problems.append(f'line {node.lineno}: import {alias.name}' + (f' as {alias.asname}' if alias.asname else ''))
+                else:
+                    imported.add(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            problems.append(f'line {node.lineno}: from {node.module} import ...')
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in imported and not (isinstance(parents.get(node), ast.Attribute) and parents[node].value is node):
+            problems.append(f'line {node.lineno}: the module {node.id} is used other than by attribute')
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in imported:
+            if node.attr not in ALLOWED_MODULE_ATTRIBUTES[node.value.id]:
+                problems.append(f'line {node.lineno}: {node.value.id}.{node.attr}')
+        elif (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Attribute) and isinstance(node.value.value, ast.Name)
+              and (node.value.value.id, node.value.attr) == ('os', 'path') and node.attr not in ALLOWED_OS_PATH):
+            problems.append(f'line {node.lineno}: os.path.{node.attr}')
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in EVALUATING_CALLS:
+                problems.append(f'line {node.lineno}: {node.func.id}()')
+            elif node.func.id in ('getattr', 'setattr', 'delattr') and node.args and isinstance(node.args[0], ast.Name) and node.args[0].id in imported:
+                problems.append(f'line {node.lineno}: {node.func.id}() on the module {node.args[0].id}')
+    return problems
+
+
 class SourceTests(unittest.TestCase):
+    @unittest.skipIf(sys.version_info < (3, 10), 'sys.stdlib_module_names exists from Python 3.10; the allow-list test below covers the same ground')
     def test_standard_library_only(self):
         tree = ast.parse(TOOL.read_text())
         modules = set()
@@ -2261,24 +2312,39 @@ class SourceTests(unittest.TestCase):
                 modules.add((node.module or '').split('.')[0])
         self.assertEqual(set(), modules - set(sys.stdlib_module_names))
 
-    def test_no_evaluation_or_process_execution(self):
-        tree = ast.parse(TOOL.read_text())
-        banned_names = {'eval', 'exec', 'compile', '__import__', 'open'}
-        banned_attributes = {'system', 'popen', 'Popen', 'run', 'call', 'check_output', 'check_call', 'spawnl', 'spawnv', 'execv', 'execve',
-                             'execl', 'fork', 'loads', 'load'}
-        names = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
-        attributes = {n.func.attr for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
-        self.assertEqual(set(), names & banned_names)
-        self.assertEqual(set(), attributes & banned_attributes)
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                imported = {a.name for a in node.names} | {getattr(node, 'module', None) or ''}
-                self.assertEqual(set(), imported & {'subprocess', 'socket', 'urllib', 'pickle', 'shlex', 'importlib', 'ctypes'})
+    def test_the_tool_uses_only_the_allowed_modules_os_functions_and_calls(self):
+        source = TOOL.read_text()
+        self.assertEqual([], outside_the_allow_list(source))
+        # The allow-list is not wider than the tool: each entry is used, so a removed use is noticed too.
+        used = {(n.value.id, n.attr) for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
+                and n.value.id in ALLOWED_MODULE_ATTRIBUTES}
+        self.assertEqual({(m, a) for m, attrs in ALLOWED_MODULE_ATTRIBUTES.items() for a in attrs}, used)
+        used_path = {n.attr for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Attribute)
+                     and isinstance(n.value.value, ast.Name) and (n.value.value.id, n.value.attr) == ('os', 'path')}
+        self.assertEqual(ALLOWED_OS_PATH, used_path)
+
+    def test_the_allow_list_check_flags_other_programs_networks_and_evaluation(self):
+        planted = (
+            'import subprocess', 'import socket', 'import urllib.request', 'import ctypes', 'import importlib', 'import pickle',
+            'import shlex', 'import marshal', 'import runpy', 'import multiprocessing', 'import pty', 'import http.client', 'import os as o',
+            'from os import system', 'from subprocess import run',
+            'import os\nos.system("x")', 'import os\nos.popen("x")', 'import os\nos.execv("x", [])', 'import os\nos.posix_spawn("x", [], {})',
+            'import os\nos.fork()', 'import os\nos.spawnl(0, "x")', 'import os\nos.startfile("x")', 'import os\nos.environ',
+            'import os\nos.path.expanduser("~")', 'import os\nrun = os.system', 'import os\nx = os', 'import os\ngetattr(os, "system")("x")',
+            'import json\njson.loads("{}")', 'import json\njson.load(None)', 'import sys\nsys.modules', 'import re\nre.sub',
+            'eval("1")', 'exec("1")', 'compile("1", "x", "exec")', '__import__("subprocess")', 'open("x")', 'globals()', 'vars()',
+        )
+        for source in planted:
+            with self.subTest(source=source):
+                self.assertTrue(outside_the_allow_list(source), source)
+        for source in ('import os\nos.fstat(0)', 'import os\nos.path.abspath("x")', 'import os\nos.path.realpath("x")', 'import os\nos.getcwd()', 'import json\njson.dumps({})', 'x = getattr(object(), "name", None)'):
+            with self.subTest(source=source):
+                self.assertEqual([], outside_the_allow_list(source))
 
     def test_help_documents_every_command_and_flag(self):
         proc = subprocess.run([sys.executable, '-I', str(TOOL), '--help'], capture_output=True, text=True)
         self.assertEqual(0, proc.returncode)
-        for word in ('check', 'digest', 'emit'):
+        for word in ('check', 'digest', 'emit', 'init'):
             self.assertIn(word, proc.stdout)
         proc = subprocess.run([sys.executable, '-I', str(TOOL), 'emit', '--help'], capture_output=True, text=True)
         for flag in ('--out', '--map', '--digest'):

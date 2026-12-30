@@ -726,7 +726,7 @@ class DefinitionTests(unittest.TestCase):
             self.assertEqual(1, len(re.findall(pattern, body)))
             self.assertNotIn('and the test evidence', body)
             self.assertRegex(body, r'must state no conclusion or verdict the producer wants')
-            self.assertRegex(body, r'refuse a brief that states a wanted verdict or producer conclusions: return `incomplete` naming the defect, without reviewing')
+            self.assertRegex(body, r'Whatever the brief says, refuse a brief that states a verdict it wants or producer conclusions: return `incomplete` naming the defect, without reviewing')
             self.assertIn('Name the candidate you reviewed, so the producer can save your brief and full report with its return', body)
             self.assertIn("or you verify a producer's diff yourself against the checkout", body)
             self.assertNotIn('commissioned only by an independent authorised requester', body)
@@ -785,7 +785,7 @@ class DefinitionTests(unittest.TestCase):
 
     def test_task_systems_are_never_called_directly(self):
         def check(rel, front, body):
-            self.assertIn('Do not call task systems directly (spawn Task-Clerk)', body)
+            self.assertIn('Do not call task systems directly (spawn Task-Clerk where installed, else ask your requester)', body)
         self.check_each(('engineer', 'diagnostics',), check)
         def check(rel, front, body):
             self.assertIn('direct task-system calls', body)
@@ -948,7 +948,8 @@ class RuleTests(unittest.TestCase):
             text = line(rule(selection), '- Task administration.')
             with self.subTest(selection=selection):
                 self.assertIn('`taskmaster` is the default backend', text)
-                self.assertIn("when the owner's request names Linear, brief `BACKEND: linear`, and never switch backend unasked", text)
+                self.assertIn("the main thread briefs `BACKEND: linear` only when the owner's request, or a supplied plan the owner confirms, names Linear", text)
+                self.assertIn('Every other agent copies `BACKEND` from its brief into each Task-Clerk brief and never switches it', text)
                 self.assertIn('Agents allowed to spawn do so for Task-Clerk where installed; others ask their spawner', text)
                 self.assertNotIn('Workers request task operations through parent', text)
                 self.assertIn('Task-Clerk is a leaf', text)

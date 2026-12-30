@@ -315,7 +315,7 @@ class RoleTemplateTests(unittest.TestCase):
             if role == 'reviewer' and not advanced(label):
                 with self.subTest(definition=label):
                     self.assertIn('Engineer (either tier) or Documentarian that produced the candidate', body)
-                    self.assertIn('refuse a brief that states a wanted verdict', body)
+                    self.assertIn('refuse a brief that states a verdict it wants', body)
                     self.assertNotIn('never an installed worker', body)
                     self.assertIn('Task-Clerk', body)
 

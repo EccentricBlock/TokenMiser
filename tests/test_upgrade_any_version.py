@@ -116,6 +116,13 @@ class AnyVersionTests(unittest.TestCase):
     def modes(self):
         return {p.relative_to(self.root).as_posix(): stat.S_IMODE(p.stat().st_mode) for p in self.root.rglob('*') if p.is_file()}
 
+    def directories(self):
+        """Every directory below the root, including aliases, which the file-only snapshot never shows."""
+        found = set()
+        for folder, names, _ in os.walk(self.root):
+            found.update((Path(folder) / name).relative_to(self.root).as_posix() for name in names)
+        return found
+
     def backup(self, name='recovery'):
         return Path(self.temp.name) / name
 
@@ -237,6 +244,38 @@ class AnyVersionTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual(modes, self.modes())
 
+    def test_an_upgrade_verified_without_a_snapshot_and_without_a_backup_says_it_cannot_be_undone(self):
+        notice = 'NOTICE: no recovery bundle'
+        self.installed('1.5.7.4')
+        before = self.snapshot()
+        out, _ = self.run_cli('upgrade', '--dry-run')
+        self.assertIn(notice, out)
+        self.assertIn('old release cannot be re-rendered', out)
+        self.assertIn('--backup-dir', out.split(notice, 1)[1].splitlines()[0])
+        self.assertEqual(before, self.snapshot())
+        out, _ = self.run_cli('upgrade')
+        self.assertIn(notice, out)
+        self.run_cli('check')
+        # A recovery bundle, or a snapshot-verified release, needs no such notice.
+        root = self.root
+        self.root = root / 'with-backup'
+        self.root.mkdir()
+        self.installed('1.5.7.4')
+        out, _ = self.run_cli('upgrade', '--backup-dir', str(self.backup('kept')))
+        self.assertNotIn('no recovery bundle', out)
+        self.root = root / 'snapshot'
+        self.root.mkdir()
+        self.installed('1.5.7.5')
+        out, _ = self.run_cli('upgrade')
+        self.assertNotIn('no recovery bundle', out)
+        # The override cannot run without a bundle at all.
+        self.root = root / 'override'
+        self.root.mkdir()
+        self.installed('1.5.7.4')
+        _, err = self.run_cli('upgrade', '--ignore-hashes', expected=2)
+        self.assertIn('--backup-dir', err)
+        self.root = root
+
     def test_manifest_path_lists_every_mismatch_changes_nothing_and_names_the_flag(self):
         self.installed('1.5.7.4')
         (self.root / AGENT).write_bytes((self.root / AGENT).read_bytes() + b'\nlocal edit')
@@ -245,6 +284,41 @@ class AnyVersionTests(unittest.TestCase):
         self.assertIn(f'{I.ENGINEER} (missing)', err)
         self.assertIn('--ignore-hashes', err)
         self.assertIn('no snapshot', err)
+
+    def test_adding_task_clerk_to_a_configuration_without_task_settings_says_it_inherits_host_tools_and_grants_no_more(self):
+        notice = 'this upgrade adds Task-Clerk to a configuration that records no task settings'
+        self.installed('1.5.7.5', roles=('reviewer',))
+        old = F.read_manifest(self.root)['config']
+        self.assertEqual(['investigator', 'reviewer'], F.read_manifest(self.root)['roles'])
+        for key in ('task_tools', 'task_mcp_mode', 'task_mcp_servers'):
+            self.assertNotIn(key, old)
+        out, _ = self.run_cli('upgrade', '--agents', 'all', '--dry-run')
+        self.assertIn(notice, out)
+        self.assertIn('inherits the host', out.split(notice, 1)[1].splitlines()[0])
+        self.assertIn('--task-mcp-servers', out.split(notice, 1)[1].splitlines()[0])
+        out, _ = self.run_cli('upgrade', '--agents', 'all')
+        self.assertIn(notice, out)
+        # What is granted is unchanged: the host-inherited selection that the upgrade always produced here.
+        config = F.read_manifest(self.root)['config']
+        self.assertEqual('legacy', config['task_mcp_mode'])
+        self.assertEqual('host-inherited', I.mcp_selection(I.TASK_CLERK, config)['mode'])
+        # No notice when Task-Clerk was already installed, when its settings are chosen, or when it is not added.
+        sparse = {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(I.MCP)}
+        inherited = {**sparse, 'inherit_mcp': True, 'legacy_inherit': True}
+        for name, version, schema, config, roles, options in (
+                ('already', '1.5.7.5', 4, None, ('all',), ()), ('already-explicit-agents', '1.5.7.5', 4, None, ('all',), ('--agents', 'all')),
+                ('already-sparse-unknown-release', '9.9', 4, sparse, ('all',), ()), ('already-sparse-older-shape', '1.5.4', 2, sparse, ('all',), ()),
+                ('already-host-inherited', '1.5.7.4', 4, inherited, ('all',), ()), ('already-alone', '1.5.7.5', 4, sparse, ('task-clerk',), ('--dry-run',)),
+                ('chosen', '1.5.7.5', 4, None, ('reviewer',), ('--agents', 'all', '--task-mcp-servers', 'tasks')),
+                ('not-added', '1.5.7.5', 4, None, ('reviewer',), ())):
+            with self.subTest(case=name):
+                root = self.root
+                self.root = root / name
+                self.root.mkdir()
+                self.installed(version, roles=roles, config=config, schema=schema)
+                out, _ = self.run_cli('upgrade', *options)
+                self.assertNotIn(notice, out)
+                self.root = root
 
     def test_registered_version_never_falls_through_to_the_weaker_manifest_check(self):
         self.installed('1.5.7.5')
@@ -265,6 +339,53 @@ class AnyVersionTests(unittest.TestCase):
         err = self.refuse(contains=f'{AGENT} (modified)')
         self.assertIn(f'{I.ENGINEER} (missing)', err)
         self.assertIn('--ignore-hashes', err)
+
+    def test_a_registered_version_that_matches_none_of_its_snapshots_says_so_and_names_the_override(self):
+        self.installed('1.5.7.5')
+        path = self.root / AGENT
+        path.write_bytes(path.read_bytes() + b'\nforged')
+        obj = F.read_manifest(self.root)
+        obj['files'][AGENT] = sha256(path.read_bytes())
+        F.write_manifest(self.root, obj)
+        for flags in ((), ('--dry-run',)):
+            err = self.refuse('--backup-dir', str(self.backup('forged')), *flags)
+            self.assertIn('release 1.5.7.5 is registered, but this installation matches none of its snapshots', err)
+            self.assertIn('--ignore-hashes', err)
+            self.assertNotIn('has no snapshot', err)
+        # The refusal stays a refusal: the manifest's own checksums are never accepted for a registered version.
+        self.assertIn(b'forged', path.read_bytes())
+
+    def test_a_missing_or_unreadable_snapshot_names_the_archive_and_the_override_instead_of_an_errno(self):
+        for label in ('1.5.7.5', '1.5.8-RC6'):
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as folder:
+                empty = Path(folder)
+                with self.assertRaises(ValueError) as raised:
+                    with U.renderer(empty, label):
+                        pass
+                message = str(raised.exception)
+                self.assertIn(f'compat/{label}.zip', message)
+                self.assertIn('--ignore-hashes', message)
+                self.assertNotIn('Errno', message)
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'compat/1.5.7.5.zip').mkdir(parents=True)
+            with self.assertRaises(ValueError) as raised:
+                with U.renderer(Path(folder), '1.5.7.5'):
+                    pass
+            self.assertIn('compat/1.5.7.5.zip', str(raised.exception))
+            self.assertIn('--ignore-hashes', str(raised.exception))
+        # End to end: an installer whose release archive lost compat/ refuses the upgrade of a registered version.
+        self.installed('1.5.7.5')
+        before = self.snapshot()
+        with tempfile.TemporaryDirectory() as folder:
+            fake = Path(folder)
+            (fake / 'scripts').mkdir()
+            shutil.copy(BASE / 'scripts/upgrade.py', fake / 'scripts/upgrade.py')
+            with patch.object(I, 'BASE', fake):
+                _, err = self.run_cli('upgrade', expected=2)
+        self.assertIn('compat/1.5.7.5.zip', err)
+        self.assertIn('--ignore-hashes', err)
+        self.assertNotIn('Errno', err)
+        self.assertEqual(before, self.snapshot())
 
     def test_older_and_unknown_versions_take_the_manifest_path_and_announce_direction(self):
         for version, schema, direction in (('1.5.4', 2, 'older'), ('1.5.8-RC9', 4, 'older'), ('9.9', 4, 'newer'), ('local-build', 4, None)):
@@ -411,6 +532,23 @@ class AnyVersionTests(unittest.TestCase):
         err = self.refuse(contains='use install')
         self.assertEqual({}, self.snapshot())
         self.refuse('--backup-dir', str(self.backup()), '--ignore-hashes', contains='use install')
+
+    def test_a_foreign_product_manifest_is_refused_with_every_file_intact_even_with_the_flag(self):
+        for version in ('1.5.7.4', '1.5.7.5'):
+            with self.subTest(version=version):
+                root = self.root
+                self.root = root / version
+                self.root.mkdir()
+                self.installed(version)
+                obj = F.read_manifest(self.root)
+                obj['product'] = 'Foreign'
+                F.write_manifest(self.root, obj)
+                # Nothing else is wrong, so only the product can cause the refusal.
+                self.refuse_both(contains='Unsupported predecessor ownership')
+                obj['product'] = 'TokenMiser'
+                F.write_manifest(self.root, obj)
+                self.run_cli('upgrade')
+                self.root = root
 
     # ---- paths a manifest may name ----------------------------------------------------------
 
@@ -618,6 +756,52 @@ class AnyVersionTests(unittest.TestCase):
         agents.symlink_to(moved)
         self.refuse_both(contains='directory alias')
 
+    def aliases(self):
+        return {name: os.readlink(self.root / '.claude' / name) for name in ('agents', 'skills') if (self.root / '.claude' / name).is_symlink()}
+
+    def test_the_supported_alias_layout_upgrades_on_the_manifest_and_override_paths_and_rolls_back_exactly(self):
+        for kind, version, flag in (('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',)),
+                                    ('manifest-unknown', '1.5.9', ()), ('flag-absolute', '1.5.7.4', ('--ignore-hashes',))):
+            with self.subTest(kind=kind):
+                root = self.root
+                self.root = root / kind
+                self.root.mkdir()
+                self.shared(absolute=kind.endswith('absolute'))
+                self.write('.agents/agents/custom.md', '---\nname: custom\n---\nKeep')
+                self.installed(version)
+                if flag:
+                    (self.root / AGENT).write_bytes((self.root / AGENT).read_bytes() + b'\nlocal edit')
+                physical = '.agents/agents/investigator.md'  # the file listing shows the physical path
+                before, modes, folders, links = self.snapshot(), self.modes(), self.directories(), self.aliases()
+                self.assertEqual(2, len(links))
+                self.assertEqual(I.ALIASES, F.read_manifest(self.root)['layout'])
+                backup = self.backup(kind)
+                out, _ = self.run_cli('upgrade', '--backup-dir', str(backup), *flag)
+                self.assertIn('ALIAS: .claude/agents -> .agents/agents', out)
+                self.run_cli('check')
+                self.assertEqual(links, self.aliases())
+                self.assertEqual(I.ALIASES, F.read_manifest(self.root)['layout'])
+                self.assertTrue((self.root / AGENT).samefile(self.root / '.agents/agents/investigator.md'))
+                self.assertEqual(I.VERSION, F.read_manifest(self.root)['version'])
+                self.assertEqual(before['.agents/agents/custom.md'], self.snapshot()['.agents/agents/custom.md'])
+                self.assertNotEqual(before[physical], self.snapshot()[physical])
+                self.run_cli('rollback', '--backup-dir', str(backup))
+                self.assertEqual(before, self.snapshot())
+                self.assertEqual(modes, self.modes())
+                self.assertEqual(folders, self.directories())
+                self.assertEqual(links, self.aliases())
+                self.root = root
+
+    def test_a_layout_that_differs_from_the_recorded_one_is_refused_on_the_manifest_and_override_paths(self):
+        self.installed('1.5.7.4')
+        # The manifest recorded physical directories; the directories have since become aliases.
+        for name in ('agents', 'skills'):
+            physical = self.root / '.agents' / name
+            physical.parent.mkdir(exist_ok=True)
+            (self.root / '.claude' / name).rename(physical)
+            (self.root / '.claude' / name).symlink_to('../.agents/' + name, target_is_directory=True)
+        self.refuse_both(contains='layout changed')
+
     def test_the_workspace_lock_is_never_bypassed(self):
         self.installed('1.5.7.4')
         with I.workspace_lock(self.root):
@@ -792,6 +976,83 @@ class AnyVersionTests(unittest.TestCase):
         self.assertTrue((self.root / I.RULE).exists())
         self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.snapshot())
+
+    def test_rollback_removes_the_directories_the_upgrade_created_and_keeps_every_other_one(self):
+        for kind, version, flag in (('snapshot', '1.5.7.5', ()), ('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
+            with self.subTest(kind=kind):
+                root = self.root
+                self.root = root / kind
+                self.root.mkdir()
+                self.block_install(version=version)
+                before, folders, backup = self.snapshot(), self.directories(), self.backup(kind)
+                self.assertNotIn('.claude/rules', folders)
+                self.run_cli('upgrade', '--claude-rule', '--backup-dir', str(backup), *flag)
+                self.assertIn('.claude/rules', self.directories() - folders)
+                record = json.loads((backup / 'recovery.json').read_bytes())['record']
+                self.assertEqual(['.claude/rules'], record['created_directories'])
+                self.run_cli('rollback', '--backup-dir', str(backup), '--dry-run')
+                self.assertIn('.claude/rules', self.directories())
+                self.run_cli('rollback', '--backup-dir', str(backup))
+                self.assertEqual(before, self.snapshot())
+                self.assertEqual(folders, self.directories())
+                self.root = root
+        # A directory that was already there, even empty, is not the upgrade's to remove.
+        self.root = root / 'existing'
+        self.root.mkdir()
+        self.block_install()
+        (self.root / '.claude/rules').mkdir()
+        folders, backup = self.directories(), self.backup('existing')
+        self.run_cli('upgrade', '--claude-rule', '--backup-dir', str(backup))
+        self.assertEqual([], json.loads((backup / 'recovery.json').read_bytes())['record']['created_directories'])
+        self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertEqual(folders, self.directories())
+        self.root = root
+
+    def test_rollback_after_an_interrupted_upgrade_and_in_an_alias_layout_leaves_no_created_directory(self):
+        class Crash(BaseException):
+            pass
+        self.shared()
+        self.installed('1.5.7.5', roles=('reviewer',))
+        before, folders, backup = self.snapshot(), self.directories(), self.backup('alias')
+        original = I.put
+        def crash(root_, rel, data, mode=None):
+            original(root_, rel, data, mode)
+            if rel.startswith('.claude/skills/tokenmiser-tasks/references/'):
+                raise Crash()
+        with patch.object(I, 'put', side_effect=crash), self.assertRaises(Crash):
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                I.main(['upgrade', '--target', str(self.root), '--backup-dir', str(backup), '--agents', 'all'])
+        self.assertTrue(self.directories() - folders)
+        self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(folders, self.directories())
+        # The same upgrade completed, then rolled back.
+        backup = self.backup('alias-complete')
+        self.run_cli('upgrade', '--backup-dir', str(backup), '--agents', 'all')
+        created = json.loads((backup / 'recovery.json').read_bytes())['record']['created_directories']
+        self.assertIn('.agents/skills/tokenmiser-tasks/references', created)
+        self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(folders, self.directories())
+
+    def test_a_failed_apply_leaves_no_directory_it_created(self):
+        self.block_install()
+        before, folders, backup = self.snapshot(), self.directories(), self.backup()
+        original = I.put
+        for fail_at in range(1, 13):
+            with self.subTest(fail_at=fail_at):
+                count = []
+                def failing(root_, rel, data, mode=None):
+                    count.append(rel)
+                    if len(count) == fail_at:
+                        raise OSError('simulated write failure')
+                    original(root_, rel, data, mode)
+                with patch.object(I, 'put', side_effect=failing):
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(2, I.main(['upgrade', '--target', str(self.root), '--claude-rule', '--backup-dir', str(backup)]))
+                self.assertEqual(before, self.snapshot())
+                self.assertEqual(folders, self.directories())
+                shutil.rmtree(backup)
 
     def test_a_structural_failure_in_the_block_is_refused_even_with_the_flag(self):
         begin, end, anchor = I.BEGIN, I.END, I.ANCHOR
@@ -969,6 +1230,18 @@ class AnyVersionTests(unittest.TestCase):
         self.assertEqual('\\x1b[31m\\x07\\x0d\\x00\\x9b\\x7f', I.display('\x1b[31m\x07\r\x00\x9b\x7f'))
         self.assertEqual('plain text, ünïcode ✓', I.display('plain text, ünïcode ✓'))
 
+    def test_display_also_escapes_format_line_separator_and_paragraph_separator_characters(self):
+        cases = {'\u202e': '\\u202e', '\u2066': '\\u2066', '\u200b': '\\u200b', '\u200d': '\\u200d', '\ufeff': '\\ufeff',
+                 '\u00ad': '\\xad', '\u2028': '\\u2028', '\u2029': '\\u2029', '\U000e0041': '\\U000e0041'}
+        for char, shown in cases.items():
+            with self.subTest(char=shown):
+                self.assertEqual(f'a{shown}b', I.display(f'a{char}b'))
+        # Reordering and separator characters cannot reach a terminal or log line unescaped.
+        hostile = 'safe\u202eevil\u2028new line\u2029paragraph\u2066x'
+        self.assertEqual('safe\\u202eevil\\u2028new line\\u2029paragraph\\u2066x', I.display(hostile))
+        # Printable text, newlines and tabs are unchanged.
+        self.assertEqual('plain \u00fcn\u00efcode \u2713 \u65e5\u672c\n\t', I.display('plain \u00fcn\u00efcode \u2713 \u65e5\u672c\r\n\t'))
+
     def test_the_old_block_is_printed_escaped_but_stored_and_restored_exactly(self):
         for newline in ('\n', '\r\n'):
             with self.subTest(newline=newline):
@@ -1072,7 +1345,11 @@ class AnyVersionTests(unittest.TestCase):
                 rewrite(**changes)
                 self.run_cli('rollback', '--backup-dir', str(backup), expected=2)
                 self.assertEqual(after, self.snapshot())
+        # A real format 1 record has neither a verification kind nor a directory list.
         rewrite(format=1, verification=None)
+        self.run_cli('rollback', '--backup-dir', str(backup), expected=2)
+        self.assertEqual(after, self.snapshot())
+        rewrite(format=1, verification=None, created_directories=None)
         self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.snapshot())
 
@@ -1114,6 +1391,150 @@ class AnyVersionTests(unittest.TestCase):
                 self.run_cli('rollback', '--backup-dir', str(backup))
                 self.assertEqual(before, self.snapshot())
                 self.root = root
+
+    def forge(self, backup, edit):
+        """Change the recovery record and recompute its digest, as someone who can write the private file could."""
+        file = backup / 'recovery.json'
+        record = json.loads(file.read_bytes())['record']
+        edit(record)
+        file.write_text(json.dumps({'record': record, 'sha256': U.plan_digest(record)}))
+
+    def test_a_tampered_recovery_record_is_refused_on_every_path_even_with_its_digest_recomputed(self):
+        def entry(record, path):
+            return next(e for e in record['entries'] if e['path'] == path)
+
+        def add_path(path):
+            return lambda r: r['entries'].append({'path': path, 'before': None, 'after': U.encoded(b'x'), 'before_mode': None, 'after_mode': 0o600})
+
+        def duplicate(record):
+            record['entries'].append(dict(record['entries'][0]))
+
+        def change_mode(record):
+            entry(record, AGENT)['after_mode'] = 0o777
+
+        def drop_state(record):
+            record['entries'] = [e for e in record['entries'] if e['path'] != I.STATE]
+
+        def other_destination_manifest(record):
+            state = entry(record, I.STATE)
+            obj = json.loads(U.decode(state['after']))
+            obj['version'] = '9.9'
+            state['after'] = U.encoded(json.dumps(obj, sort_keys=True).encode())
+
+        def forged_after(record):
+            entry(record, AGENT)['after'] = U.encoded(b'forged destination bytes')
+
+        def directories(value):
+            return lambda r: r.__setitem__('created_directories', value)
+
+        cases = (('path outside the managed set', add_path('docs/unrelated.md'), 'Invalid or duplicate recovery path'),
+                 ('path above the root', add_path('../outside.md'), 'Invalid or duplicate recovery path'),
+                 ('duplicate path', duplicate, 'Invalid or duplicate recovery path'),
+                 ('changed mode', change_mode, 'changes existing modes'),
+                 ('no ownership manifest', drop_state, 'Missing predecessor or destination ownership manifest'),
+                 ('other destination release', other_destination_manifest, 'Invalid recovery destination manifest'),
+                 ('other harness', lambda r: r.__setitem__('root', '/somewhere/else'), 'different release, harness or layout'),
+                 ('other layout', lambda r: r.__setitem__('layout', {'.claude/agents': '.agents/agents', '.claude/skills': '.agents/skills'}), 'different release, harness or layout'),
+                 ('unrelated directory to remove', directories(['unrelated']), 'Invalid recovery directory list'),
+                 ('the root itself', directories(['.']), 'Invalid recovery directory list'),
+                 ('directory above the root', directories(['../elsewhere']), 'Invalid recovery directory list'),
+                 ('absolute directory', directories(['/tmp']), 'Invalid recovery directory list'),
+                 ('directory list that is not a list', directories('.claude'), 'Invalid recovery directory list'),
+                 ('non-string directory', directories([1]), 'Invalid recovery directory list'),
+                 ('duplicate directory', directories(['.claude/rules', '.claude/rules']), 'Invalid recovery directory list'),
+                 ('forged destination bytes', forged_after, {'snapshot': 'does not reproduce exact trusted ownership transition',
+                                                             'manifest': 'Recovery refused modified or unexpected file: ' + AGENT,
+                                                             'flag': 'Recovery refused modified or unexpected file: ' + AGENT}))
+        for kind, version, flag in (('snapshot', '1.5.7.5', ()), ('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
+            root = self.root
+            self.root = root / kind
+            self.root.mkdir()
+            (self.root / 'unrelated').mkdir()
+            self.block_install(version=version)
+            before, folders, backup = self.snapshot(), self.directories(), self.backup(kind)
+            self.run_cli('upgrade', '--claude-rule', '--backup-dir', str(backup), *flag)
+            after, after_folders = self.snapshot(), self.directories()
+            genuine = (backup / 'recovery.json').read_bytes()
+            for name, edit, message in cases:
+                with self.subTest(kind=kind, case=name):
+                    self.forge(backup, edit)
+                    _, err = self.run_cli('rollback', '--backup-dir', str(backup), expected=2)
+                    self.assertIn(message[kind] if isinstance(message, dict) else message, err)
+                    self.assertEqual(after, self.snapshot())
+                    self.assertEqual(after_folders, self.directories())
+                    (backup / 'recovery.json').write_bytes(genuine)
+            self.run_cli('rollback', '--backup-dir', str(backup))
+            self.assertEqual(before, self.snapshot())
+            self.assertEqual(folders, self.directories())
+            self.assertTrue((self.root / 'unrelated').is_dir())
+            self.root = root
+
+    def test_rollback_dry_run_lists_the_directories_it_would_remove_and_removes_nothing(self):
+        self.block_install()
+        before, backup = self.snapshot(), self.backup()
+        self.run_cli('upgrade', '--claude-rule', '--backup-dir', str(backup))
+        after, folders = self.snapshot(), self.directories()
+        out, _ = self.run_cli('rollback', '--backup-dir', str(backup), '--dry-run')
+        self.assertIn('REMOVE DIRECTORY IF EMPTY: .claude/rules/', out)
+        self.assertIn('Dry run: no files changed.', out)
+        self.assertEqual((after, folders), (self.snapshot(), self.directories()))
+        out, _ = self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertIn('REMOVE: .claude/rules/ (empty directory the upgrade created)', out)
+        self.assertNotIn('IF EMPTY', out)
+        self.assertEqual(before, self.snapshot())
+        # An upgrade that created no directory lists none.
+        root = self.root
+        self.root = root / 'none'
+        self.root.mkdir()
+        self.installed('1.5.7.4')
+        backup = self.backup('none')
+        self.run_cli('upgrade', '--backup-dir', str(backup))
+        out, _ = self.run_cli('rollback', '--backup-dir', str(backup), '--dry-run')
+        self.assertNotIn('DIRECTORY', out)
+        self.root = root
+
+    def test_a_forged_directory_list_cannot_remove_a_directory_that_is_not_empty(self):
+        root = self.root
+        for name in ('one non-empty ancestor', 'every ancestor'):
+            with self.subTest(case=name):
+                self.root = root / name.replace(' ', '-')
+                self.root.mkdir()
+                self.block_install()
+                before, backup = self.snapshot(), self.backup(name.replace(' ', '-'))
+                self.run_cli('upgrade', '--claude-rule', '--backup-dir', str(backup))
+                record = json.loads((backup / 'recovery.json').read_bytes())['record']
+                # The largest list a record may hold: every distinct ancestor directory of a recorded file, once each.
+                ancestors = sorted({parent.relative_to(self.root).as_posix() for e in record['entries'] for parent in I.safe(self.root, e['path']).parents
+                                    if parent != self.root and self.root in parent.parents}, key=lambda t: (t.count('/'), t))
+                self.assertIn('.claude', ancestors)
+                self.assertGreater(len(ancestors), 3)
+                listed = ['.claude'] if name == 'one non-empty ancestor' else ancestors
+                self.forge(backup, lambda r: r.__setitem__('created_directories', listed))
+                self.run_cli('rollback', '--backup-dir', str(backup))
+                self.assertEqual(before, self.snapshot())
+                for directory in ancestors:
+                    # Only the directory that the genuine list names may go, and only when the forged list names it too.
+                    self.assertEqual(directory not in listed or directory != '.claude/rules', (self.root / directory).is_dir(), directory)
+        self.root = root
+
+    def test_remove_empty_directories_skips_symbolic_links_and_non_empty_directories(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / 'root'
+            outside = Path(folder) / 'outside'
+            (root / 'real/empty').mkdir(parents=True)
+            (root / 'real/full').mkdir()
+            (root / 'real/full/file').write_text('x')
+            (root / 'a/b/c').mkdir(parents=True)
+            (outside / 'inner').mkdir(parents=True)
+            (root / 'link').symlink_to(outside, target_is_directory=True)
+            (root / 'leaf-link').symlink_to(outside / 'inner', target_is_directory=True)
+            removed = I.remove_empty_directories(root, ['link/inner', 'leaf-link', 'real/full', 'real/empty', 'missing', 'a/b', 'a/b/c', 'a'])
+            self.assertEqual({'real/empty', 'a/b/c', 'a/b', 'a'}, set(removed))
+            self.assertEqual(['a/b/c', 'a/b', 'a'], [r for r in removed if r.startswith('a')])  # deepest first
+            self.assertTrue((outside / 'inner').is_dir())      # reached only through a link: left alone
+            self.assertTrue((root / 'link').is_symlink() and (root / 'leaf-link').is_symlink())
+            self.assertTrue((root / 'real/full/file').is_file())
+            self.assertFalse((root / 'real/empty').exists())
 
     def test_an_interrupted_manifest_or_flag_upgrade_is_recovered_exactly(self):
         class Crash(BaseException):

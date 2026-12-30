@@ -27,7 +27,7 @@ flowchart TD
     T --> R[Independent review / acceptance]
 ```
 
-Haiku 5.5 High handles routine evidence-backed documentation maintenance. This is not an authority to set architecture, security policy, financial invariants or new requirements. The requester retains all such decisions and final acceptance. Documentarian may spawn Investigator, Reviewer and Task-Clerk where installed, and no other child; see [spawn rights](specialist-routing.md#spawn-rights). It may commission one review of its own candidate only under the [self-commission safeguards](specialist-routing.md#self-commission-safeguards), and the parent verifies that verdict before accepting the documentation. When every safeguard is evidenced, the verdict satisfies the review gate for that candidate; it is not acceptance. Task-Clerk is used only to read the briefed ticket and, if briefed, to post one handback comment under `REQUESTER: producer`; it makes no other ticket write. Closing needs the main thread's instruction or a Coordinator's closure grant. Direct MCP query access avoids unnecessary delegation for targeted graph lookups.
+Haiku 5.5 High handles routine evidence-backed documentation maintenance. This is not an authority to set architecture, security policy, financial invariants or new requirements. The requester retains all such decisions and final acceptance. Documentarian may spawn Investigator, Reviewer and Task-Clerk where installed, and no other child; see [spawn rights](specialist-routing.md#spawn-rights). It may commission one review of its own candidate only under the [self-commission safeguards](specialist-routing.md#self-commission-safeguards), and the parent verifies that verdict before accepting the documentation. Its brief to that Reviewer says `PRODUCER: yes`; a level-3 Reviewer gets the task text rather than an ID, and a brief that gives only an ID also carries `BACKEND`, `PROJECT` and `LEVEL`. When every safeguard is evidenced, the verdict satisfies the review gate for that candidate; it is not acceptance. A rule file other than the delegation rule, or a brief, that reserves commissioning reviews for another agent or forbids producer-commissioned review outranks this: the Documentarian returns the gate pending for that agent. Task-Clerk is used only to read the briefed ticket and, if the brief says `POST COMMENT: yes`, to post one handback comment under `REQUESTER: producer`. Each Task-Clerk brief copies `BACKEND`, `PROJECT`, `ACTOR` and the ticket ID from the Documentarian's brief, and the comment text is a `0600` file beside its handoff file. It makes no other ticket write. Closing needs the main thread's instruction or a Coordinator's closure grant. Direct MCP query access avoids unnecessary delegation for targeted graph lookups.
 
 ## Installation and invocation
 
@@ -45,6 +45,8 @@ This resolves Investigator and Documentarian only; it replaces the complete desi
 
 > Update docs/api-usage.md from the approved API contract and current implementation; preserve warnings and version applicability. Only this file is writable. Verify names, inputs, return values and errors against source; report unresolved discrepancies and unrun checks. Parent supplies verified baseline and actual test evidence.
 
+An [Engineer](engineering.md#documentation) commissions Documentarian for the documentation its criteria require: a `Docs:` criterion, or a document outside its write scope. The Engineer gives it exclusive document paths, the approved decisions and the actual change, and never hands it code, configuration or agent instructions.
+
 ## Permissions and handoff
 
 | Capability | Boundary |
@@ -52,7 +54,7 @@ This resolves Investigator and Documentarian only; it replaces the complete desi
 | Native tools | Inherited, except NotebookEdit; Agent kept but limited by instruction to Investigator, Task-Clerk and Reviewer for a self-commissioned review only; Bash inherited by default |
 | Direct MCP | Host-inherited by default; explicit selection optional |
 | Skill and ToolSearch | Available when supported; Agent children are limited by instruction, not by host type filtering |
-| Writes | Explicit non-executable documentation paths only, by instruction and effective permissions |
+| Writes | Explicit non-executable documentation paths only, plus its own handoff file and the comment file beside it (`chmod 600` on the comment file is allowed), by instruction and effective permissions |
 | Decisions | Document approved decisions, never invent or approve them |
 | Validation | Read-back and source comparison; parent runs executable checks |
 
@@ -93,7 +95,7 @@ For the supplied disposable fixture, copy `tests/fixtures/documentarian-demo` ou
 python3 -B tests/documentarian_oracle.py /path/to/disposable/documentarian-demo
 ```
 
-The checker compares the fixture file inventory and protected bytes, checks the credential warning and known stale phrase, and rejects linked/oversized/non-UTF-8 candidate README files. It does not execute candidate code or follow Markdown links. Exit 0 means the limited mechanical checks passed; exit 1 means those checks found differences; exit 2 means invalid/unreadable input. Independently apply the returned semantic rubric (including exact API contract, contradictory text, scope, warnings, source evidence and unverified runtime claims). A paraphrase or an adversarial answer may evade or trigger a literal check: this is not an automatic semantic grader or a filesystem sandbox. Use a trusted idle disposable fixture, not a live or adversarial workspace. No live Haiku test was run by this release.
+The checker compares the fixture file inventory and protected bytes, checks the credential warning and known stale phrase, and rejects linked/oversized/non-UTF-8 candidate README files. It does not execute candidate code or follow Markdown links. Exit 0 means the limited mechanical checks passed; exit 1 means those checks found differences; exit 2 means invalid/unreadable input. Independently apply the returned semantic rubric (including exact API contract, contradictory text, scope, warnings, source evidence and unverified runtime claims). A paraphrase or an adversarial answer may evade or trigger a literal check: this is not an automatic semantic grader or a filesystem sandbox. Use a trusted idle disposable fixture, not a live or adversarial workspace. The 2026-12-30 trials, recorded in [runtime validation](runtime-validation.md#2026-12-30-live-trials), used Documentarian on Haiku 5.5 on a fixture project; the repository's Documentarian fixture was not used, so no live Haiku test of it was run by this release.
 
 The mechanical fixture checker now compares directory entries, file type and modes as well as protected bytes, including unexpected empty directories. A mode-only change to README is not a valid documentation update. It uses bounded no-follow file reads, but still assumes a trusted idle fixture and requires independent semantic assessment.
 

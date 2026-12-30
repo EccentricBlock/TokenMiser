@@ -14,7 +14,8 @@ A pass is not proof that every statement is right. These claims are enforced onl
   not read.
 - spawn rights: the spawn table, the two delegation graphs, the native-capability table, and sentences of the form
   "X may spawn A, B and C", "X Agent limited by instruction to ...", and "X are leaves". Other wording is not read.
-- counts: a number word or digit directly before "definitions", "definition identities" or "groups", plus the
+- counts: a number word or digit directly before "definitions", "definition identities", "groups", "combinations" or
+  "selections" (the last two are the number of non-empty group selections), plus the
   few fixed sentences named in check_counts. A count in any other phrasing is not read.
 - versions: "TokenMiser vX (" or "TokenMiser vX." statements, "machine identity", "installer X, release ID" and
   "release ID" statements, the README title and the newest CHANGELOG heading. A version in other prose is not read.
@@ -548,6 +549,11 @@ def check_counts(docs, facts):
                 found += 1
                 if said != expected:
                     problems.append(f'{rel}:{n}: says {m[0]!r}, the code has {expected}')
+            for m in re.finditer(r'\b(' + '|'.join(NUMBERS) + r'|\d+)\b[ -](?:group )?(?:combinations|selections)\b', line):
+                found += 1
+                said = NUMBERS[m[1]] if m[1] in NUMBERS else int(m[1])
+                if said != 2 ** groups - 1:
+                    problems.append(f'{rel}:{n}: says {m[0]!r}, the code has {2 ** groups - 1} selections for {groups} groups')
             for m in re.finditer(r'`tasks` is an? (\w+) `--agents` group', line):
                 found += 1
                 if ORDINALS.get(m[1]) != facts.groups.index('tasks') + 1:
@@ -1113,6 +1119,20 @@ class FixtureTests(unittest.TestCase):
         self.assertDetected(found, 'groups', 'agent-start-here.md', 'eight')
         found = self.damaged('docs/task-workflow.md', 'depends on the six other groups', 'depends on the five other groups')
         self.assertDetected(found, 'groups', 'docs/task-workflow.md', 'five')
+
+    def test_number_of_group_combinations_and_selections_in_prose(self):
+        every = 2 ** len(self.facts.groups) - 1
+        stale = every - 64  # the count before the seventh group
+        for said, number, kept in ((f'all {stale} group combinations', stale, False), (f'the {stale} group selections', stale, False),
+                                   (f'{stale} selections of seven groups', stale, False), (f'all {every} group combinations', every, True),
+                                   (f'the {every} group selections', every, True), (f'{every} selections of seven groups', every, True)):
+            with self.subTest(said=said):
+                files = dict(self.files)
+                files['docs/limitations.md'] += f'\nThe installer tests cover {said}.\n'
+                fresh = set(self.check_copy(files)['groups']) - set(self.baseline['groups'])
+                self.assertEqual(not kept, bool(fresh), fresh)
+                if not kept:
+                    self.assertTrue(any(f"says '{number}" in p and f'the code has {every}' in p for p in fresh), fresh)
 
     def test_per_group_agent_counts_in_prose(self):
         found = self.damaged('SKILL.md', 'which hold 1, 2, 2, 2, 1 and 1 agents', 'which hold 1, 2, 3, 2, 1 and 1 agents')

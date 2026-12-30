@@ -5,14 +5,18 @@ import json
 import io
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 from pathlib import Path
 import test_install as helpers
+import upgrade_fixtures as F
 
 I, BASE = helpers.I, helpers.BASE
 spec = importlib.util.spec_from_file_location('verify_evidence', BASE / 'templates/verify_evidence.py')
@@ -165,33 +169,105 @@ class CleanReleaseTests(unittest.TestCase):
 
 
 PRIVATE_PATHS = ('skills/taskmaster', 'scratchpad')
+ARCHIVE_PREFIX = 'tokenmiser/'
+
+
+def documented_archive_pathspecs(section):
+    """The pathspecs of the `git archive` command that the release checklist shows: the words after `--`."""
+    flat = section.replace('\\\n', ' ')
+    for line in flat.splitlines():
+        words = shlex.split(line) if 'archive' in line and ' -- ' in line else []
+        if words[:1] == ['git'] and 'archive' in words and '--' in words:
+            return words[words.index('--') + 1:]
+    raise AssertionError('the release checklist shows no `git archive ... -- <pathspecs>` command')
+
+
+def missing_exclusions(pathspecs):
+    """The private paths that the pathspecs fail to exclude."""
+    return [path for path in PRIVATE_PATHS if f':(exclude){path}' not in pathspecs]
+
+
+def snapshot_problems(members, registry):
+    """Every registered compatibility snapshot must be an archive member with the registered digest.
+
+    ``members`` maps archive member names to their bytes (or None when only the name is known).
+    """
+    problems = []
+    for label, (_, digest, _) in sorted(registry.items()):
+        name = f'{ARCHIVE_PREFIX}compat/{label}.zip'
+        if name not in members:
+            problems.append(f'{name}: missing from the archive')
+        elif members[name] is not None and hashlib.sha256(members[name]).hexdigest() != digest:
+            problems.append(f'{name}: digest differs from the registered one')
+    return problems
 
 
 class ArchiveBoundaryTests(unittest.TestCase):
-    """The private `skills/taskmaster` and `scratchpad/` must never reach a release archive."""
+    """The private `skills/taskmaster` and `scratchpad/` must never reach a release archive, and `compat/` must."""
 
     @staticmethod
     def checklist():
         text = (BASE / 'docs/maintenance.md').read_text(encoding='utf-8')
         return text.split('\n## Release checklist\n', 1)[1].split('\n## ', 1)[0]
 
-    def test_release_checklist_builds_with_git_archive_and_excludes_the_private_paths(self):
-        section = self.checklist()
-        self.assertIn('git archive', section)
-        sentences = re.split(r'(?<=[.;])\s+|\n', section)
-        for private in ('skills/taskmaster', 'scratchpad'):
-            with self.subTest(path=private):
-                by_pathspec = re.search(r':\(exclude\)' + re.escape(private) + r'/?[\'"\s]', section)
-                by_sentence = any(private in x and re.search(r'\b(exclude|never be in|omit)', x, re.I) for x in sentences)
-                self.assertTrue(by_pathspec or by_sentence, f'the checklist must name {private} as excluded from the archive')
-
-    def test_git_archive_of_head_carries_no_file_under_the_private_paths(self):
+    @staticmethod
+    def git_top():
         git = shutil.which('git')
         if git is None:
-            self.skipTest('git is not installed')
+            raise unittest.SkipTest('git is not installed')
         top = subprocess.run([git, '-C', str(BASE), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
         if top.returncode != 0 or Path(top.stdout.strip()).resolve() != BASE.resolve():
-            self.skipTest('the source tree is not the top of a git work tree (an extracted archive)')
+            raise unittest.SkipTest('the source tree is not the top of a git work tree (an extracted archive)')
+        return git
+
+    def test_the_documented_archive_command_excludes_each_private_path_by_pathspec(self):
+        pathspecs = documented_archive_pathspecs(self.checklist())
+        self.assertIn('.', pathspecs)
+        self.assertEqual([], missing_exclusions(pathspecs))
+
+    def test_removing_a_documented_pathspec_makes_the_check_fail(self):
+        section = self.checklist()
+        pathspecs = documented_archive_pathspecs(section)
+        for private in PRIVATE_PATHS:
+            with self.subTest(path=private):
+                removed = re.sub(r'''\s+['"]?:\(exclude\)''' + re.escape(private) + r'''['"]?''', '', section)
+                self.assertNotEqual(section, removed)
+                self.assertEqual([private], missing_exclusions(documented_archive_pathspecs(removed)))
+        with self.assertRaises(AssertionError):
+            documented_archive_pathspecs('Exclude skills/taskmaster and scratchpad from the archive.')
+        self.assertEqual(list(PRIVATE_PATHS), missing_exclusions(['.']))
+        self.assertEqual([], missing_exclusions(pathspecs))
+
+    def test_the_snapshot_check_fails_for_a_missing_or_different_snapshot(self):
+        registry = F.U.RELEASES
+        every = {f'{ARCHIVE_PREFIX}compat/{label}.zip': None for label in registry}
+        self.assertEqual([], snapshot_problems(every, registry))
+        label = sorted(registry)[0]
+        name = f'{ARCHIVE_PREFIX}compat/{label}.zip'
+        self.assertEqual([f'{name}: missing from the archive'], snapshot_problems({k: v for k, v in every.items() if k != name}, registry))
+        self.assertEqual([f'{name}: digest differs from the registered one'], snapshot_problems({**every, name: b'other bytes'}, registry))
+        self.assertEqual(len(registry), len(snapshot_problems({}, registry)))
+
+    def test_the_documented_git_archive_of_head_has_no_private_entry_and_every_registered_snapshot_with_its_digest(self):
+        git = self.git_top()
+        pathspecs = documented_archive_pathspecs(self.checklist())
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'release.zip'
+            result = subprocess.run([git, '-C', str(BASE), 'archive', '--format=zip', f'--prefix={ARCHIVE_PREFIX}',
+                                     '-o', str(output), 'HEAD', '--', *pathspecs], capture_output=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            with zipfile.ZipFile(output) as archive:
+                names = archive.namelist()
+                members = {n: archive.read(n) for n in names if n.startswith(ARCHIVE_PREFIX + 'compat/') and n.endswith('.zip')}
+        self.assertIn(ARCHIVE_PREFIX + 'SKILL.md', names)
+        self.assertEqual([], [n for n in names if not n.startswith(ARCHIVE_PREFIX)])
+        private = [n for n in names for path in PRIVATE_PATHS
+                   if n.rstrip('/') == ARCHIVE_PREFIX + path or n.startswith(f'{ARCHIVE_PREFIX}{path}/')]
+        self.assertEqual([], private)
+        self.assertEqual([], snapshot_problems(members, F.U.RELEASES))
+
+    def test_git_archive_of_head_carries_no_file_under_the_private_paths(self):
+        git = self.git_top()
         result = subprocess.run([git, '-C', str(BASE), 'archive', '--format=tar', 'HEAD'], capture_output=True)
         self.assertEqual(0, result.returncode, result.stderr)
         with tarfile.open(fileobj=io.BytesIO(result.stdout)) as archive:

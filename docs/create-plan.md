@@ -4,12 +4,12 @@
 
 Create-Plan writes one local markdown plan for a complex or multi-stage objective that the main thread supplies. The plan has staged epics and tasks, each written so that a fresh agent can carry it out from the ticket text alone, and every claim is checked against source. It does not review its own plan, create tickets, implement anything, or stage, commit or push.
 
-**Status: unverified in live use.** The template is installed with the [`tasks` group](task-workflow.md#what-the-group-installs). No plan has been produced by a live run.
+**Status: two disposable live trials on 2026-12-30; not qualified.** The template is installed with the [`tasks` group](task-workflow.md#what-the-group-installs). In the first trial a plan was written, reviewed, revised once and re-reviewed. See [runtime validation](runtime-validation.md#2026-12-30-live-trials).
 
 ## Model and installation
 
 - Requests `claude-opus-5-6` with effort `high`, default permission mode. Opus 5.6 is a Covered Model; see the [model prerequisites](operator-setup.md#model-and-claude-code-prerequisites).
-- Inherits the host tool pool minus the known exclusions, so it keeps `Edit`, `Write`, `Bash` and `Agent`. Its shell is not configurable. Its single write is the plan file, by instruction.
+- Inherits the host tool pool minus the known exclusions, so it keeps `Edit`, `Write`, `Bash` and `Agent`. Its shell is not configurable. Its single write is the plan file, by instruction. Its instructions ask for one plain command per Bash call, from the checkout root, with no variables, substitutions, chaining, `; echo $?` or `git -C`.
 
 ```bash
 python3 -B "$INSTALLER" add --target "$HARNESS" --agents tasks --dry-run
@@ -43,10 +43,11 @@ The main thread gives `Level: 1`, the objective verbatim, the exact paths, names
 
 ## Procedure
 
-1. **Verify, do not guess.** Check every claim against source, with exact `path:line`, commands, settings and names. Delegate broad discovery to Investigator, and verify the parts that matter in its excerpts.
-2. **Write the plan** in the format below, then run `python3 .claude/tokenmiser/plan_tool.py check <plan>` and fix each finding until it exits 0.
-3. **Ask through the return, not the owner.** A material unknown that source cannot settle goes back as `Status: needs-input`, with the draft written as far as it is verified. The draft need not pass `check` yet. The main thread asks the owner, logs the answers and resumes the agent or starts a fresh one with the plan path and the decision IDs.
-4. **Otherwise return** `Status: draft-ready`, the plan path and the `check` result. Nothing else: no review and no tickets.
+1. **Plan only what the objective asks.** A defect noticed on the way goes under Open Questions or is offered as a follow-up, never added as scope. Each section holds what a fresh agent needs and no more.
+2. **Verify, do not guess.** Check every claim against source, with exact `path:line`, commands, settings and names. Delegate broad discovery to Investigator, and verify the parts that matter in its excerpts.
+3. **Write the plan** in the format below, then run `python3 .claude/tokenmiser/plan_tool.py check <plan>` and fix each finding until it exits 0.
+4. **Ask through the return, not the owner.** A material unknown that source cannot settle goes back as `Status: needs-input`, with the draft written as far as it is verified. The draft need not pass `check` yet. The main thread asks the owner, logs the answers and resumes the agent or starts a fresh one with the plan path and the decision IDs.
+5. **Otherwise return** `Status: draft-ready`, the plan path and the `check` result. Nothing else: no review and no tickets.
 
 The `check` exit status has three meanings:
 
@@ -105,6 +106,7 @@ The text in parentheses after `Validation` and `Stages` explains the heading and
 Rules that `check` enforces or the template requires:
 
 - The plan carries the ten plan-level headings before the first epic, and every task carries its eight headings, in order. A heading with nothing to say reads "none" with the reason. LF line endings only; no level-1 headings and nothing before `## Context`.
+- `<slug>` is `[a-z0-9-]`, at most 64 characters, and not used by another plan. `check` enforces `[a-z0-9][a-z0-9-]{0,63}`; it does not look for another plan of the same name. `slug:` is fixed when the plan is first written and never changes; a plan file is `<slug>.md`, and when that name is taken (a copy) the new file is `<slug>-YYYYMMDDHHMMSS.md` in UTC, with the slug part shortened so the name before `.md` stays within 64 characters. The collision rule is an instruction.
 - Keys and area slugs follow `[a-z0-9][a-z0-9_-]{0,63}`. Keys are unique across epics and tasks. An area is a part of the system that one agent can own.
 - Only tasks have `Depends on`. It names tasks from the same or an earlier stage, with no cycle. `Priority` is optional, defaults to P2, and epics take none.
 - `Stages` numbers the stages, and each epic's `Stage` is one of them.
@@ -138,6 +140,6 @@ Each task is one reviewable outcome for one agent. A change, its tests and its d
 | --- | --- |
 | Rendered front matter (model `claude-opus-5-6`, effort `high`) | Verified offline by rendering the installer output |
 | `plan_tool.py check` on well-formed and malformed plans | Covered by offline tests |
-| Source verification of a plan's claims by a live agent | Unverified: no live run |
+| Source verification of a plan's claims by a live agent | Not recorded in the 2026-12-30 trials: unverified |
 
 Related: [Build-Plan](build-plan.md) imports an approved plan, and [the plan review checklist](../skills/tokenmiser-tasks/references/plan-review.md) is what a Reviewer applies before approval.

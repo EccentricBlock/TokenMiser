@@ -18,7 +18,7 @@ Task-Clerk writes through the `taskmaster` command by default, run through Bash,
 
 `taskmaster` is not publicly distributed. Obtain it from your own approved source. Task-Clerk supports only `taskmaster` (the default) and Linear (only when the brief names `BACKEND: linear`). Other trackers that earlier Task-Clerk versions could reach no longer work, and Task-Clerk never falls back to them or between the two supported backends.
 
-1. Install `taskmaster` v0.1.0-RC1 or later from your own approved source. Make the `taskmaster` command resolve on the PATH that Claude Code's Bash tool uses for Task-Clerk, and confirm it from inside the session that runs Task-Clerk. A shell you open yourself may differ.
+1. Install `taskmaster` v0.1.0-RC1 or later, and the `taskmaster` skill that Task-Clerk uses, from your own approved source. TokenMiser installs neither. Make the `taskmaster` command resolve on the PATH that Claude Code's Bash tool uses for Task-Clerk, and confirm it from inside the session that runs Task-Clerk. A shell you open yourself may differ.
 2. Check the version with the same commands the Task-Clerk template uses. Run them yourself; the installer does not run them.
 
    ```bash
@@ -26,9 +26,10 @@ Task-Clerk writes through the `taskmaster` command by default, run through Bash,
    taskmaster backend info --format json
    ```
 
-   When Task-Clerk checks the backend, a version below v0.1.0-RC1 or an unavailable backend is reported as `blocked`, and Task-Clerk stops and reports it.
+   When Task-Clerk checks the backend, a version below v0.1.0-RC1, an unavailable backend or a missing `taskmaster` skill is reported as `blocked`, and Task-Clerk stops and reports it.
 3. Expect prompts. TokenMiser installs no permission for `taskmaster`, so each call goes through Claude Code's permission check and can prompt. A prompt that cannot be answered blocks the brief; Task-Clerk does not retry it by another route. In `dontAsk` mode, Claude Code denies every call that would otherwise prompt, so `taskmaster` calls are blocked unless an allow rule covers them.
 4. If you want fewer prompts, add allow rules yourself, as described below. TokenMiser does not write them into any settings file.
+5. Check the checkout's `.git` directory and the directories above it. `taskmaster` refuses board commands and documents that group or others can write, or that sit below such a directory. Its message may say only that the input is invalid. A umask such as `0007` makes new files and directories group-writable, and `git init` under it leaves `.git` writable by group; either triggers this. The [troubleshooting](troubleshooting.md#taskmaster-refuses-a-document) page gives the find command and the repair.
 
 ### Allow rules for taskmaster (operator action)
 
@@ -65,10 +66,39 @@ The planning agents create nothing at plan approval. A project or ticket is crea
 
 Everything in the [Task-Clerk backend (taskmaster)](#task-clerk-backend-taskmaster) section applies. In addition:
 
-- Before the first planner starts, confirm that `taskmaster --version` reports v0.1.0-RC1 or later and that `taskmaster backend info --format json` works from the session that runs Task-Clerk. The workflow records the checked version in every brief.
+- Before the first planner starts, confirm that `taskmaster --version` reports v0.1.0-RC1 or later, that `taskmaster backend info --format json` works, and that the `taskmaster` skill is available, all from the session that runs Task-Clerk. The workflow records the checked version in every brief.
 - The planning workflow stops at its early backend check, before any planner starts, when `configured_mode` or `mode` in `backend info` reads `server`. Build-Plan refuses the same way at preview and create, and it never imports a plan without its parent and dependency links. Check this before you plan, not after.
 - The project named in the plan must already exist, or be listed in the preview. A listed project is created only after you approve that preview.
 - Planning writes (`ticket create-many`, `ticket create`, `dependency add`, `ticket update`, `comment add`) prompt unless you add an allow rule. Keep the write rules unallowed, as above, and approve each prompt you have reviewed.
+
+### Allow rules for the task workflow
+
+Fewer prompts come from narrow rules that you write yourself. TokenMiser writes none. In one non-interactive run on 2026-12-30 (Claude Code 2.1.332), Claude Code ignored a project allow rule in an untrusted workspace and refused the command. That run tested only the `init` rule, so check each rule below in a trusted workspace before you rely on it. Keep each rule to one exact form, and do not use a bypass mode or a broad wildcard (for example `Bash(*)`, `Bash(taskmaster *)` or a `Read` rule for a whole home directory) to avoid prompts. Candidates for the workflow's reads:
+
+- **The installed `taskmaster` skill.** A `Read` rule for that skill's directory only, so Task-Clerk can open its reference cards. Check the path syntax of `Read` rules in the Claude Code permissions documentation.
+- **Taskmaster read subcommands.** Those the briefs use: `--version`, `backend info`, `project list`, `project get`, `ticket list`, `ticket get`, `ticket search`, `board ready`, `board blocked`, `board active`, `dependency list`, `dependency cycles` and `comment list`. Allow each one you use, for example `Bash(taskmaster ticket get *)`, where the `*` stands for that subcommand's arguments only.
+- **The plan helper's read-only subcommands.** `check` and `digest` only read a plan. `emit` writes to its `--out` directory, which the workflow sets to `.tokenmiser/import/<slug>/`, so leave it to prompt. `init` creates `.tokenmiser/` and its decision log in the checkout, so it is also a write. In an interactive session, leave its prompt for the operator to approve. TokenMiser recommends no allow rule for it; the note under [allow rules](#allow-rules-for-the-task-workflow) says what a non-interactive run needs.
+- **The clock.** The exact format the decision log uses.
+- **Read-only git.** Exact forms, such as `git status`. A pattern such as `git diff *` also matches `--output=<file>`, which writes a file, so use exact forms only.
+- **The project's test command.** Its exact form, as the project documents it, which Engineer and Diagnostics run.
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(taskmaster --version)",
+      "Bash(taskmaster backend info --format json)",
+      "Bash(taskmaster ticket get *)",
+      "Bash(python3 .claude/tokenmiser/plan_tool.py check *)",
+      "Bash(python3 .claude/tokenmiser/plan_tool.py digest *)",
+      "Bash(date -u +%Y-%m-%dT%H:%M:%SZ)",
+      "Bash(git status)"
+    ]
+  }
+}
+```
+
+The host cannot match a command that holds shell variables, substitutions, chaining or pipes. The former three-line set-up block was such a command, and the permission check refused it in the 2026-12-30 runs. The set-up step is now `python3 .claude/tokenmiser/plan_tool.py init`, run from the checkout root (see [set-up command](task-workflow.md#set-up-command)). It is a plain command, but it writes. In a non-interactive run it needs an exact-command allow rule in a trusted workspace, or it is refused. In one run on 2026-12-30 (Claude Code 2.1.332), a project allow rule was ignored in an untrusted workspace and the command was refused; with trust recorded, the command ran with no denial. TokenMiser does not add or recommend that rule, so the operator decides. Interactively, the operator can approve the prompt; that was not observed. Leave writes without a rule, for example `ticket create-many`, `ticket create`, `ticket update`, `comment add`, `dependency add` and `project create`, so that each write prompts for review.
 
 ### Linear backend for the tasks group
 

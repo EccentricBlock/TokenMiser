@@ -59,8 +59,13 @@ def renderer(base, label):
     if label not in RELEASES:
         raise ValueError('Unsupported predecessor release')
     path = base / 'compat' / (label + '.zip')
-    with path.open('rb') as stream:
-        data = stream.read(2 * 1024 * 1024 + 1)
+    try:
+        with path.open('rb') as stream:
+            data = stream.read(2 * 1024 * 1024 + 1)
+    except OSError as exc:
+        raise ValueError(f'The release snapshot compat/{label}.zip is missing or unreadable ({exc.strerror or type(exc).__name__}); '
+                         'the release archive must include its compat/ directory. Restore it from the release archive, or upgrade without it '
+                         'with --ignore-hashes and --backup-dir') from exc
     if len(data) > 2 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != RELEASES[label][1]:
         raise ValueError('Predecessor renderer snapshot integrity failure')
     with tempfile.TemporaryDirectory(prefix='tokenmiser-renderer-') as folder:
@@ -148,6 +153,9 @@ def match(base, root, raw, current, stack):
     if len(verified) != 1:
         if len(candidates) == 1 and errors:
             raise ValueError(errors[0])
+        if obj['version'] in registered_versions(current):
+            raise ValueError(f'No unique supported predecessor ownership contract: release {obj["version"]} is registered, '
+                             'but this installation matches none of its snapshots; restore the exact owning release or reconcile the drift' + FLAG_HINT)
         raise ValueError('No unique supported predecessor ownership contract; restore exact owning release or reconcile drift' + FLAG_HINT)
     label, old, owned = verified[0]
     if current.read(root, current.STATE) != raw:
@@ -391,6 +399,16 @@ def mode_of(current, root, rel, data):
     return None if data is None else stat.S_IMODE(current.safe(root, rel).lstat().st_mode)
 
 
+def created_directories(root, current, changes):
+    """Physical directories (relative to the root) that applying ``changes`` creates: the absent parents of changed files."""
+    found = set()
+    for rel, before, after in changes:
+        if before != after:
+            found.update(parent.relative_to(root).as_posix() for parent in current.safe(root, rel).parents
+                         if parent != root and root in parent.parents and not parent.exists())
+    return sorted(found, key=lambda text: (text.count('/'), text))
+
+
 def create_backup(path, root, base, current, source_release, changes, verification='snapshot'):
     path = backup_path(path, root, base)
     if sum(len(v) for _, old, new in changes for v in (old, new) if v is not None) > MAX_PLAN_BYTES:
@@ -406,10 +424,12 @@ def create_backup(path, root, base, current, source_release, changes, verificati
     if verification not in VERIFICATIONS:
         raise ValueError('Unknown upgrade verification')
     # Format 2 adds the verification kind. For manifest and ignore-hashes, source_release is the
-    # manifest's version string. Format 1 (snapshot only) is still read.
+    # manifest's version string. Format 1 (snapshot only) is still read. created_directories lists the
+    # directories this upgrade creates, so that rollback can remove them again when they are empty.
     record = {'format': 2, 'source_release': source_release, 'destination_release': current.RELEASE,
               'verification': verification, 'root': str(root), 'root_device': st.st_dev,
-              'root_inode': st.st_ino, 'layout': current.layout(root), 'entries': entries}
+              'root_inode': st.st_ino, 'layout': current.layout(root), 'entries': entries,
+              'created_directories': created_directories(root, current, changes)}
     blob = (json.dumps({'record': record, 'sha256': plan_digest(record)}, ensure_ascii=True, sort_keys=True) + '\n').encode('ascii')
     if len(blob) > MAX_RECOVERY:
         raise ValueError('Recovery plan exceeds size limit')
@@ -451,11 +471,13 @@ def read_backup(path, root, base, current):
         raise ValueError('Recovery plan integrity mismatch')
     r = obj['record']
     expected_fields = {'format', 'source_release', 'destination_release', 'root', 'root_device', 'root_inode', 'layout', 'entries'}
+    optional_fields = set()
     if type(r.get('format')) is int and r['format'] == 2:
         expected_fields = expected_fields | {'verification'}
+        optional_fields = {'created_directories'}
     st = root.stat()
     verification = r.get('verification', 'snapshot')
-    if (set(r) != expected_fields or type(r['format']) is not int or r['format'] not in (1, 2)
+    if (not expected_fields <= set(r) <= expected_fields | optional_fields or type(r['format']) is not int or r['format'] not in (1, 2)
             or verification not in VERIFICATIONS or not isinstance(r['source_release'], str)
             or (r['source_release'] not in (*RELEASES, 'current') if verification == 'snapshot'
                 else not VERSION_TEXT.fullmatch(r['source_release']))
@@ -485,6 +507,18 @@ def read_backup(path, root, base, current):
         entries[e['path']] = (before, after, bm, am)
     if current.STATE not in entries or any(v is None for v in entries[current.STATE][:2]):
         raise ValueError('Missing predecessor or destination ownership manifest')
+    # Only an ancestor directory of a recorded file can be listed as created, once each, so a changed record
+    # cannot name an unrelated directory for removal. That already bounds the list by the recorded paths, and
+    # create_backup writes exactly such a list, so no separate size cap is applied (one could refuse a record
+    # that create_backup had just written).
+    created = r.get('created_directories', [])
+    if not isinstance(created, list) or len(set(map(str, created))) != len(created):
+        raise ValueError('Invalid recovery directory list')
+    parents = {parent for rel in entries for parent in current.safe(root, rel).parents}
+    for text in created:
+        if (not isinstance(text, str) or not PurePosixPath(text).parts or PurePosixPath(text).is_absolute()
+                or str(PurePosixPath(text)) != text or '..' in PurePosixPath(text).parts or root / text not in parents):
+            raise ValueError('Invalid recovery directory list')
     return r, entries
 
 
@@ -563,7 +597,7 @@ def rollback_plan(path, root, base, current, stack):
         reverse.append((rel, actual, before))
         if bm is not None:
             modes[rel] = bm
-    return reverse, modes, r['source_release']
+    return reverse, modes, r['source_release'], r.get('created_directories', [])
 
 
 def main(argv=None):
