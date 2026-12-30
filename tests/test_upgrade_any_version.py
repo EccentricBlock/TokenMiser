@@ -2,6 +2,7 @@
 import contextlib
 import hashlib
 import io
+import itertools
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,12 @@ import upgrade_fixtures as F
 I, BASE, U = helpers.I, helpers.BASE, F.U
 AGENT = helpers.AGENT
 SKIP_GIT = 'the release commits are not available in this checkout'
+# Two states of the 1.6-Beta1 release share one release identity: the branch head before the review and live-trial fixes,
+# and the final state under the plain label. Each has its own renderer snapshot.
+BETA1_SNAPSHOTS = (('1.6-Beta1-db637f2', 'db637f2031268fbcc568f7b04ee112d8f208a19a'),
+                   ('1.6-Beta1', '787317258853618805277953cbc86e2c643f2f42'))
+RENDERER_PATHS = ('scripts/install.py', 'templates', 'skills/tokenmiser-knowledge', 'skills/tokenmiser-tasks')
+FUTURE = '1.7'  # an installer release that is neither Beta1 nor anything registered, so only snapshots can verify Beta1
 
 
 def sha256(data):
@@ -75,6 +82,27 @@ class ReleaseRegistryTests(unittest.TestCase):
                         z.writestr(info, subprocess.check_output(['git', '-C', str(BASE), 'show', f'{commit}:{name}']))
                 self.assertEqual(U.RELEASES[label][1], sha256(buffer.getvalue()))
 
+    def test_beta1_snapshots_rebuild_identically_from_their_committed_revisions(self):
+        for label, commit in BETA1_SNAPSHOTS:
+            with self.subTest(label=label):
+                try:
+                    names = subprocess.check_output(['git', '-C', str(BASE), 'ls-tree', '-r', '--name-only', '-z', commit, '--', *RENDERER_PATHS],
+                                                    text=True, stderr=subprocess.DEVNULL).split('\0')[:-1]
+                except (OSError, subprocess.CalledProcessError):
+                    self.skipTest(SKIP_GIT)
+                if not names:
+                    self.skipTest(SKIP_GIT)
+                buffer = io.BytesIO()
+                with zipfile.ZipFile(buffer, 'w') as z:
+                    for name in sorted(names):
+                        info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+                        info.compress_type = zipfile.ZIP_STORED
+                        info.external_attr = 0o100644 << 16
+                        info.create_system = 3
+                        z.writestr(info, subprocess.check_output(['git', '-C', str(BASE), 'show', f'{commit}:{name}']))
+                self.assertEqual(('1.6-Beta1', sha256(buffer.getvalue()), None), U.RELEASES[label])
+                self.assertEqual(buffer.getvalue(), (BASE / 'compat' / (label + '.zip')).read_bytes())
+
     def test_retired_paths_are_exactly_the_files_snapshots_shipped_and_this_release_dropped(self):
         shipped = set()
         for label in U.RELEASES:
@@ -104,6 +132,120 @@ class ReleaseRegistryTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, 'inventory'):
                             with U.renderer(temp, 'probe'):
                                 pass
+
+
+@contextlib.contextmanager
+def later_installer():
+    """Make the installer a release that is not Beta1, as it is once the version has moved on."""
+    with patch.multiple(I, VERSION=FUTURE, DISPLAY_RELEASE=FUTURE, RELEASE_ID=FUTURE, RELEASE=FUTURE):
+        yield
+
+
+class Beta1SnapshotTests(unittest.TestCase):
+    """Both states of 1.6-Beta1 keep the byte-for-byte upgrade path, each selected only for its own installations."""
+    setUp = helpers.InstallerTests.setUp
+    run_cli = helpers.InstallerTests.run_cli
+
+    OPTIONS = (('--native-only',),
+               ('--agents', 'reviewer', 'task-clerk', '--max-turns', '19', '--mcp-server', 'graph-local', '--mcp-tools', 'trace_path',
+                '--task-tools', 'mcp__tasks__read', '--update-agents-md'),
+               ('--agents', 'tasks', 'engineer', '--native-only', '--claude-rule'),
+               ('--agents', 'investigator', '--native-only', '--update-agents-md'))
+
+    @staticmethod
+    def tree(root):
+        return {p.relative_to(root).as_posix(): (p.read_bytes(), stat.S_IMODE(p.stat().st_mode)) for p in sorted(root.rglob('*')) if p.is_file()}
+
+    def revision(self, commit):
+        """The committed revision as its own installer would run it (never the working tree)."""
+        try:
+            data = subprocess.check_output(['git', '-C', str(BASE), 'archive', '--format=zip', commit, '--', '.',
+                                            ':(exclude)skills/taskmaster', ':(exclude)scratchpad'], stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest(SKIP_GIT)
+        folder = Path(self.temp.name) / f'revision-{commit[:7]}'
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            archive.extractall(folder)
+        return folder
+
+    def revision_install(self, folder, name, options):
+        root = Path(self.temp.name) / name
+        root.mkdir()
+        done = python_run(folder / 'scripts/install.py', 'install', '--target', root, *options)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        return root
+
+    def test_each_snapshot_renders_its_revisions_files_byte_for_byte(self):
+        rendered = {}
+        for label, commit in BETA1_SNAPSHOTS:
+            folder = self.revision(commit)
+            for number, options in enumerate(self.OPTIONS):
+                with self.subTest(label=label, options=options):
+                    real = self.revision_install(folder, f'real-{label}-{number}', options)
+                    snapshot = Path(self.temp.name) / f'snapshot-{label}-{number}'
+                    snapshot.mkdir()
+                    with U.renderer(BASE, label) as old, contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(0, old.main(['install', '--target', str(snapshot), *options]))
+                    self.assertEqual('1.6-Beta1', json.loads((real / I.STATE).read_bytes())['version'])
+                    self.assertEqual(self.tree(real), self.tree(snapshot))
+                    rendered[label, number] = self.tree(real)
+        for number, options in enumerate(self.OPTIONS):
+            with self.subTest(options=options):
+                # The two states differ in what they render, so a snapshot of one cannot stand in for the other.
+                self.assertNotEqual(rendered[BETA1_SNAPSHOTS[0][0], number], rendered[BETA1_SNAPSHOTS[1][0], number])
+
+    def test_each_snapshot_is_selected_for_the_installation_its_revision_produced_and_upgrades_and_rolls_back(self):
+        for label, commit in BETA1_SNAPSHOTS:
+            folder = self.revision(commit)
+            for number, options in enumerate(self.OPTIONS):
+                with self.subTest(label=label, options=options), later_installer():
+                    root = self.revision_install(folder, f'{label}-{number}', options)
+                    raw = (root / I.STATE).read_bytes()
+                    with contextlib.ExitStack() as stack:
+                        self.assertEqual(label, U.match(BASE, root, raw, I, stack)[0])
+                    with contextlib.ExitStack() as stack:
+                        chosen = U.select(BASE, root, raw, I, stack)
+                        self.assertEqual((label, 'snapshot'), (chosen.label, chosen.verification))
+                    self.root = root
+                    before, backup = self.tree(root), Path(self.temp.name) / f'recovery-{label}-{number}'
+                    out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
+                    self.assertIn(f'Upgrade: {label} -> {FUTURE}; prior ownership and bytes verified.', out)
+                    self.assertEqual(FUTURE, json.loads((root / I.STATE).read_bytes())['version'])
+                    self.run_cli('check')
+                    self.run_cli('rollback', '--backup-dir', str(backup))
+                    self.assertEqual(before, self.tree(root))
+
+    def test_exactly_one_snapshot_verifies_every_group_selection(self):
+        index = 0
+        for size in range(1, len(I.ROLES) + 1):
+            for selection in itertools.combinations(I.ROLES, size):
+                embedded = index % 2 == 1
+                index += 1
+                for label, _ in BETA1_SNAPSHOTS:
+                    with self.subTest(label=label, selection=selection, embedded=embedded), later_installer():
+                        root = Path(self.temp.name) / 'selection'
+                        root.mkdir()
+                        try:
+                            with U.renderer(BASE, label) as old:
+                                old.apply(root, old.plan(root, 'install', dict(F.CONFIG), None, None, embedded, list(selection)))
+                            with contextlib.ExitStack() as stack:
+                                self.assertEqual(label, U.match(BASE, root, (root / I.STATE).read_bytes(), I, stack)[0])
+                        finally:
+                            shutil.rmtree(root, ignore_errors=True)
+        self.assertEqual(2 ** len(I.ROLES) - 1, index)
+
+    def test_beta1_installations_keep_their_configuration_and_meet_no_old_release_rules(self):
+        roles = ['task-clerk', 'reviewer']
+        configs = (dict(F.CONFIG),
+                   {**F.CONFIG, 'inherit_mcp': True, 'task_tools': ['mcp__tasks__read']},
+                   {**F.CONFIG, 'task_mcp_servers': ['tasks']})
+        for label, _ in BETA1_SNAPSHOTS:
+            for config in configs:
+                with self.subTest(label=label, config=config):
+                    result, notes = U.migrate_config(label, config, roles)
+                    self.assertEqual(U.migrate_config('current', config, roles), (result, notes))
+                    self.assertEqual(config, result)
+                    self.assertEqual([], notes)
 
 
 class AnyVersionTests(unittest.TestCase):
