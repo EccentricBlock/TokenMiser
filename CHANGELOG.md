@@ -1,8 +1,22 @@
 # TokenMiser changelog
 
+## 1.6-RC1
+
+Release candidate. Native runtime qualification has not been run: the record for this release is offline tests only, and the 2026-12-30 live trials ran on 1.6-Beta1 candidates.
+
+Relative to the first 1.6-Beta1 state (db637f2), this release includes the review and live-trial fixes and `plan_tool.py init` listed under 1.6-Beta1 below, which RC1 carries forward. Relative to the final 1.6-Beta1 state, RC1 adds:
+
+- Registers both 1.6-Beta1 renderer snapshots, `compat/1.6-Beta1-db637f2.zip` and `compat/1.6-Beta1.zip`, so an installation of either state upgrades byte for byte.
+- Offline upgrade tests run the real 1.6-RC1 installer against both 1.6-Beta1 states and against 1.5.7.5 installations, and roll back each upgrade.
+- The read-only shell admits an owning harness manifest by the installer's release ID, not by a fixed string.
+- Upgrading from either 1.6-Beta1 state prints none of the four notices about 5.6 models, the command list, self-review and the task backend, because Beta1 already shipped those changes. Other sources still get them.
+- The release identity is 1.6-RC1. The read-only shell policy version stays 1.6-Beta1, and no policy table has changed.
+- TaskMaster is unchanged in behaviour: the submodule pin moves only to take a fix to its tests and release notes.
+- Documentation statements, the snapshot lists and the release checklist follow this release.
+
 ## 1.6-Beta1
 
-Unreleased beta candidate. Native runtime qualification remains pending.
+Superseded unreleased beta candidate. Two states share this identity: `1.6-Beta1-db637f2` (the first, at db637f2) and `1.6-Beta1` (the final, at 7873172). The entries below describe the final state. 1.6-RC1 supersedes it.
 
 - Upgrade verifies an installed predecessor in one of three ways: a registered release snapshot (byte for byte, after the snapshot ZIP's SHA-256 is checked), the checksums in the installation's own manifest for any other version, or an explicit `--ignore-hashes` override.
 - `--ignore-hashes` requires `--backup-dir`. It overwrites edited or missing managed files, deletes edited managed files that the release no longer renders, and replaces the AGENTS.md block as a whole. Each overwrite is printed and the old bytes are kept in the recovery bundle.
@@ -20,7 +34,8 @@ Unreleased beta candidate. Native runtime qualification remains pending.
 - Planning writes are bounded by the approvals in the workflow: approving a plan creates nothing; a preview is a dry run or a summary and creates nothing; approving a preview authorises creating the project it lists; Taskmaster writes are dry-run first where the backend allows it. These are instructions for the agents, not controls. The helper runs no other program and contacts nothing. `emit` writes only below its `--out` directory; `init` writes only below `.tokenmiser/` in the current directory. See [security model](docs/security-model.md#planning-and-task-agents).
 - Task-Clerk gains single ticket creation for one blocker (with a parent) or one follow-up (with neither), with description and acceptance documents passed by path (`--description-file`, `--acceptance-file`), and a single dependency edge in its own brief. A blocker's create carries no dependency. Both are used only as the brief names them and grants them; a single `ticket create` has no dry run. The board lists (ready, blocked and in-progress) take project and label filters, never include epics, and ready work is unassigned only.
 - Delegation rule: two lines are new, Source precedence (always present) and Task workflow (present only with the `tasks` group). The Engineering, Diagnostics, Review and Documentation lines now also accept a requester that a rule line names, which is the Coordinator through the Task workflow line. A Coordinator working within its brief may therefore commission Engineer, Diagnostics, Documentarian and Reviewer; Advanced tiers need the grant in its brief. This settles the earlier conflict with the Coordinator template. Live Coordinator commissions are unverified. See [limitations](docs/limitations.md).
-- Documentation: the three role pages and the workflow page are new; the routing, security, operator, user, Task-Clerk, role and maintenance pages and the README now cover the `tasks` group and the twelve definitions. Historical changelog entries are unchanged.- Documentation checks: add `tests/test_documentation_sync.py`, which compares the documents with the installer, the rendered agent definitions and the evaluator: version, models and effort, groups and counts, spawn rights, installed paths, command-line flags and stale model names. Tables it reads carry a marker comment. The source-to-document table in the maintenance guide records which documents a source change affects.
+- Documentation: the three role pages and the workflow page are new; the routing, security, operator, user, Task-Clerk, role and maintenance pages and the README now cover the `tasks` group and the twelve definitions. Historical changelog entries are unchanged.
+- Documentation checks: add `tests/test_documentation_sync.py`, which compares the documents with the installer, the rendered agent definitions and the evaluator: version, models and effort, groups and counts, spawn rights, installed paths, command-line flags and stale model names. Tables it reads carry a marker comment. The source-to-document table in the maintenance guide records which documents a source change affects.
 - Task-Clerk uses the `taskmaster` command, run through Bash, when its brief names no backend or says `BACKEND: taskmaster`. It uses the Linear MCP tools only when the brief says `BACKEND: linear`. It never falls back between the two: a named backend that cannot be used returns `blocked`. A Task-Clerk whose shell profile is disabled cannot run `taskmaster`, so a brief with that backend is blocked. Batch writes (`ticket create-many`, `ticket update-many`, `dependency add-many`) run a dry run first. A confirmed `taskmaster` write is not read back again; Linear writes are still read back.
 - Upgrade notice: an installation that previously gave Task-Clerk another task tool now expects `taskmaster` unless its briefs name Linear. The upgrade prints this notice. Before relying on Task-Clerk, install `taskmaster` v0.1.0-RC1 or later where Task-Clerk's Bash can reach it, and decide whether any allow rules are needed. TokenMiser installs no `taskmaster` permission; see [operator setup](docs/operator-setup.md#task-clerk-backend-taskmaster).
 - Routing helpers recognise task operations only by exact reviewed `mcp__` tool names, so a `taskmaster` command run through Bash is not classified as a task operation. See [limitations](docs/limitations.md).

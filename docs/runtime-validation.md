@@ -249,6 +249,12 @@ Use the [routing protocol](specialist-routing.md) and authored case objectives w
 
 The runtime-harness candidate is incomplete. L01–L06 are not run; the fake CLI does not qualify Claude, CBM, gateway, or IDE behaviour. See [evaluation harness](evaluation-harness.md).
 
+## 1.6-RC1 record
+
+The 1.6-RC1 record is offline tests only. No live qualification of 1.6-RC1 has been run. The [2026-12-30 live trials](#2026-12-30-live-trials) ran on 1.6-Beta1 candidates, not on 1.6-RC1.
+
+Offline checks on 2026-12-30, before the release commit, with `python3 -B -m unittest discover -s tests -v` (umask `022`, `TMPDIR` unset): 1510 tests, no failures or errors, 8 skipped. The skips are tests that need unprivileged user namespaces, which this host lacks, so they are unrun, including the launch test for the admitted release ID. Upgrades from 1.5.7.5 and both 1.6-Beta1 states, with rollback, were run with their real installers in disposable directories. An archive built as the [release checklist](maintenance.md#release-checklist) describes, before the last notice change, held no private or scratch entry and upgraded a Beta1 installation.
+
 ## 1.6-Beta1 offline record (2026-12-29)
 
 Release candidate 1.6-Beta1 has no live runtime qualification. This record lists what was checked offline on 2026-12-29 and what was not run. It is not evidence of live agent, model, backend or permission behaviour. The [2026-12-30 live trials](#2026-12-30-live-trials) are not qualification either.

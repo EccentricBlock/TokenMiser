@@ -1,6 +1,6 @@
-# Specialist shell profiles (v1.6-Beta1)
+# Specialist shell profiles (v1.6-RC1)
 
-This is the v1.6-Beta1 distribution; native qualification and remaining specification gates are incomplete. The existing inherited native tool pool, on-demand skills and MCP servers remain independent of shell authority. No positive tool allowlist is introduced by default. Known IDE notebook execution (`mcp__ide__executeCode`) is excluded for read-only roles; the diagnostic tool identities `mcp__ide__getDiagnostics` and `mcp__claude-vscode__getDiagnostics` are not blocked. Other extensions retain their existing trust boundary. VS Code panel deployment smoke is optional, not a separate evaluator.
+This is the v1.6-RC1 distribution; native qualification and remaining specification gates are incomplete. The existing inherited native tool pool, on-demand skills and MCP servers remain independent of shell authority. No positive tool allowlist is introduced by default. Known IDE notebook execution (`mcp__ide__executeCode`) is excluded for read-only roles; the diagnostic tool identities `mcp__ide__getDiagnostics` and `mcp__claude-vscode__getDiagnostics` are not blocked. Other extensions retain their existing trust boundary. VS Code panel deployment smoke is optional, not a separate evaluator.
 
 ## Configure
 

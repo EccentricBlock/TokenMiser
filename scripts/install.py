@@ -14,8 +14,8 @@ import tempfile
 import unicodedata
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.6-Beta1'
-DISPLAY_RELEASE = '1.6-Beta1'
+VERSION = '1.6-RC1'
+DISPLAY_RELEASE = '1.6-RC1'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'

@@ -139,7 +139,7 @@ The verification path depends on the recorded version:
 | 2. Manifest | Any version without a registered snapshot, whatever its manifest shape | Every listed file must match the SHA-256 recorded in the installation's own manifest | Release verification was not possible. The match shows that a file is unchanged since installation, not that it is genuine. |
 | 3. `--ignore-hashes` | Given explicitly, with `--backup-dir` | Nothing is compared. Path, ownership and layout checks still apply. | No checksum comparison was made. |
 
-Registered snapshots cover v1.5.5, v1.5.6-RC1, v1.5.6 Final, v1.5.7-RC1, v1.5.7 Final, the runtime-harness revision 5 predecessor (1.5.7-RC1-runtime-harness-revision5), v1.5.7.1-RC1, v1.5.7.1, v1.5.7.2, v1.5.7.3, v1.5.7.5, v1.5.8-RC1 to v1.5.8-RC6, and this release. Same-version candidates are told apart by their rendered bytes. No 1.5.7.4 snapshot exists, so 1.5.7.4 installations use path 2. The ordinary `install`, `check` and `uninstall` still require exact current ownership.
+Registered snapshots cover v1.5.5, v1.5.6-RC1, v1.5.6 Final, v1.5.7-RC1, v1.5.7 Final, the runtime-harness revision 5 predecessor (1.5.7-RC1-runtime-harness-revision5), v1.5.7.1-RC1, v1.5.7.1, v1.5.7.2, v1.5.7.3, v1.5.7.5, v1.5.8-RC1 to v1.5.8-RC6, and the two 1.6-Beta1 states (1.6-Beta1-db637f2, the first, and 1.6-Beta1, the final). Same-version candidates are told apart by their rendered bytes. No 1.5.7.4 snapshot exists, so 1.5.7.4 installations use path 2. The ordinary `install`, `check` and `uninstall` still require exact current ownership.
 
 A failed verification never falls back to a weaker path. It lists each mismatched file, changes nothing and names `--ignore-hashes` as the explicit alternative. An installed version newer than this release is reported as a downgrade. If the two versions cannot be ordered, the notice says so and does not call the change an upgrade or a downgrade. Current-release `upgrade` is idempotent when no changes are requested. A registered version that matches none of its snapshots is refused with a message that says so. A registered snapshot whose ZIP is missing or unreadable is named in the refusal, which asks for the release archive's `compat/` directory or for the explicit `--ignore-hashes` override with `--backup-dir`.
 
@@ -255,4 +255,4 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 
 See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
-See [read-only shell](readonly-shell.md) for v1.6-Beta1 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.6-RC1 profile configuration, policy observations and current qualification limitations.

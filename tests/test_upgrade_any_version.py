@@ -26,6 +26,12 @@ SKIP_GIT = 'the release commits are not available in this checkout'
 # and the final state under the plain label. Each has its own renderer snapshot.
 BETA1_SNAPSHOTS = (('1.6-Beta1-db637f2', 'db637f2031268fbcc568f7b04ee112d8f208a19a'),
                    ('1.6-Beta1', '787317258853618805277953cbc86e2c643f2f42'))
+# What main shipped: the 1.5.7.5 release, as its own installer would run it from this commit.
+MAIN_1575 = 'bacddf9a89cca4ad767426d0005c7cd3b7f0edf0'
+MAIN_OPTIONS = (('--native-only',),
+                ('--agents', 'reviewer', 'task-clerk', '--max-turns', '19', '--mcp-server', 'graph-local', '--mcp-tools', 'trace_path',
+                 '--task-tools', 'mcp__tasks__read', '--update-agents-md'),
+                ('--agents', 'investigator', '--native-only', '--claude-rule'))
 RENDERER_PATHS = ('scripts/install.py', 'templates', 'skills/tokenmiser-knowledge', 'skills/tokenmiser-tasks')
 FUTURE = '1.7'  # an installer release that is neither Beta1 nor anything registered, so only snapshots can verify Beta1
 
@@ -41,7 +47,7 @@ def python_run(*args):
 class VersionOrderTests(unittest.TestCase):
     def test_direction_orders_only_versions_it_can_order(self):
         cases = (('1.5.7.5', '1.6-Beta1', 'older'), ('1.6-Beta1', '1.6-Beta1', 'same'), ('1.6', '1.6-Beta1', 'newer'),
-                 ('1.6-RC1', '1.6-Beta1', 'newer'), ('1.6-Beta2', '1.6-Beta1', 'newer'), ('1.5.8', '1.6-Beta1', 'older'),
+                 ('1.6-RC1', '1.6-Beta1', 'newer'), ('1.6-Beta1', '1.6-RC1', 'older'), ('1.6-RC1', '1.6-RC1', 'same'), ('1.6-RC1', '1.6', 'older'), ('1.6-Beta2', '1.6-Beta1', 'newer'), ('1.5.8', '1.6-Beta1', 'older'),
                  ('1.5.7', '1.5.7.0', 'same'), ('1.5.7.10', '1.5.7.9', 'newer'), ('1.5.4', '1.5.7.5', 'older'),
                  ('2.0', '1.6-Beta1', 'newer'), ('unknown', '1.6-Beta1', None), ('1.6-Gamma1', '1.6-Beta1', None),
                  ('1.5.8-RC1-extra', '1.6-Beta1', None), ('', '1.6-Beta1', None))
@@ -214,6 +220,71 @@ class Beta1SnapshotTests(unittest.TestCase):
                     self.run_cli('check')
                     self.run_cli('rollback', '--backup-dir', str(backup))
                     self.assertEqual(before, self.tree(root))
+
+    def fresh_install(self, name, options):
+        """The same selection installed by this release's own installer, as the upgrade must leave it."""
+        root = Path(self.temp.name) / name
+        root.mkdir()
+        done = python_run(BASE / 'scripts/install.py', 'install', '--target', root, *options)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        return root
+
+    def assert_real_upgrade(self, label, version, root, options, tag):
+        """Upgrade an installation of an earlier release with the real, unpatched installer version, then roll back."""
+        self.root = root
+        old = json.loads((root / I.STATE).read_bytes())
+        self.assertEqual(version, old['version'])
+        self.assertNotEqual((I.VERSION, I.RELEASE_ID), (old['version'], old.get('release_id', old['version'])))
+        self.assertEqual('older', U.direction(old['version'], I.VERSION))
+        raw = (root / I.STATE).read_bytes()
+        with contextlib.ExitStack() as stack:
+            self.assertEqual(label, U.match(BASE, root, raw, I, stack)[0])
+        with contextlib.ExitStack() as stack:
+            chosen = U.select(BASE, root, raw, I, stack)
+            self.assertEqual((label, 'snapshot'), (chosen.label, chosen.verification))
+        before, modes = self.tree(root), {p.relative_to(root).as_posix(): stat.S_IMODE(p.stat().st_mode) for p in root.rglob('*') if p.is_file()}
+        # Ordinary operations still refuse the previous ownership, so upgrade is the only way forward.
+        self.run_cli('check', expected=2)
+        self.run_cli('install', expected=2)
+        self.assertEqual(before, self.tree(root))
+        backup = Path(self.temp.name) / f'recovery-{tag}'
+        out, _ = self.run_cli('upgrade', '--dry-run', '--backup-dir', str(backup))
+        self.assertIn(f'{label} -> {I.RELEASE}', out)
+        self.assertEqual(before, self.tree(root))
+        out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
+        self.assertIn(f'Upgrade: {label} -> {I.RELEASE}; prior ownership and bytes verified.', out)
+        new = json.loads((root / I.STATE).read_bytes())
+        self.assertEqual((4, I.VERSION, I.RELEASE_ID), (new['schema'], new['version'], new['release_id']))
+        for key in ('roles', 'layout', 'config'):
+            self.assertEqual(old[key], new[key], key)
+        self.run_cli('check')
+        # An upgraded installation is exactly what the current installer writes for the same selection.
+        # (An upgrade keeps the installation's own agent groups, so the fresh install is given those, not the new defaults.)
+        selection = ['--agents', *old['roles']] if '--agents' not in options else []
+        fresh = self.fresh_install(f'fresh-{tag}', [*selection, *options])
+        self.assertEqual(self.tree(fresh), self.tree(root))
+        after = self.tree(root)
+        self.run_cli('upgrade', '--backup-dir', str(Path(self.temp.name) / f'again-{tag}'))
+        self.assertEqual(after, self.tree(root))
+        self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertEqual(before, self.tree(root))
+        self.assertEqual(modes, {p.relative_to(root).as_posix(): stat.S_IMODE(p.stat().st_mode) for p in root.rglob('*') if p.is_file()})
+
+    def test_each_beta1_snapshot_installation_upgrades_to_the_real_release_and_rolls_back(self):
+        for label, commit in BETA1_SNAPSHOTS:
+            folder = self.revision(commit)
+            for number, options in enumerate(self.OPTIONS):
+                with self.subTest(label=label, options=options):
+                    root = self.revision_install(folder, f'beta1-{label}-{number}', options)
+                    self.assert_real_upgrade(label, '1.6-Beta1', root, options, f'{label}-{number}')
+
+    def test_the_release_main_shipped_upgrades_to_the_real_release_and_rolls_back(self):
+        folder = self.revision(MAIN_1575)
+        self.assertIn("\nVERSION = '1.5.7.5'\n", (folder / 'scripts/install.py').read_text())
+        for number, options in enumerate(MAIN_OPTIONS):
+            with self.subTest(options=options):
+                root = self.revision_install(folder, f'main-{number}', options)
+                self.assert_real_upgrade('1.5.7.5', '1.5.7.5', root, options, f'main-{number}')
 
     def test_exactly_one_snapshot_verifies_every_group_selection(self):
         index = 0

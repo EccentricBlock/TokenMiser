@@ -720,6 +720,7 @@ ALLOWED = (
     ('\u00a7', 'docs/knowledge-traceability.md', None), ('\u00a7', 'docs/runtime-validation.md', None),
     (SCRATCH, '.gitignore', None), (SCRATCH, 'docs/maintenance.md', None), (SCRATCH, 'docs/operator-setup.md', None),  # generic or excluded-from-archive uses
     (SCRATCH, 'examples/cbm_index_evidence.py', None), (SCRATCH, 'tests/test_clean_release.py', None), (SCRATCH, 'tests/test_documentation_sync.py', None),
+    (SCRATCH, 'tests/test_upgrade_any_version.py', ':(exclude)' + SCRATCH),  # the archive pathspec that keeps it out of a rebuilt release revision
     (HOME_DIR, 'docs/specifications/', None), (HOME_DIR, 'evals/harness/isolation.py', HOME_DIR + 'worker'),  # example paths and a fake sandbox home
     (HOME_DIR, 'docs/cbm-project-management.md', 'collection-add'),  # an existing personal path in a public document
     *((r'[Ii]mport-[Pp]lan', path, "'Import-Plan'") for path in ('tests/test_spawn_rights.py', 'tests/test_spawn_rights_independent.py',

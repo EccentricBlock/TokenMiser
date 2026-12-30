@@ -294,9 +294,14 @@ UPGRADE_NOTES = (({'task-clerk'}, TASK_BACKEND_NOTE),
                  ({'engineer', 'documentarian'}, SELF_REVIEW_NOTE))
 
 
+# Both states of 1.6-Beta1 already shipped every change that UPGRADE_NOTES announces, so they get none of them.
+# A manifest or --ignore-hashes upgrade from 1.6-Beta1 takes the plain label from lenient_label and is covered too.
+NOTICES_SHIPPED = frozenset({'1.6-Beta1', '1.6-Beta1-db637f2'})
+
+
 def migrate(label, config, roles, lenient=None):
     result, notes = migrate_config(label, config, roles, lenient)
-    if label != 'current':
+    if label != 'current' and label not in NOTICES_SHIPPED:
         notes.extend(text for groups, text in UPGRADE_NOTES if groups & set(roles))
     return result, notes
 
