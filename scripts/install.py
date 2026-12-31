@@ -899,8 +899,9 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
                 raise ValueError('Unowned destination file exists; refusing removal')
             return []
         before = {p: read(root, p) for p in sorted(owned['files'])}
-        if any(data is not None and digest(data) != owned['files'][p] for p, data in before.items()):
-            raise ValueError('Modified managed file; reconcile manually')
+        modified = [p for p, data in before.items() if data is not None and digest(data) != owned['files'][p]]
+        if modified:
+            raise ValueError(f'Modified managed file: {", ".join(modified)}; reconcile manually')
         changes = [(p, data, None) for p, data in before.items()]
         if old_block is not None:
             original = read(root, AGENTS_MD)
@@ -1542,28 +1543,38 @@ def main(argv=None):
                     if args.action != 'check' and any(p.startswith(logical + '/') and old != new for p, old, new in changes):
                         print(f'WARNING: planned changes affect shared physical directory {root / physical}; other harnesses and nested Git repositories/submodules may see these changes. Review their Git status and the ownership manifest; uninstall or --no-knowledge removes only applicable owned files.', file=sys.stderr)
             def taskmaster_step():
-                """The Task-Clerk group's taskmaster skill and command; returns (status, ran its installer)."""
+                """The Task-Clerk group's taskmaster skill and command.
+
+                Return (status, its installer's exit status or None, files of the target changed).
+                """
                 selected = 'task-clerk' in roles
-                skipped = args.no_taskmaster or os.environ.get('TOKENMISER_NO_TASKMASTER', '') not in ('', '0')
+                skipped = args.no_taskmaster or os.environ.get('TOKENMISER_NO_TASKMASTER') == '1'
                 helper = BASE / 'scripts/taskmaster_setup.py'    # absent from renderer snapshots, like the submodule
-                if requested_action == 'shell-profile' or not helper.is_file():
-                    return 'ok', False
+                # add and remove of other groups leave it alone: only newly selecting or deselecting Task-Clerk counts.
+                unchanged = requested_action in ('add', 'remove') and selected and 'task-clerk' in (owned_roles(owned) or [])
+                if requested_action == 'shell-profile' or unchanged or not helper.is_file():
+                    return 'ok', None, 0
                 if skipped:
                     if selected:
                         print('Taskmaster: skill and command step skipped (--no-taskmaster or TOKENMISER_NO_TASKMASTER).')
-                    return 'ok', False
+                    return 'ok', None, 0
                 if requested_action == 'upgrade':
                     if selected:
                         print('NOTICE: upgrade does not set up the taskmaster skill or command; run install to add or refresh them.')
-                    return 'ok', False
+                    return 'ok', None, 0
                 from importlib.util import module_from_spec, spec_from_file_location
                 from types import SimpleNamespace
                 spec = spec_from_file_location('tokenmiser_taskmaster', helper)
                 taskmaster = module_from_spec(spec)
                 spec.loader.exec_module(taskmaster)
-                api = SimpleNamespace(read=read, safe=safe, apply=apply, digest=digest, unique=unique, display=display,
+                written = []
+
+                def counted(*change):
+                    written.append(apply(*change))
+                api = SimpleNamespace(read=read, safe=safe, apply=counted, digest=digest, unique=unique, display=display,
                                       reject_constant=reject_constant, remove_empty_directories=remove_empty_directories)
-                return taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout)
+                status, code = taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout)
+                return status, code, sum(written)
 
             def cbm_step():
                 """The opt-in CBM executable and .mcp.json entry; True when there is nothing to report as unfinished."""
@@ -1575,7 +1586,7 @@ def main(argv=None):
 
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
-                status, _ = taskmaster_step()
+                status = taskmaster_step()[0]
                 cbm_ready = cbm_step()
                 return int(any(a != b for _, a, b in changes) or status != 'ok' or not cbm_ready)
             if args.dry_run:
@@ -1591,8 +1602,15 @@ def main(argv=None):
                 count = apply(root, changes, current_layout, desired_modes=modes)
             else:
                 count = apply(root, changes, current_layout)
-            status, ran_installer = taskmaster_step()
-            outside = "Global files were changed only by taskmaster's own installer." if ran_installer else 'Global files untouched.'
+            status, installer_exit, skill_count = taskmaster_step()
+            count += skill_count
+            if installer_exit is None:
+                outside = 'Global files untouched.'
+            elif installer_exit == 0:
+                outside = "Global files were changed only by taskmaster's own installer."
+            else:    # it may have refused without writing anything
+                outside = ("Outside the target only taskmaster's installer ran; it exited "
+                           f'{installer_exit}, so see its messages for what, if anything, it changed.')
             print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. {outside} Restart harness session.')
             if status != 'ok':
                 # Exit status stays 0: TokenMiser itself is installed, and a host without access to taskmaster is supported.

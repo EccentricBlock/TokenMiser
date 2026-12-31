@@ -67,7 +67,7 @@ Residual risks: the recovery bundle is not a crash-atomic transaction. An interr
 
 ## Taskmaster set-up
 
-When Task-Clerk is selected (`task-clerk`, `tasks` or a default install), `install`, `add` and `remove` can act outside the target and run code that the TokenMiser release does not contain. `--no-taskmaster`, or `TOKENMISER_NO_TASKMASTER=1`, skips every step below.
+When Task-Clerk is selected (`task-clerk`, `tasks` or a default install), `install`, and an `add` that newly selects it, can act outside the target and run code that the TokenMiser release does not contain. `--no-taskmaster`, or `TOKENMISER_NO_TASKMASTER=1`, skips every step below.
 
 - **Network fetch.** A missing or empty `skills/taskmaster` is fetched from the private repository named in `.gitmodules`, over SSH with the operator's own keys or agent. TokenMiser passes git no credentials, and only fills a missing or empty directory: it never forces a checkout or repairs an incomplete one. Where git still holds the module data for an empty directory, the clone step reconnects it and resets its index, so changes staged there are lost.
 - **Code execution.** `skills/taskmaster/install.py` runs with the operator's rights and environment. What runs, and what is copied as the skill, is the content of that working tree. It is the pinned commit only when the installer cloned it; a submodule that was already there may be at another commit or edited. The installer prints a `NOTICE` when it can see that, and runs it anyway.

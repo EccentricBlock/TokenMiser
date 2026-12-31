@@ -33,6 +33,11 @@ SKILL = {'SKILL.md': b'---\nname: taskmaster\n---\nuse it\n', 'references/a.md':
 FAKE_INSTALLER = '''import json, os, sys
 with open(os.path.join(os.environ['HOME'], 'installer-calls'), 'a') as stream:
     stream.write(json.dumps(sys.argv[1:]) + '\\n')
+os.umask(0o022)
+runtime = os.path.join(os.environ['HOME'], '.local/share/taskmaster/install')
+if not os.environ.get('FAKE_INSTALLER_EXIT'):
+    os.makedirs(runtime, exist_ok=True)
+    open(os.path.join(runtime, 'install.py'), 'w').close()
 sys.exit(int(os.environ.get('FAKE_INSTALLER_EXIT', '0')))
 '''
 GIT_ENV = {'GIT_ALLOW_PROTOCOL': 'file', 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@example.invalid',
@@ -72,11 +77,14 @@ class TaskmasterSetupTests(unittest.TestCase):
         git(self.src, 'commit', '-qm', 'one')
         self.target = self.temp / 'harness'
         self.target.mkdir()
+        self.target.chmod(0o755)    # whatever the umask: a writable project is warned about
         self.home = self.temp / 'home'
         self.home.mkdir()
         self.bin = self.temp / 'bin'
         self.bin.mkdir()
-        for name in ('bd', 'dolt'):
+        self.home.chmod(0o755)
+        self.bin.chmod(0o755)
+        for name in ('bd', 'dolt', 'uv', 'taskmaster'):
             self.tool(name)
 
     @staticmethod
@@ -217,7 +225,7 @@ class TaskmasterSetupTests(unittest.TestCase):
         before = files(source)
         for action in (('install',), ('install', '--dry-run'), ('check',)):
             with self.subTest(action=action):
-                out = self.cli(*action)
+                out = self.cli(*action, expected=int(action == ('check',)))    # no skill is installed
                 self.assertIn('not a complete taskmaster checkout', out)
                 self.assertNotIn('--force', out)
                 self.assertEqual(before, files(source))
@@ -421,7 +429,8 @@ class TaskmasterSetupTests(unittest.TestCase):
 
     def assert_command_skipped(self, reason, **env):
         out = self.cli('install', **env)
-        self.assertIn('command not installed', out)
+        self.assertIn("taskmaster's installer was not run", out)
+        self.assertNotIn('command not installed', out)
         self.assertIn(reason, out)
         self.assertIn('TokenMiser does not install these', out)
         self.assertIn('WARNING: the taskmaster step is incomplete', out)
@@ -431,15 +440,15 @@ class TaskmasterSetupTests(unittest.TestCase):
     # The PATH here holds only the fake tools, so that a real bd or dolt on the host cannot satisfy the check.
     def test_missing_bd(self):
         (self.bin / 'bd').unlink()
-        self.assert_command_skipped('no trusted `bd` on PATH', PATH=str(self.bin))
+        self.assert_command_skipped('`bd` not found on PATH', PATH=str(self.bin))
 
     def test_missing_dolt(self):
         (self.bin / 'dolt').unlink()
-        self.assert_command_skipped('no trusted `dolt` on PATH', PATH=str(self.bin))
+        self.assert_command_skipped('`dolt` not found on PATH', PATH=str(self.bin))
 
     def test_group_writable_bd_is_not_trusted(self):
         self.tool('bd', 0o775)
-        self.assert_command_skipped('no trusted `bd` on PATH')
+        self.assert_command_skipped(f'{self.bin / "bd"} is group- or world-writable (mode 0775)')
 
     def test_old_python_without_a_newer_one(self):
         which = shutil.which
@@ -460,6 +469,190 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.assertIn('its installer exited 1', out)
         self.assertIn('WARNING: the taskmaster step is incomplete', out)
         self.assertEqual(SKILL, self.installed())
+
+    def test_every_unmet_prerequisite_is_reported_at_once_and_nothing_is_chmodded(self):
+        for name in ('bd', 'uv'):
+            (self.bin / name).unlink()
+        self.tool('dolt', 0o775)
+        local = self.home / '.local'
+        local.mkdir()
+        local.chmod(0o771)
+        for action in (('install', '--dry-run'), ('install',)):
+            with self.subTest(action=action):
+                out = self.cli(*action, PATH=f'{self.bin}{os.pathsep}{self.git_only()}')
+                for expected in ('`bd` not found on PATH', '`uv` not found on PATH',
+                                 f'{self.bin / "dolt"} is group- or world-writable (mode 0775)',
+                                 f'`chmod go-w {self.bin / "dolt"}`',
+                                 f'{local} is group- or world-writable (mode 0771)', f'`chmod go-w {local}`'):
+                    self.assertIn(expected, out)
+                self.assertEqual(1, out.count(f'`chmod go-w {local}`'))
+                self.assertNotIn('running `', out)
+                self.assertNotIn('would run `', out)
+                self.assertEqual([], self.calls())
+                self.assertEqual(0o771, local.stat().st_mode & 0o777)
+
+    def git_only(self):
+        folder = self.temp / 'git-only'
+        folder.mkdir(exist_ok=True)
+        folder.chmod(0o755)
+        if not (folder / 'git').exists():
+            (folder / 'git').symlink_to(shutil.which('git', path=SYSTEM_PATH))
+        return folder
+
+    def writable_folder(self, *names):
+        """A group-writable PATH entry holding these tools."""
+        folder = self.temp / 'loose'
+        folder.mkdir()
+        for name in names:
+            path = folder / name
+            path.write_text('#!/bin/sh\nexit 0\n')
+            path.chmod(0o755)
+        folder.chmod(0o775)
+        return folder, f'{folder}{os.pathsep}{self.bin}{os.pathsep}{SYSTEM_PATH}'
+
+    def test_uv_and_dolt_may_sit_in_a_writable_directory(self):
+        for name in ('uv', 'dolt'):
+            (self.bin / name).unlink()
+        _, path = self.writable_folder('uv', 'dolt')
+        out = self.cli('install', PATH=path)
+        self.assertNotIn('unmet prerequisites', out)
+        self.assertEqual([['--global']], self.calls())
+
+    def test_bd_in_a_writable_directory_is_reported(self):
+        (self.bin / 'bd').unlink()
+        folder, path = self.writable_folder('bd')
+        out = self.cli('install', PATH=path)
+        self.assertIn(f'{folder} is group- or world-writable (mode 0775)', out)
+        self.assertEqual([], self.calls())
+
+    def test_a_later_trusted_bd_is_accepted_as_the_runtime_would(self):
+        folder, path = self.writable_folder('bd')
+        for loose_file in (False, True):
+            with self.subTest(loose_file=loose_file):
+                if loose_file:
+                    folder.chmod(0o755)
+                    (folder / 'bd').chmod(0o775)
+                self.assertNotIn('unmet prerequisites', self.cli('install', PATH=path))
+        self.assertEqual([['--global']] * 2, self.calls())
+
+    def test_uv_is_not_needed_once_a_runtime_is_installed(self):
+        self.cli('install')
+        (self.bin / 'uv').unlink()
+        out = self.cli('install', PATH=f'{self.bin}{os.pathsep}{self.git_only()}')
+        self.assertNotIn('unmet prerequisites', out)
+        self.assertEqual([['--global']] * 2, self.calls())
+
+    def test_a_skipped_installer_does_not_deny_a_command_that_is_there(self):
+        (self.bin / 'bd').unlink()
+        path = f'{self.bin}{os.pathsep}{self.git_only()}'
+        out = self.cli('install', PATH=path)
+        self.assertIn(f'`taskmaster` is on PATH at {self.bin / "taskmaster"}', out)
+        (self.bin / 'taskmaster').unlink()
+        self.assertIn('`taskmaster` is not on PATH', self.cli('install', PATH=path))
+
+    def test_the_checks_are_not_presented_as_complete(self):
+        self.assertIn('may still refuse', self.cli('install', '--dry-run'))
+        (self.bin / 'bd').unlink()
+        self.assertIn('may still refuse', self.cli('install', PATH=f'{self.bin}{os.pathsep}{self.git_only()}'))
+
+    def test_project_directories_taskmaster_refuses_are_warned_about(self):
+        self.assertNotIn('Taskmaster: WARNING', self.cli('install'))
+        git(self.target, 'init', '-q')
+        (self.target / '.git').chmod(0o775)
+        for action in (('install', '--dry-run'), ('install',), ('check',)):
+            with self.subTest(action=action):
+                out = self.cli(*action)
+                self.assertIn(f'Taskmaster: WARNING: {self.target / ".git"} is group- or world-writable', out)
+        self.assertEqual(0o775, (self.target / '.git').stat().st_mode & 0o777)
+
+    def test_a_separate_git_directory_is_warned_about(self):
+        git(self.target, 'init', '-q', f'--separate-git-dir={self.temp / "elsewhere.git"}')
+        self.assertIn('is not named .git', self.cli('install'))
+
+    # ------------------------------------------------------------------ truthful output
+
+    def test_check_fails_while_the_skill_or_command_is_missing(self):
+        self.cli('install', '--no-taskmaster')
+        self.assertIn('is not installed', self.cli('check', expected=1))
+        self.assertNotIn('Taskmaster:', self.cli('check', '--no-taskmaster').replace('Taskmaster: skill and command step skipped', ''))
+        self.cli('check', TOKENMISER_NO_TASKMASTER='1')
+        self.cli('install')
+        self.cli('check')
+        (self.bin / 'taskmaster').unlink()
+        self.assertIn('command: not found on PATH', self.cli('check', expected=1, PATH=f'{self.bin}{os.pathsep}{self.git_only()}'))
+
+    def test_check_accepts_a_skill_the_user_provides(self):
+        for folder in (self.target / DEST, self.home / '.claude/skills/taskmaster'):
+            with self.subTest(folder=folder):
+                self.cli('install', '--no-taskmaster')
+                self.write(folder / 'SKILL.md', b'mine\n')
+                self.cli('check')
+                (folder / 'SKILL.md').unlink()
+                self.cli('check', expected=1)
+
+    def test_summary_counts_the_skill_files(self):
+        self.cli('install', '--no-taskmaster')
+        (self.bin / 'bd').unlink()
+        out = self.cli('install', PATH=f'{self.bin}{os.pathsep}{self.git_only()}')
+        self.assertIn(f'install: {len(SKILL) + 1} file(s) changed. Global files untouched.', out)
+
+    def test_summary_does_not_claim_a_failed_installer_changed_anything(self):
+        out = self.cli('install', FAKE_INSTALLER_EXIT='1')
+        self.assertNotIn('Global files were changed', out)
+        self.assertNotIn('Global files untouched', out)
+        self.assertIn('it exited 1', out)
+        self.assertNotIn('Register it with', out)
+
+    def test_the_installers_registration_advice_is_countermanded(self):
+        out = self.cli('install')
+        self.assertIn('skip', out[out.index('running `'):])
+        self.assertIn('--harness claude', out)
+
+    def test_uninstall_does_not_mention_a_command_that_was_never_installed(self):
+        (self.bin / 'bd').unlink()
+        self.cli('install', PATH=f'{self.bin}{os.pathsep}{self.git_only()}')
+        out = self.cli('uninstall')
+        self.assertNotIn('stay installed', out)
+        self.assertNotIn('install.py --uninstall', out)
+
+    # ------------------------------------------------------------------ when the step runs
+
+    def test_changing_unrelated_groups_does_not_run_the_step(self):
+        self.cli('install', '--no-taskmaster', '--agents', 'task-clerk')
+        clone = self.unpopulated()
+        for action in (('add', '--agents', 'reviewer'), ('add', '--agents', 'documentarian', '--dry-run'),
+                       ('remove', '--agents', 'reviewer')):
+            with self.subTest(action=action):
+                self.assertNotIn('Taskmaster', self.cli(*action, src=clone))
+        self.assertEqual([], list((clone / 'skills/taskmaster').iterdir()))
+        self.assertEqual(({}, []), (self.installed(), self.calls()))
+
+    def test_adding_task_clerk_runs_the_step_and_removing_it_removes_the_copy(self):
+        self.cli('install', '--agents', 'reviewer')
+        self.cli('add', '--agents', 'task-clerk')
+        self.assertEqual((SKILL, [['--global']]), (self.installed(), self.calls()))
+        self.cli('remove', '--agents', 'task-clerk')
+        self.assertEqual({}, self.installed())
+
+    def test_only_the_value_1_opts_out(self):
+        for value in ('false', 'true', 'no'):
+            with self.subTest(value=value):
+                self.assertNotIn('step skipped', self.cli('install', TOKENMISER_NO_TASKMASTER=value))
+        self.assertEqual(SKILL, self.installed())
+
+    def test_hidden_and_backup_files_in_the_source_are_ignored(self):
+        references = self.src / 'skills/taskmaster/references'
+        for name in ('.DS_Store', 'a.md~', '#a.md#', '.cache/x.md', 'sub/.b.md.swp'):
+            self.write(references / name, b'junk\n')
+        out = self.cli('install')
+        self.assertNotIn('Taskmaster: ERROR', out)
+        self.assertEqual(SKILL, self.installed())
+        self.cli('check')
+
+    def test_uninstall_names_the_edited_managed_file(self):
+        self.cli('install', '--no-taskmaster')
+        (self.target / I.TASK_CLERK).write_bytes(b'edited\n')
+        self.assertIn(f'Modified managed file: {I.TASK_CLERK}; reconcile manually', self.cli('uninstall', expected=2))
 
     # ------------------------------------------------------------------ ownership
 

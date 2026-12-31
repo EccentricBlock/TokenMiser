@@ -18,6 +18,8 @@ python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --claude-rule
 python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
+`check` exits 1 while Task-Clerk is selected and the `taskmaster` skill or command is missing ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)); `check --no-taskmaster` checks TokenMiser's files only.
+
 `--update-agents-md` is opt-in: it appends a marked block to a physical root `AGENTS.md` (creates it if absent). Claude Code does not automatically load every provider's `AGENTS.md`; check `/memory` and real nested agent behaviour. If your harness does not load it, prefer `--claude-rule` (default on a fresh installation). Do not duplicate the managed instructions in both locations; no automatic import or `CLAUDE.md` edits. Restart the session. `/agents` and `/tasks` show configured/active agents; `/mcp` checks server registration. The `/tokenmiser install ...` skill is explicit user invocation and should preview then apply only on authorisation. A folder outside skill discovery must be invoked by script, not slash command.
 
 ## Agent selection and installation dependencies
@@ -66,7 +68,7 @@ All harness operations accept `--target PATH` (an existing authorised harness di
 | `--add-task-mcp-servers` / `--remove-task-mcp-servers NAME ...` | Incremental named Task-Clerk selection |
 | `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Alias for `--inherit-task-mcp` / experimental global selector |
 | `install --dry-run` | Print exact file actions and resolved selection without writing |
-| `--no-taskmaster` | Leave the `taskmaster` skill and command alone: no submodule clone, skill copy, removal or command install. `TOKENMISER_NO_TASKMASTER=1` does the same; see [what the installer sets up](operator-setup.md#what-the-installer-sets-up) |
+| `--no-taskmaster` | Leave the `taskmaster` skill and command alone: no submodule clone, skill copy, removal or command install. `TOKENMISER_NO_TASKMASTER=1` (no other value) does the same; see [what the installer sets up](operator-setup.md#what-the-installer-sets-up) |
 | `--install-cbm` | `install` or `check` only. Download the pinned CBM release (network), verify it, install it to `~/.local/bin` and add an absent `.mcp.json` entry; `check` and `--dry-run` download and write nothing; `uninstall` leaves both. See [pinned download](cbm-installation.md#optional-pinned-download-with-the-installer) |
 | `check` | Static integrity/desired-state comparison; optional install configuration flags select expected state |
 | `uninstall --dry-run` / `uninstall` | Preview/remove unchanged owned files and marked block; leave unrelated files/settings and empty directories |
@@ -179,6 +181,7 @@ mkdir -p -m 700 "$HOME/.local/state/tokenmiser-upgrades"
 BACKUP="$HOME/.local/state/tokenmiser-upgrades/$(date -u +%Y%m%dT%H%M%SZ)"
 python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP" --dry-run
 python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP"
+python3 -B "$NEW/scripts/install.py" install --target "$HARNESS"  # sets up taskmaster, which upgrade does not
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 python3 -B "$NEW/scripts/install.py" list --target "$HARNESS"
 python3 -B "$NEW/scripts/capabilities.py" status --target "$HARNESS"

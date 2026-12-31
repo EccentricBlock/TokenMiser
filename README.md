@@ -81,6 +81,8 @@ python3 -B "$INSTALLER" check --target "$HARNESS"
 python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
 ```
 
+`check` exits 1 while Task-Clerk is selected and the `taskmaster` skill or command is missing (see below); `check --no-taskmaster` checks TokenMiser's files only.
+
 Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: all twelve definitions inherit host-available MCP tools and user skills, with no TokenMiser server or skill identity allowlist. Known role-incompatible native tools are excluded; no host permissions are granted. Permission mode is `default`, no Investigator turn cap, and the Claude-specific delegation rule is used. On Linux/macOS/WSL, inherited Glob/Grep may be absent; see [extension policy](docs/extensions.md) for the operator-controlled search restoration and optional explicit named profiles. Existing selections are preserved during upgrades unless explicitly changed; use `--inherit-mcp --inherit-task-mcp` to adopt broad inheritance. Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
 
 Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-search --allow-global-search --dry-run` (apply without `--dry-run`). This does not restore omitted tools; see [extension policy](docs/extensions.md#optional-user-global-search-approval).
@@ -154,8 +156,11 @@ mkdir -p -m 700 "$HOME/.local/state/tokenmiser-upgrades"
 BACKUP="$HOME/.local/state/tokenmiser-upgrades/$(date -u +%Y%m%dT%H%M%SZ)"
 python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP" --dry-run
 python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP"
+python3 -B "$NEW/scripts/install.py" install --target "$HARNESS"
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 ```
+
+`upgrade` does not set up the `taskmaster` skill or command, so `install` comes before `check`. `check --no-taskmaster` checks TokenMiser's files only.
 
 Registered snapshots cover v1.5.5, v1.5.6 RC1 and Final, v1.5.7 RC1 and Final, the runtime-harness revision 5 predecessor, v1.5.7.1-RC1, v1.5.7.1, v1.5.7.2, v1.5.7.3, v1.5.7.5 and v1.5.8 RC1 to RC6, two 1.6-Beta1 states: 1.6-Beta1-db637f2 (the first) and 1.6-Beta1 (the final), and v1.6-RC1. Other installations, including 1.5.7.4, are checked against their own manifest checksums. An upgrade that cannot verify a file refuses and changes nothing. The optional backup supports explicit `rollback` and is required for `--ignore-hashes`. A bundle restores only with the release that wrote it, and rollback refuses it if a recorded file, such as `AGENTS.md`, was edited afterwards. Block-based installations of 1.0.1 and 1.1.0 have no AGENTS.md anchor and cannot be upgraded in place by this release. Retain previous source until verification passes, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
 

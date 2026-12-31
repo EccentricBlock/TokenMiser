@@ -6,6 +6,7 @@ taskmaster's own per-user installer: TokenMiser runs it and never removes what i
 installed.
 """
 import contextlib
+from importlib.util import module_from_spec, spec_from_file_location
 import json
 import os
 from pathlib import Path
@@ -13,16 +14,20 @@ import re
 import shlex
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 
 SOURCE = 'skills/taskmaster'
 SKILLS = '.claude/skills'
+USER_SKILL = '.claude/skills/taskmaster'    # relative to HOME: a copy the user registered there
 DEST = SKILLS + '/taskmaster'
 RECORD = '.claude/tokenmiser-taskmaster.json'
 # The only names a record may list, so that a forged one cannot reach outside DEST.
 NAME = re.compile(r'SKILL\.md|references(?:/[A-Za-z0-9_][A-Za-z0-9._-]*)+')
 MIN_PYTHON = (3, 12)
+NOT_EXHAUSTIVE = ("these are only the checks TokenMiser makes; taskmaster's installer may still refuse for other reasons (an old "
+                  'uv, a ~/.local/bin/taskmaster it does not manage, a leftover install directory)')
 CLONE_TIMEOUT = 300
 # Variables that would point git at another repository than the TokenMiser checkout.
 GIT_REDIRECTS = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE')
@@ -31,21 +36,22 @@ GIT_REDIRECTS = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR',
 def run(api, base, root, action, dry_run, selected, layout):
     """Set up (action install), check or remove (uninstall, or Task-Clerk not selected).
 
-    Return (status, ran_installer); status is 'ok', 'drift' (check only) or 'incomplete'. Its own failures are
-    reported, not raised: TokenMiser's installation has already been written when this runs.
+    Return (status, installer_exit); status is 'ok', 'drift' (check only) or 'incomplete', installer_exit is None
+    unless taskmaster's installer ran. Its own failures are reported, not raised: TokenMiser's installation has
+    already been written when this runs.
     """
     try:
         raw, owned = load_record(api, root)
         if action == 'check':
-            return check(api, base, root, raw, owned, selected), False
+            return check(api, base, root, raw, owned, selected), None
         if action == 'uninstall' or not selected:
             if raw is not None:
                 remove(api, root, raw, owned, layout, dry_run)
-            return 'ok', False
+            return 'ok', None
         return install(api, base, root, raw, owned, layout, dry_run)
     except (OSError, ValueError, UnicodeError, RecursionError) as exc:
         say(api, f'ERROR: {exc}')
-        return 'incomplete', False
+        return 'incomplete', None
 
 
 def say(api, text):
@@ -146,6 +152,9 @@ def payload(api, base):
         raise exc
     names = ['SKILL.md']
     for folder, dirs, files in os.walk(source / 'references', onerror=fail):
+        # Desktop and editor litter (.DS_Store, a.md~, #a.md#) is not part of the skill.
+        dirs[:] = [d for d in dirs if not d.startswith('.')]
+        files = [f for f in files if not f.startswith(('.', '#')) and not f.endswith('~')]
         if any((Path(folder) / d).is_symlink() for d in dirs):
             raise ValueError('Symbolic link in the taskmaster skill source')
         names += [(Path(folder).relative_to(source) / f).as_posix() for f in files]
@@ -363,8 +372,9 @@ def remove(api, root, raw, owned, layout, dry_run):
         prune(api, root, layout, set(owned) - set(kept))
     if kept:
         say(api, f'edited files are kept in {DEST} and are no longer tracked by TokenMiser: {", ".join(kept)}')
-    say(api, 'the per-user taskmaster command and runtime are shared between projects and stay installed; to remove them run '
-             f'`python3 -B {data_home()}/taskmaster/install/install.py --uninstall`')
+    if runtime_installed():
+        say(api, 'the per-user taskmaster command and runtime are shared between projects and stay installed; to remove them run '
+                 f'`python3 -B {data_home()}/taskmaster/install/install.py --uninstall`')
 
 
 def interpreter():
@@ -373,41 +383,126 @@ def interpreter():
     return next(filter(None, (shutil.which(n) for n in ('python3.14', 'python3.13', 'python3.12'))), None)
 
 
-def trusted_tool(name):
-    """The rule taskmaster's installer applies: the first one on an absolute PATH entry, owned by this user or root and
-    not writable by group or others."""
+def untrusted_directories(path):
+    """(directory, reason) for every component of path that taskmaster refuses, as its installer and runtime do."""
+    for current in [*reversed(path.parents), path]:
+        try:
+            info = current.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            return
+        if not stat.S_ISDIR(info.st_mode):
+            yield current, 'is a symbolic link or not a directory; taskmaster needs a real directory'
+            return
+        if info.st_uid not in (0, os.getuid()):
+            yield current, f'is owned by another user (uid {info.st_uid})'
+        elif info.st_mode & 0o022 and not (info.st_uid == 0 and info.st_mode & stat.S_ISVTX):
+            yield current, writable(current, info)
+
+
+def writable(path, info):
+    return (f'is group- or world-writable (mode {stat.S_IMODE(info.st_mode):04o}); '
+            f'run `chmod go-w {shlex.quote(str(path))}`')
+
+
+def tool_problems(name):
+    """Why taskmaster would not use `name`.
+
+    uv and dolt: the file that is first on PATH. bd: as taskmaster's runtime picks it, any on PATH whose file and
+    directories it trusts.
+    """
+    refused = []
     for directory in os.get_exec_path():
-        candidate = Path(directory) / name
-        if os.path.isabs(directory) and candidate.is_file() and os.access(candidate, os.X_OK):
-            info = candidate.stat()
-            return info.st_uid in (0, os.getuid()) and not info.st_mode & 0o022
-    return False
+        found = Path(directory) / name
+        if not (os.path.isabs(directory) and found.is_file() and os.access(found, os.X_OK)):
+            continue
+        target = found.resolve()
+        info = target.stat()
+        problems = []
+        if info.st_uid not in (0, os.getuid()):
+            problems.append(f'{target} is owned by another user (uid {info.st_uid})')
+        elif info.st_mode & 0o022:
+            problems.append(f'{target} {writable(target, info)}')
+        if name != 'bd':
+            return problems
+        for folder in (found.parent.resolve(), target.parent):
+            problems += [f'{path} {reason}' for path, reason in untrusted_directories(folder)]
+        if not problems:
+            return []
+        refused = refused or problems
+    return refused or [f'`{name}` not found on PATH']
+
+
+def runtime_installed():
+    return Path(data_home(), 'taskmaster/install/install.py').expanduser().is_file()
+
+
+def prerequisites():
+    """The checks TokenMiser makes before running taskmaster's installer, which may refuse for other reasons too."""
+    problems = [] if interpreter() else [f'Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer not found']
+    for name in ('uv', 'bd', 'dolt'):
+        if name != 'uv' or not runtime_installed():    # uv only builds the runtime
+            problems += tool_problems(name)
+    data = Path(data_home()).expanduser()
+    if not data.is_absolute():
+        problems.append(f'XDG_DATA_HOME is not an absolute path: {data}')
+    else:    # the directories its installer writes to
+        for target in (data / 'taskmaster/install', Path.home() / '.local/bin'):
+            problems += [f'{path} {reason}' for path, reason in untrusted_directories(target)]
+    return list(dict.fromkeys(problems))
+
+
+def warn_project(api, base, root):
+    """Say what taskmaster's commands would refuse in the project directory and its git directory."""
+    spec = spec_from_file_location('tokenmiser_plan_tool', base / 'templates/plan_tool.py')
+    tool = module_from_spec(spec)
+    previous, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+    try:
+        spec.loader.exec_module(tool)
+    finally:
+        sys.dont_write_bytecode = previous
+    try:
+        found = tool.find_git_directories(str(root))
+        places = [str(root), *(found[:2] if found else ())]
+        problems = [f'{path} {reason}' for place in places for path, reason in untrusted_directories(Path(place))]
+        if found:
+            problems += tool.taskmaster_problems(found[1], found[2])
+    except (OSError, tool.UnsafeInput) as exc:
+        problems = [f'the git directory could not be checked: {exc}']
+    for problem in dict.fromkeys(problems):
+        say(api, f'WARNING: {problem}. `taskmaster` refuses board commands here until this is fixed (see docs/troubleshooting.md)')
 
 
 def install(api, base, root, raw, owned, layout, dry_run):
     say(api, f'outside the target, this step may clone the pinned submodule into {base / SOURCE} (network) and run '
              f'taskmaster\'s own per-user installer, which writes {data_home()}/taskmaster/install/, ~/.local/bin/taskmaster '
              'and the uv cache and may download packages; --no-taskmaster skips it')
+    missing = prerequisites()
+    if missing:
+        say(api, 'unmet prerequisites of the `taskmaster` command:')
+        for problem in missing:
+            say(api, f'  - {problem}')
+    if missing or dry_run:
+        say(api, NOT_EXHAUSTIVE)
+    warn_project(api, base, root)
     ready = clone(api, base, dry_run)
     copied = True
     if ready:
         pin_notice(api, base)
         copied = copy_skill(api, base, root, raw, owned, layout, dry_run)
     elif not dry_run:
-        return 'incomplete', False
+        return 'incomplete', None
     else:
         say(api, f'the skill copy into {DEST} and the command install would follow the clone')
-    python = interpreter()
-    missing = [] if python else [f'Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or newer not found']
-    missing += [f'no trusted `{name}` on PATH' for name in ('bd', 'dolt') if not trusted_tool(name)]
     if missing:
-        say(api, f'command not installed: {"; ".join(missing)}. TokenMiser does not install these; the skill needs the '
-                 '`taskmaster` command, so provide them and run install again.')
-        return 'incomplete', False
-    argv = [python, '-I', '-B', str(base / SOURCE / 'install.py'), '--global']
+        command = shutil.which('taskmaster')
+        state = f'on PATH at {command}' if command else 'not on PATH, and the skill needs it'
+        say(api, f"taskmaster's installer was not run: fix what is listed above and run install again. `taskmaster` is {state}. "
+                 'TokenMiser does not install these and does not change permissions.')
+        return 'incomplete', None
+    argv = [interpreter(), '-I', '-B', str(base / SOURCE / 'install.py'), '--global']
     if dry_run:
         say(api, f'would run `{shlex.join(argv)}`')
-        return 'ok' if copied else 'incomplete', False
+        return 'ok' if copied else 'incomplete', None
     say(api, f'running `{shlex.join(argv)}`')
     sys.stdout.flush()
     with subprocess.Popen(argv, stdin=subprocess.DEVNULL) as child:
@@ -416,14 +511,17 @@ def install(api, base, root, raw, owned, layout, dry_run):
         except KeyboardInterrupt:
             child.wait()    # it got the same signal: let it roll back rather than killing it
             raise
+    if copied and not code:
+        say(api, f'skip any "Register it with ..." step its installer printed: the skill is already in {DEST}, and a user-level '
+                 'copy (`--harness claude`) would shadow it')
     if code:
         say(api, f'its installer exited {code} (see its messages above; 1 also means installed but not ready to use). Fix the '
                  'cause and run install again.')
-    return 'ok' if copied and not code else 'incomplete', True
+    return 'ok' if copied and not code else 'incomplete', code
 
 
 def check(api, base, root, raw, owned, selected):
-    """Static report; only a TokenMiser-owned copy that install would change counts as drift."""
+    """Static report. Drift: an owned copy that install would change, or no skill or command for a selected Task-Clerk."""
     status = 'ok'
     state = source_state(base / SOURCE)
     if raw is None:
@@ -448,5 +546,12 @@ def check(api, base, root, raw, owned, selected):
             say(api, f'{base / SOURCE} is missing or empty; clone needed: `{clone_command(base)}`')
         else:
             say(api, f'{base / SOURCE} is not a complete taskmaster checkout. {move_aside_hint(base)}')
-        say(api, 'command: ' + (shutil.which('taskmaster') or 'not found on PATH'))
+        warn_project(api, base, root)
+        # A skill or command the user provides counts as much as ours.
+        if not any((folder / 'SKILL.md').is_file() for folder in (root / DEST, Path.home() / USER_SKILL)):
+            status = 'drift'
+        command = shutil.which('taskmaster')
+        say(api, f'command: {command or "not found on PATH"}')
+        if command is None:
+            status = 'drift'
     return status
