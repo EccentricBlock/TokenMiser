@@ -6,6 +6,7 @@ import stat
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 import test_install as original
 from test_install import AGENT, BASE, RULE, I
 import test_shared_layout as linked

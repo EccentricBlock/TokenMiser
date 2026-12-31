@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
 from test_install import BASE, I
 
 sys.path.insert(0, str(BASE/'evals'))

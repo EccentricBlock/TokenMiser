@@ -16,6 +16,8 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
+
 BASE = Path(__file__).resolve().parents[1]
 INSTALL = BASE / 'scripts/install.py'
 

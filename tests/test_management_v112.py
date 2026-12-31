@@ -5,6 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 import test_cbm as cbm_tests
 from test_cbm import C, S
 import test_install as install_tests

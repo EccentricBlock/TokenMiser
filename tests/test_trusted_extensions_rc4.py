@@ -5,6 +5,7 @@ import subprocess
 import sys
 import unittest
 
+import no_taskmaster  # noqa: F401
 from test_cbm_utilisation import export, native
 import test_install as helpers
 import test_upgrade_v157 as upgrades

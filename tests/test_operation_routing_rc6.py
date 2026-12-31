@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
 from test_specialist_routing import BASE, E, O, events, session
 
 # Keep this order: the import above puts scripts/ on sys.path for those below.

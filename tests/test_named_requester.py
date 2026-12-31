@@ -2,6 +2,7 @@
 
 With the `tasks` group installed, the task-workflow line of the rule names one requester (the Coordinator, acting within
 its brief). Engineer, Diagnostics, Documentarian and Reviewer, and the rule lines about them, must accept a commission
+import no_taskmaster  # noqa: F401
 from it. Both advanced tiers still need explicit authority, and a Coordinator holds that only if its brief grants it. The
 role templates never name the Coordinator, because they install without `tasks`, where no such requester exists: there
 every other installed worker is refused exactly as before.

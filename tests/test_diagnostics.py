@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 import diagnostics_oracle as oracle
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 import test_shared_layout as layouts
 

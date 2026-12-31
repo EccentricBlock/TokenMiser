@@ -7,6 +7,7 @@ import re
 import sys
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 
 I, BASE = helpers.I, helpers.BASE

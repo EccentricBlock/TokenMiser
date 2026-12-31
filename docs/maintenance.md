@@ -7,6 +7,7 @@
 | Location | Responsibility |
 | --- | --- |
 | `scripts/install.py` | Current-release product/version, dependency closure, rendering, layout checks, manifest validation, plan/apply/rollback, CLI |
+| `scripts/taskmaster_setup.py` | The Task-Clerk group's `taskmaster` step: submodule clone, skill copy and its ownership record, and taskmaster's own installer; loaded by `install.py` only when present, so renderer snapshots skip it |
 | `templates/investigator.md` | Read-only source/KB investigation, exact evidence and coverage |
 | `templates/engineer.md` | Secure scoped implementation, handoff, tests and acceptance |
 | `templates/diagnostics.md` | Shared Sonnet/Opus independent test engineering and escalation contract |
@@ -38,6 +39,7 @@ A documentation change ships in the same commit as the source change it describe
 | Source (relative to the package) | Documents the change affects |
 | --- | --- |
 | `scripts/install.py` (selection, rendering, ownership, CLI, native tools, models) | `README.md` (selection and model tables), the model and effort statements on each role page, `docs/user-guide.md`, `docs/operator-setup.md`, `docs/extensions.md` (native table), `docs/specialist-routing.md` (spawn matrix), `docs/security-model.md`, `CHANGELOG.md` |
+| `scripts/taskmaster_setup.py` | `docs/operator-setup.md` (what the installer sets up), `docs/security-model.md` (taskmaster set-up), `docs/troubleshooting.md`, `docs/task-clerk.md`, `README.md`, `references/agent-management.md`, `CHANGELOG.md` |
 | `scripts/upgrade.py`, `compat/` | `docs/user-guide.md` (upgrade paths and snapshot list), `README.md` (snapshot list), this page (registry), `docs/security-model.md` (upgrade verification), `CHANGELOG.md` |
 | `templates/investigator.md`, `templates/engineer.md`, `templates/diagnostics.md`, `templates/reviewer.md` | The role page of each tier: `docs/investigator.md`, `docs/engineering.md`, `docs/engineer-advanced.md`, `docs/diagnostics.md`, `docs/diagnostics-advanced.md`, `docs/reviewer.md`, `docs/reviewer-advanced.md`; `README.md` when a name, model or effort changes; `docs/specialist-routing.md` (spawn table) when a spawn right changes |
 | `templates/documentarian.md` | `docs/documentarian.md`, `docs/security-model.md` |

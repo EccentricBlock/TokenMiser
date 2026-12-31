@@ -8,6 +8,7 @@ import re
 import sys
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 import test_upgrade_any_version as anyver
 import upgrade_fixtures as F

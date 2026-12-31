@@ -10,6 +10,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_install as install_helpers
 from test_install import BASE, I
 from test_upgrade_v157 import U

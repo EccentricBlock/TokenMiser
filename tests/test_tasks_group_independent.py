@@ -24,6 +24,8 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
+
 BASE = Path(__file__).resolve().parents[1]
 for sub in ('scripts', 'evals', 'evals/harness', 'tests'):
     if str(BASE / sub) not in sys.path:

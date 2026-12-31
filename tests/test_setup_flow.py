@@ -6,6 +6,7 @@ import subprocess
 import sys
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_install
 from test_install import BASE, I
 import test_knowledge_native as native

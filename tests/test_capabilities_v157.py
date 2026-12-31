@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
 from test_cbm_utilisation import U, event, export, labels, native, success
 import test_install as helpers
 

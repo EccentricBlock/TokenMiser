@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_runtime_harness_completion as harness_tests
 import upgrade_fixtures as fixtures
 

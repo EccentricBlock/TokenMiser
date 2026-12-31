@@ -65,6 +65,17 @@ The bundle's SHA-256 covers its canonical record and uses no key. It detects cor
 
 Residual risks: the recovery bundle is not a crash-atomic transaction. An interrupted application can leave a mixed state, which rollback restores only where each file matches a recorded state. The advisory lock excludes cooperating installers only. Keep the harness idle during upgrade and rollback.
 
+## Taskmaster set-up
+
+When Task-Clerk is selected (`task-clerk`, `tasks` or a default install), `install`, `add` and `remove` can act outside the target and run code that the TokenMiser release does not contain. `--no-taskmaster`, or `TOKENMISER_NO_TASKMASTER=1`, skips every step below.
+
+- **Network fetch.** A missing or empty `skills/taskmaster` is fetched from the private repository named in `.gitmodules`, over SSH with the operator's own keys or agent. TokenMiser passes git no credentials, and only fills a missing or empty directory: it never forces a checkout or repairs an incomplete one. Where git still holds the module data for an empty directory, the clone step reconnects it and resets its index, so changes staged there are lost.
+- **Code execution.** `skills/taskmaster/install.py` runs with the operator's rights and environment. What runs, and what is copied as the skill, is the content of that working tree. It is the pinned commit only when the installer cloned it; a submodule that was already there may be at another commit or edited. The installer prints a `NOTICE` when it can see that, and runs it anyway.
+- **Effects.** That installer writes outside the target (`$XDG_DATA_HOME/taskmaster/`, `~/.local/bin/taskmaster`, the `uv` cache) and may download packages. TokenMiser does not inspect or confine it, and does not remove what it installed.
+- **Ownership record.** `.claude/tokenmiser-taskmaster.json` lists the copied files and their SHA-256. It is unsigned: anyone who can write it can have `uninstall` remove a file whose bytes match an entry. It can name only `SKILL.md` and `references/**` under `.claude/skills/taskmaster`.
+
+Review the submodule before installing if you do not trust whoever can write the TokenMiser checkout.
+
 ## Optional CBM host boundary
 
 [CBM security](cbm-security.md) details per-UID trusted sharing, separate host ownership, trusted native integration and optional hardened compatibility/effect gating; no hard project query ACL or daemon sandbox is claimed.

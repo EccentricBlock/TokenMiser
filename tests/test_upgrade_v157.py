@@ -10,6 +10,7 @@ import stat
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 from test_capabilities_v157 import A, audit_labels, pair, positive_search
 from test_cbm_utilisation import export
 import test_install as helpers

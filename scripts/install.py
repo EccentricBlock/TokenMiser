@@ -1125,6 +1125,9 @@ def main(argv=None):
                            help='Install restricted knowledge skill only for an explicitly enabled registered harness')
     knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
                            help='Remove owned knowledge skill files; retain global knowledge')
+    parser.add_argument('--no-taskmaster', action='store_true',
+                        help='Leave the taskmaster skill and command alone: no submodule clone, skill copy, removal or command install '
+                             '(TOKENMISER_NO_TASKMASTER=1 does the same)')
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
     parser.add_argument('--ignore-hashes', action='store_true',
                         help='Upgrade only, needs --backup-dir: skip checksum comparison and overwrite edited or missing managed files; path, ownership and layout checks remain')
@@ -1138,6 +1141,8 @@ def main(argv=None):
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--version', action='version', version=RELEASE_ID)
     args = parser.parse_args(argv)
+    # Some actions are rewritten to 'install' below; the taskmaster step follows what was asked for.
+    requested_action = args.action
     try:
         if args.ignore_hashes and args.action != 'upgrade':
             raise ValueError('--ignore-hashes is valid only with the upgrade action')
@@ -1524,12 +1529,38 @@ def main(argv=None):
                     print(f'ALIAS: {logical} -> {physical} (shared with other consumers)')
                     if args.action != 'check' and any(p.startswith(logical + '/') and old != new for p, old, new in changes):
                         print(f'WARNING: planned changes affect shared physical directory {root / physical}; other harnesses and nested Git repositories/submodules may see these changes. Review their Git status and the ownership manifest; uninstall or --no-knowledge removes only applicable owned files.', file=sys.stderr)
+            def taskmaster_step():
+                """The Task-Clerk group's taskmaster skill and command; returns (status, ran its installer)."""
+                selected = 'task-clerk' in roles
+                skipped = args.no_taskmaster or os.environ.get('TOKENMISER_NO_TASKMASTER', '') not in ('', '0')
+                helper = BASE / 'scripts/taskmaster_setup.py'    # absent from renderer snapshots, like the submodule
+                if requested_action == 'shell-profile' or not helper.is_file():
+                    return 'ok', False
+                if skipped:
+                    if selected:
+                        print('Taskmaster: skill and command step skipped (--no-taskmaster or TOKENMISER_NO_TASKMASTER).')
+                    return 'ok', False
+                if requested_action == 'upgrade':
+                    if selected:
+                        print('NOTICE: upgrade does not set up the taskmaster skill or command; run install to add or refresh them.')
+                    return 'ok', False
+                from importlib.util import module_from_spec, spec_from_file_location
+                from types import SimpleNamespace
+                spec = spec_from_file_location('tokenmiser_taskmaster', helper)
+                taskmaster = module_from_spec(spec)
+                spec.loader.exec_module(taskmaster)
+                api = SimpleNamespace(read=read, safe=safe, apply=apply, digest=digest, unique=unique, display=display,
+                                      reject_constant=reject_constant, remove_empty_directories=remove_empty_directories)
+                return taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout)
+
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
-                return int(any(a != b for _, a, b in changes))
+                status, _ = taskmaster_step()
+                return int(any(a != b for _, a, b in changes) or status != 'ok')
             if args.dry_run:
                 if args.backup_dir is not None:
                     print(f'Recovery bundle will be created at {args.backup_dir} before writes.')
+                taskmaster_step()
                 print('Dry run: no files changed.')
                 return 0
             if upgrading and args.backup_dir is not None:
@@ -1538,7 +1569,17 @@ def main(argv=None):
                 count = apply(root, changes, current_layout, desired_modes=modes)
             else:
                 count = apply(root, changes, current_layout)
-            print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. Global files untouched. Restart harness session.')
+            status, ran_installer = taskmaster_step()
+            outside = "Global files were changed only by taskmaster's own installer." if ran_installer else 'Global files untouched.'
+            print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. {outside} Restart harness session.')
+            if status != 'ok':
+                # Exit status stays 0: TokenMiser itself is installed, and a host without access to taskmaster is supported.
+                if args.action == 'uninstall' or 'task-clerk' not in roles:
+                    print('WARNING: the taskmaster skill copy was not removed (see the Taskmaster lines above).', file=sys.stderr)
+                else:
+                    print('WARNING: the taskmaster step is incomplete (see the Taskmaster lines above). Task-Clerk\'s default backend '
+                          'needs the taskmaster skill and command; unless you provide both yourself, fix this and run install again.',
+                          file=sys.stderr)
             return 0
     except KeyboardInterrupt:
         print('ERROR: interrupted; inspect installation state', file=sys.stderr)

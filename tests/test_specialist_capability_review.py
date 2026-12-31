@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
+
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'scripts'),str(BASE/'evals'),str(BASE/'evals/harness')]
 from broker import Broker, project_hook

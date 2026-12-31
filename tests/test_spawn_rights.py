@@ -10,6 +10,7 @@ import re
 import sys
 import unittest
 
+import no_taskmaster  # noqa: F401
 from test_cbm_utilisation import U, export, native
 import test_install as helpers
 from test_operation_routing_rc6 import call, labels, ordered

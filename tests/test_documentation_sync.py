@@ -35,6 +35,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 
 I, BASE = helpers.I, helpers.BASE
@@ -134,7 +135,9 @@ class Facts:
         for stem in sorted(self.agents):
             if base_role(stem) not in self.native:
                 self.problems.append(f'NATIVE has no entry for {base_role(stem)} (agent {stem})')
-        self.all_files = set(I.ALL_FILES)
+        # The taskmaster step installs outside the release manifest; its directory comes from the step's own code.
+        setup = load_module('doc_sync_taskmaster', BASE / 'scripts/taskmaster_setup.py')
+        self.all_files = set(I.ALL_FILES) | {setup.DEST + '/SKILL.md', setup.RECORD}
         self.names = {stem: f['name'] for stem, f in self.agents.items()}
         self.by_name = {name: stem for stem, name in self.names.items()}
         self._flags = self._actions = None
@@ -889,6 +892,8 @@ def script_calls(text):
     for segment in re.split(r' \|\|? | && | ; ', text.split(' # ')[0]):
         found = list(SCRIPT.finditer(segment))
         for i, m in enumerate(found):
+            if 'taskmaster/' in m[0]:    # taskmaster's own installer, not TokenMiser's: its options are not ours
+                continue
             stop = found[i + 1].start() if i + 1 < len(found) else len(segment)
             yield m[1] or 'install.py', segment[m.end():stop].split(' > ')[0]
 

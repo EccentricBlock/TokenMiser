@@ -10,6 +10,8 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
+import no_taskmaster  # noqa: F401
+
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
 from knowledge_native import available, report, validate_snapshot

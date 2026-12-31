@@ -14,11 +14,11 @@ These are provider and Claude Code requirements, not TokenMiser controls. The in
 
 ## Task-Clerk backend (taskmaster)
 
-Task-Clerk writes through the `taskmaster` command by default, run through Bash, unless its brief says `BACKEND: linear`. TokenMiser does not install, configure, test or parse `taskmaster`, and it writes no `taskmaster` permission. These are operator actions on the host that runs Claude Code.
+Task-Clerk writes through the `taskmaster` command by default, run through Bash, unless its brief says `BACKEND: linear`. The installer can [set up the skill and the command](#what-the-installer-sets-up), but TokenMiser does not configure, test or parse `taskmaster`, and it writes no `taskmaster` permission. The rest of this section lists operator actions on the host that runs Claude Code.
 
-`taskmaster` is not publicly distributed. Obtain it from your own approved source. Task-Clerk supports only `taskmaster` (the default) and Linear (only when the brief names `BACKEND: linear`). Other trackers that earlier Task-Clerk versions could reach no longer work, and Task-Clerk never falls back to them or between the two supported backends.
+`taskmaster` is not publicly distributed. It comes from the private submodule `skills/taskmaster`, or from your own approved source. Task-Clerk supports only `taskmaster` (the default) and Linear (only when the brief names `BACKEND: linear`). Other trackers that earlier Task-Clerk versions could reach no longer work, and Task-Clerk never falls back to them or between the two supported backends.
 
-1. Install `taskmaster` v0.1.0-RC1 or later, and the `taskmaster` skill that Task-Clerk uses, from your own approved source. TokenMiser installs neither. Make the `taskmaster` command resolve on the PATH that Claude Code's Bash tool uses for Task-Clerk, and confirm it from inside the session that runs Task-Clerk. A shell you open yourself may differ.
+1. Have `taskmaster` v0.1.0-RC1 or later, and the `taskmaster` skill that Task-Clerk uses, in place: either [let the installer set them up](#what-the-installer-sets-up) or install them from your own approved source. Make the `taskmaster` command resolve on the PATH that Claude Code's Bash tool uses for Task-Clerk, and confirm it from inside the session that runs Task-Clerk. A shell you open yourself may differ.
 2. Check the version with the same commands the Task-Clerk template uses. Run them yourself; the installer does not run them.
 
    ```bash
@@ -30,6 +30,25 @@ Task-Clerk writes through the `taskmaster` command by default, run through Bash,
 3. Expect prompts. TokenMiser installs no permission for `taskmaster`, so each call goes through Claude Code's permission check and can prompt. A prompt that cannot be answered blocks the brief; Task-Clerk does not retry it by another route. In `dontAsk` mode, Claude Code denies every call that would otherwise prompt, so `taskmaster` calls are blocked unless an allow rule covers them.
 4. If you want fewer prompts, add allow rules yourself, as described below. TokenMiser does not write them into any settings file.
 5. Check the checkout's `.git` directory and the directories above it. `taskmaster` refuses board commands and documents that group or others can write, or that sit below such a directory. Its message may say only that the input is invalid. A umask such as `0007` makes new files and directories group-writable, and `git init` under it leaves `.git` writable by group; either triggers this. The [troubleshooting](troubleshooting.md#taskmaster-refuses-a-document) page gives the find command and the repair.
+
+### What the installer sets up
+
+When the selection includes Task-Clerk (`task-clerk`, `tasks` or a default install), `install`, `add` and `remove` also do the following, after TokenMiser's own files are written:
+
+1. **Submodule.** If `skills/taskmaster` in the TokenMiser checkout is missing or empty, run `git submodule update --init skills/taskmaster` there. This fetches the pinned commit over SSH from the private repository; it never follows the branch head. A release archive has no `.git` and no submodule, so it cannot clone. SSH cannot prompt during this step, so load a passphrase-protected key into an SSH agent first. Only a missing or empty directory is cloned, and the installer never forces a checkout. Any other incomplete checkout is left as it is: move it aside and run `install` again. Your files stay in the moved copy and local commits stay in the module data under TokenMiser's git directory, but changes staged in the submodule are reset. Stopping the installer during the clone also stops git and SSH. When the checkout is not at the pinned commit, or has local changes, the installer prints a `NOTICE` and uses it as it is.
+2. **Skill.** Copy `SKILL.md` and `references/` into the target's `.claude/skills/taskmaster` (through the `.agents/skills` alias where the harness has it). TokenMiser records the copied files in `.claude/tokenmiser-taskmaster.json`, apart from its release manifest.
+3. **Command.** Run `python3 -I -B skills/taskmaster/install.py --global`, taskmaster's own per-user installer. It writes `$XDG_DATA_HOME/taskmaster/install/` (default `~/.local/share`), `~/.local/bin/taskmaster` and the `uv` cache, and may download packages. It needs Python 3.12 or later, `uv`, `bd` and Dolt. TokenMiser does not run it unless a suitable Python and trusted `bd` and Dolt are present, and never installs `bd` or Dolt. Put `~/.local/bin` on the PATH that Task-Clerk's Bash uses.
+
+`--dry-run` previews these steps without cloning, writing or running anything, and `check` reports their state. `--no-taskmaster`, or `TOKENMISER_NO_TASKMASTER=1`, leaves all of it alone, including a copy installed earlier.
+
+If a step cannot run (no access to the private repository, a missing prerequisite, or a failed installer), TokenMiser's own installation still completes with exit status 0 and prints a `WARNING` that the taskmaster step is incomplete. Fix the reported cause and run `install` again.
+
+Ownership of the skill copy:
+
+- A `.claude/skills/taskmaster` that TokenMiser did not write is never overwritten, adopted or removed. A file you edited in TokenMiser's copy stops the update of that copy, as does a file of yours where a new version needs a file or a directory.
+- `uninstall`, or removing Task-Clerk from the selection, removes only the recorded files that are unchanged. It does not remove the command or runtime, which all your projects share; use `python3 -B ~/.local/share/taskmaster/install/install.py --uninstall` for that.
+- `upgrade` and `rollback` do not touch the copy or the command. Run `install` after an upgrade.
+- A `taskmaster` skill at user level can shadow the project copy; which one loads is the client's choice.
 
 ### Allow rules for taskmaster (operator action)
 

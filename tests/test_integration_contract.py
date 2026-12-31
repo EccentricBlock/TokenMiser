@@ -3,6 +3,7 @@ import json
 import re
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 import test_shared_layout as layouts
 

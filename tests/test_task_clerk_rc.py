@@ -7,6 +7,7 @@ import json
 import re
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 
 BASE, I = helpers.BASE, helpers.I

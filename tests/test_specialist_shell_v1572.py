@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import install as I
 import readonly_activation as A

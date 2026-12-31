@@ -21,6 +21,7 @@ import types
 import unittest
 from unittest import mock
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 from test_task_clerk_backends import CODE, MCP_MODES, rendered
 

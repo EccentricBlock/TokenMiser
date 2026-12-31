@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
+import no_taskmaster  # noqa: F401
 import test_knowledge_native as native
 
 # Keep this order: the import above puts scripts/ on sys.path for those below.

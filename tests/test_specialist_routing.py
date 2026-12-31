@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 from test_install import BASE, I
 
 sys.path.insert(0, str(BASE / 'evals'))

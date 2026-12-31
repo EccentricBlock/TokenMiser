@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import diagnostics_oracle as diagnostics
 import documentarian_oracle as docs
+import no_taskmaster  # noqa: F401
 from test_clean_release import V
 from test_corpus import C
 import test_install as helpers

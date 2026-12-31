@@ -3,6 +3,7 @@ import io
 import unittest
 
 import engineer_oracle as oracle
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 
 I, BASE, AGENT, RULE = helpers.I, helpers.BASE, helpers.AGENT, helpers.RULE

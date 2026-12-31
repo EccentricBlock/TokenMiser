@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 import release_oracle as oracle
 import test_install as helpers
 import test_shared_layout as layouts

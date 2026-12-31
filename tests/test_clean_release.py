@@ -16,6 +16,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 import upgrade_fixtures as F
 

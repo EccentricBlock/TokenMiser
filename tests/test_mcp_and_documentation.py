@@ -4,6 +4,7 @@ import shutil
 import unittest
 
 from documentarian_oracle import BASELINE, assess
+import no_taskmaster  # noqa: F401
 from test_install import I, InstallerTests
 
 

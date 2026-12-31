@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 import test_install as original
 from test_install import AGENT, RULE, SKILL, I
 
