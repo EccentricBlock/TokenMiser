@@ -6,14 +6,14 @@ status/list calls may have native-configured watch/auto-index side effects. Resu
 are observations, not a freshness, coverage or project-identity certificate.
 """
 import argparse
-import json
+from datetime import datetime, timezone
 import hashlib
-import stat
+import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
-from datetime import datetime, timezone
 
 CBM = Path(__file__).resolve().parents[1] / 'scripts/cbm.py'
 

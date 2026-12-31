@@ -12,8 +12,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import zipfile
 from unittest.mock import patch
+import zipfile
 
 import test_install as helpers
 import test_shared_layout as layouts
@@ -62,7 +62,7 @@ class ReleaseRegistryTests(unittest.TestCase):
     def test_registry_matches_the_archives_and_the_removed_release_is_absent(self):
         self.assertNotIn('1.5.7.4', U.RELEASES)
         self.assertEqual(('1.5.7.5', '56c00280b2aa2e6ac4077dad8733e0d19c1d2111870110ae2398e52b5a541285', None), U.RELEASES['1.5.7.5'])
-        for label, (version, digest, _) in U.RELEASES.items():
+        for label, (_version, digest, _) in U.RELEASES.items():
             with self.subTest(label=label):
                 data = (BASE / 'compat' / (label + '.zip')).read_bytes()
                 self.assertEqual(digest, sha256(data))
@@ -841,7 +841,7 @@ class AnyVersionTests(unittest.TestCase):
         self.refuse_both(contains='Foreign installation')
 
     def test_missing_manifest_and_foreign_product_are_refused_and_point_to_install(self):
-        err = self.refuse(contains='use install')
+        self.refuse(contains='use install')
         self.assertEqual({}, self.snapshot())
         self.refuse('--backup-dir', str(self.backup()), '--ignore-hashes', contains='use install')
 
@@ -1218,7 +1218,7 @@ class AnyVersionTests(unittest.TestCase):
                     self.installed('1.5.7.4')
                     before = self.snapshot()
                     options = ('--backup-dir', str(self.backup(f'b-{change.__name__}-{flag}')), *(('--ignore-hashes',) if flag else ()))
-                    def racing(root_, action, config, raw, owned, *args, **kwargs):
+                    def racing(root_, action, config, raw, owned, *args, change=change, **kwargs):
                         change(root_)
                         return original(root_, action, config, raw, owned, *args, **kwargs)
                     with patch.object(I, 'plan', side_effect=racing):
@@ -1354,7 +1354,7 @@ class AnyVersionTests(unittest.TestCase):
         for fail_at in range(1, 13):
             with self.subTest(fail_at=fail_at):
                 count = []
-                def failing(root_, rel, data, mode=None):
+                def failing(root_, rel, data, mode=None, count=count, fail_at=fail_at):
                     count.append(rel)
                     if len(count) == fail_at:
                         raise OSError('simulated write failure')
@@ -1455,7 +1455,7 @@ class AnyVersionTests(unittest.TestCase):
                     path = self.root / 'AGENTS.md'
                     path.write_bytes(path.read_bytes() + b'\n# Added later\n')
                 before = self.snapshot()
-                backup = lambda name: ('--backup-dir', str(self.backup(f'{name}-{embedded}'))) if embedded else ()
+                backup = lambda name, embedded=embedded: ('--backup-dir', str(self.backup(f'{name}-{embedded}'))) if embedded else ()
                 out, _ = self.run_cli('upgrade', '--dry-run', *backup('dry'))
                 self.assertIn(f'1.5.7.4 -> {I.RELEASE}', out)
                 self.assertEqual(before, self.snapshot())
@@ -1821,7 +1821,7 @@ class AnyVersionTests(unittest.TestCase):
                 self.assertIn('.claude', ancestors)
                 self.assertGreater(len(ancestors), 3)
                 listed = ['.claude'] if name == 'one non-empty ancestor' else ancestors
-                self.forge(backup, lambda r: r.__setitem__('created_directories', listed))
+                self.forge(backup, lambda r, listed=listed: r.__setitem__('created_directories', listed))
                 self.run_cli('rollback', '--backup-dir', str(backup))
                 self.assertEqual(before, self.snapshot())
                 for directory in ancestors:
@@ -1859,7 +1859,7 @@ class AnyVersionTests(unittest.TestCase):
                 self.installed('1.5.7.4', renderer='1.5.7.3', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
                 before, modes, backup = self.snapshot(), self.modes(), self.backup(f'b{flag}')
                 original, writes = I.put, []
-                def crash(root_, rel, data, mode=None):
+                def crash(root_, rel, data, mode=None, original=original, writes=writes):
                     original(root_, rel, data, mode)
                     writes.append(rel)
                     if len(writes) == 3:

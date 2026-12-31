@@ -3,7 +3,6 @@
 Every assertion reads the rendered agent definition (every shell profile and MCP mode), the installer
 messages, the upgrade notice or the routing cases, never only the template source.
 """
-import io
 import json
 import re
 import sys

@@ -1,25 +1,20 @@
 """Revision-3 integrity, safety and recovery regressions using synthetic data."""
-import hashlib
 import json
-import os
 from pathlib import Path
-import sqlite3
-import subprocess
 import sys
 import tempfile
-import unittest
 from types import SimpleNamespace
+import unittest
 from unittest.mock import patch
 
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'scripts'),str(BASE/'evals'),str(BASE/'evals/harness')]
-import search_mcp
 import claude_scopes
-import cbm_reconcile
-from evidence import verify_artifacts, comparison
-from security import environment
-from run import safe_write, report_data, database, digest, parser
+from evidence import comparison, verify_artifacts
 from process import capture
+from run import database, digest, parser, report_data, safe_write
+import search_mcp
+from security import environment
 
 
 class SearchIntegrity(unittest.TestCase):

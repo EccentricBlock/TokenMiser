@@ -1,7 +1,6 @@
 """Reviewed built-in source, task and controlled mutation cases. This initial catalogue is deliberately partial."""
 import hashlib
 import json
-from pathlib import Path
 
 SOURCE = {'service.py': 'from policy import permitted\n\ndef sign(request):\n    if not permitted(request):\n        return None\n    return request["payload"]\n',
           'policy.py': 'def permitted(request):\n    return request.get("role") == "operator"\n',

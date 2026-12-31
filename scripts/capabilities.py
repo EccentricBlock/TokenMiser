@@ -3,9 +3,9 @@
 import argparse
 import json
 import os
-import stat
-import re
 from pathlib import Path
+import re
+import stat
 import sys
 
 import install
@@ -136,7 +136,9 @@ def status(target, registered=None, required_task=None, discover_project=False, 
         guard=config.get('shell_guard')
         guard_status={'status':'not-activated'}
         if guard:
-            import hashlib, shutil, stat
+            import hashlib
+            import shutil
+            import stat
             reasons=[]
             try:
                 if guard['project']!=str(root) or guard['scripts']!=str(install.BASE/'scripts') or guard['identity']!=install.guard_identity(install.BASE/'scripts'):
@@ -156,7 +158,7 @@ def status(target, registered=None, required_task=None, discover_project=False, 
             except OSError:reasons.append('cli-identity-unverified')
             guard_status={'status':'unverified' if reasons else 'configured-from-canaries','reasons':reasons,'run_id':guard['run_id'],'roles':guard['roles'],'live_readiness':False}
         agents = []
-        for rel, template in install.FILES.items():
+        for rel, _template in install.FILES.items():
             if rel not in owned['files'] or not rel.startswith('.claude/agents/'):
                 continue
             policy = install.tool_policy(rel, config)

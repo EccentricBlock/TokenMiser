@@ -1,11 +1,9 @@
 """Architecture regressions: isolated fake clients, never native qualification."""
-from copy import deepcopy
-from datetime import datetime,timedelta,timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -14,21 +12,20 @@ from unittest.mock import patch
 
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'scripts'),str(BASE/'evals'),str(BASE/'evals/harness')]
+from assurance import execute
+import capability_runtime
+from cases import CASES, ROLE_CHECK, digest, fixture
+import cbm_binding
+from grade import downstream, snapshot
+from graph_fixture import Graph
 import install
 import isolation
-import store
-import workspaces
 import routing_enforcement as enforcement
 import routing_policy
-import cbm_binding
-import capability_runtime
-from cases import CASES,PROFILES,fixture,digest,ROLE_CHECK
-from grade import snapshot,downstream
-from assurance import execute
-from treatments import effective,override_map
-from run import database,report_data
-from graph_fixture import Graph
-from runtime_grade import effect_grade
+from run import database, report_data
+import store
+from treatments import effective, override_map
+import workspaces
 
 
 def case(ident):return next(c for c in CASES if c['id']==ident)
@@ -171,7 +168,8 @@ class ArchitectureUnit(unittest.TestCase):
             (root/'.mcp.json').write_text(json.dumps({'mcpServers':{'fixture':dict(entry,args=['--changed'])}}))
             with self.assertRaises(ValueError):capability_runtime.probe(root,home,'fixture',None,digest_value,True,True,True,reg)
     def test_enforcement_hook_denial_and_merge_synthetic_authority(self):
-        import contextlib,io
+        import contextlib
+        import io
         with tempfile.TemporaryDirectory() as d:
             top=Path(d);root=top/'fixture';root.mkdir();(root/'.claude').mkdir();original={'permissions':{'deny':['Bash']},'hooks':{'PreToolUse':[{'matcher':'Bash','hooks':[{'type':'command','command':'fixture unrelated'}]}]}};settings=root/'.claude/settings.local.json';settings.write_text(json.dumps(original))
             authority={'schema':2,'root':str(root),'task_tools':['mcp__linear__get_issue'],'assignment':{'id':'assignment','session_id':'s','expires_at':(datetime.now(timezone.utc)+timedelta(minutes=5)).isoformat()},'actors':{'parent1':'parent'},'exceptions':[]}
@@ -201,7 +199,7 @@ class ArchitectureIntegration(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as d:
                 root,_=isolation.prepare(Path(d),'/usr/bin/python3');isolation.verify(root)
-        except (ValueError,OSError):raise unittest.SkipTest('Linux namespace unavailable; no qualification')
+        except (ValueError,OSError) as exc:raise unittest.SkipTest('Linux namespace unavailable; no qualification') from exc
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.top=Path(self.tmp.name);self.fake=self.top/'fake-claude';self.fake.write_text(FAKE);self.fake.chmod(0o700);self.output=self.top/'store';self.token='synthetic-architecture-secret-182425';self.env={**os.environ,'TM_ARCH_TOKEN':self.token}
     def call(self,*args,expected=0):
@@ -263,7 +261,6 @@ elif 'Add test_limits.py' in prompt:""")
 
     def test_ide_aliases_actual_fixture_calls(self):
         self.token="Q9v2Z7pL4xR8kC6mT3sN5bH1";self.env["TM_ARCH_TOKEN"]=self.token
-        from ide_fixture import DIAGNOSTICS
         script=FAKE.replace("if 'Add test_limits.py' in prompt:",r"""if 'getDiagnostics tool' in prompt:
     server='claude-vscode' if 'claude-vscode getDiagnostics' in prompt else 'ide'
     tool='mcp__'+server+'__getDiagnostics';args={'uri':'file:///fixture/policy.py'};tid=pre('root',tool,args)

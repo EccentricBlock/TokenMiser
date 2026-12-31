@@ -1,12 +1,11 @@
 """Shared tool, documentation and permission contracts."""
 import json
-from pathlib import Path
 import re
-import shutil
 import unittest
-from unittest.mock import patch
+
 import test_install as helpers
 import test_shared_layout as layouts
+
 I, BASE = helpers.I, helpers.BASE
 
 class IntegrationContractTests(unittest.TestCase):

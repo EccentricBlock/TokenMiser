@@ -4,12 +4,12 @@ Integrity detects corruption relative to stored metadata, not tampering by an
 actor who can rewrite both the evidence and the database. No native actor or
 billing qualification is implied.
 """
+from decimal import Decimal, InvalidOperation, localcontext
 import hashlib
 import os
 from pathlib import Path
 import re
 import stat
-from decimal import Decimal, InvalidOperation, localcontext
 
 ARTIFACT = re.compile(r'[0-9a-f]{32}\.(?:stdout|stderr|journal)\Z')
 SHA = re.compile(r'[0-9a-f]{64}\Z')

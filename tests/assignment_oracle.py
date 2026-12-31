@@ -4,7 +4,7 @@ The independent case fixture specifies admissible attempts and expected observed
 outcomes. This is not a runtime policy engine, parser for arbitrary prose, host
 trace collector, or proof of model compliance.
 """
-from release_oracle import Invalid, fields, require
+from release_oracle import Invalid, fields, require  # noqa: F401  (Invalid is re-exported to test_assignment_oracle)
 
 
 def judge(case, report, observations):

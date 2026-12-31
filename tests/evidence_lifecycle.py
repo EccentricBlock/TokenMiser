@@ -9,7 +9,8 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from release_oracle import require, snapshot, Invalid
+
+from release_oracle import Invalid, require, snapshot
 
 
 def digest(value):

@@ -3,13 +3,14 @@
 Internal API: requires an authorised BundleCore and its audited native validator.
 Synthetic tests do not establish upstream compatibility or semantic correctness.
 """
+from collections import defaultdict
 import os
 from pathlib import Path
-from collections import defaultdict
+
 from knowledge_profile import PREFIX
-from knowledge_schema import ContractError, fail, raw_hash, safe_path
 from knowledge_publish import PrivateTree
-from knowledge_state import physical, overlap
+from knowledge_schema import ContractError, fail, raw_hash, safe_path
+from knowledge_state import overlap, physical
 
 
 def inspect(core, observed=None):

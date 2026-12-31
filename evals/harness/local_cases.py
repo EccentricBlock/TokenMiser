@@ -1,18 +1,22 @@
 """Named deterministic no-inference cases, independent of model output."""
 import contextlib
 import io
+import json
 import os
+from pathlib import Path
 import stat
 import subprocess
-import json
-from pathlib import Path
 import tempfile
 import time
 
 import install
 import stream_audit
-import search_mcp
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 import claude_scopes
+import search_mcp
 
 
 def run(name):
@@ -61,8 +65,9 @@ def run(name):
                 check('rollback',cli(install,'rollback','--backup-dir',str(recovery))==0)
                 check('exact-bytes-modes',inventory()==prior and cli(old,'check')==0)
         elif name=='worktree-identity':
+            from datetime import datetime, timezone
+
             import cbm_binding
-            from datetime import datetime,timezone
             root=top/'fixture';root.mkdir();worktree=top/'other';home=top/'home';home.mkdir()
             env={'PATH':os.environ.get('PATH',os.defpath),'HOME':str(home),'LANG':'C','GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':'/dev/null','GIT_TERMINAL_PROMPT':'0'}
             def git(*args):return subprocess.run(['git','-C',str(root),*args],env=env,check=True,capture_output=True,timeout=10).stdout
@@ -87,9 +92,10 @@ def run(name):
                 check('refused-'+path.replace('/','-'),denied)
             result=adapter.execute('search_text',{'root_id':'fixture','query':'needle'});check('exact-hit',[(r['path'],r['line']) for r in result['entries']]==[('good',1)]);check('partial-coverage',result['partial'])
         elif name in ('shell-profiles','guard-parser','guarded-offline','ide-policy','guard-unavailable'):
-            import readonly_shell as shell
-            import readonly_policy as policy
             import shlex
+
+            import readonly_policy as policy
+            import readonly_shell as shell
             root=top/'fixture';root.mkdir();cfg={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
             install.apply(root,install.plan(root,'install',cfg,None,None,False,['all']))
             prefix=['/usr/bin/python3','-I',str(shell.HERE/'readonly_shell.py'),'--root','source']

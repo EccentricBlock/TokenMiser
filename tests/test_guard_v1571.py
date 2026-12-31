@@ -11,12 +11,12 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import readonly_shell as S
-import readonly_policy as P
 import install as I
-import recorder as R
-import observability as O
 from ns_probe import namespace_available
+import observability as O
+import readonly_policy as P
+import readonly_shell as S
+import recorder as R
 
 NAMESPACE=namespace_available()
 NEEDS_NAMESPACE=unittest.skipUnless(NAMESPACE,'Linux user namespaces unavailable; read-only shell launch not verified')

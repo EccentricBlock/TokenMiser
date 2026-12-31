@@ -15,9 +15,9 @@ import stat
 import sys
 import tempfile
 
+from cbm_reconcile import private_plan, read_private
 import cbm_state as fs
 import cbm_trusted as trusted
-from cbm_reconcile import private_plan, read_private
 
 UPSTREAM='https://github.com/DeusData/codebase-memory-mcp/blob/main/install.sh'
 SHA=re.compile(r'[a-f0-9]{64}\Z')

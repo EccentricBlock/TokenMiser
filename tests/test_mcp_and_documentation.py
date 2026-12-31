@@ -2,8 +2,9 @@
 import json
 import shutil
 import unittest
-from test_install import I, BASE, InstallerTests
-from documentarian_oracle import assess, BASELINE
+
+from documentarian_oracle import BASELINE, assess
+from test_install import I, InstallerTests
 
 
 class McpAndDocumentationTests(unittest.TestCase):

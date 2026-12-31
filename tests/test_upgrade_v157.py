@@ -4,17 +4,16 @@ import copy
 import importlib.util
 import io
 import json
-import re
-import os
 from pathlib import Path
+import re
 import stat
 import unittest
 from unittest.mock import patch
 
-import test_install as helpers
-import test_shared_layout as layouts
 from test_capabilities_v157 import A, audit_labels, pair, positive_search
 from test_cbm_utilisation import export
+import test_install as helpers
+import test_shared_layout as layouts
 
 I, BASE = helpers.I, helpers.BASE
 spec = importlib.util.spec_from_file_location('upgrade_test', BASE/'scripts/upgrade.py')

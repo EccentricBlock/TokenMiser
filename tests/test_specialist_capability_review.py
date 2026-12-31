@@ -1,21 +1,20 @@
 """Regression coverage for the v1.5.7.2 capability audit corrections."""
 import json
-import shutil
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from itertools import product
 
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'scripts'),str(BASE/'evals'),str(BASE/'evals/harness')]
-import install as I
+from broker import Broker, project_hook
 import capabilities as C
+from cases import INHERITED_SEARCH
+import install as I
 import readonly_policy as P
 import upgrade
-from broker import Broker, project_hook
-from cases import INHERITED_SEARCH
 
 CFG={'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True}
 

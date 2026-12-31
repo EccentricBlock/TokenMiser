@@ -9,13 +9,14 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from test_install import I, BASE
+
+from test_install import BASE, I
 
 sys.path.insert(0, str(BASE / 'evals'))
 sys.path.insert(0, str(BASE / 'scripts'))
-import routing as E
 import observability as O
 import recorder as R
+import routing as E
 
 CASES = json.loads((BASE / 'evals/routing/cases.json').read_text())['cases']
 

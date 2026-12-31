@@ -1,11 +1,10 @@
 """New canonical role in existing capture, projection and evaluation paths."""
-import copy
 import json
 import unittest
-from pathlib import Path
-import sys
-import test_recorder as rec
+
 import test_recorded_eval as ev
+import test_recorder as rec
+
 R=rec.R
 O=R.OBS
 

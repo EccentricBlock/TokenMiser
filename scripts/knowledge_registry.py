@@ -11,9 +11,10 @@ from pathlib import Path
 import re
 import stat
 from uuid import uuid4
+
 from knowledge_publish import PrivateTree, b64, unb64
-from knowledge_schema import canonical, decode, digest, fail, validate, check, UUID, ID
-from knowledge_state import configure_plan, config_policy, registry_policy, scope_plan, physical, overlap, DEFAULT_LIMITS
+from knowledge_schema import ID, UUID, canonical, check, decode, digest, fail, validate
+from knowledge_state import DEFAULT_LIMITS, config_policy, configure_plan, physical, registry_policy, scope_plan
 
 EMPTY = {'schema':1,'generation':0,'bundles':[],'repositories':[]}
 

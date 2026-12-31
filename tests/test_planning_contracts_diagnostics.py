@@ -9,12 +9,12 @@ Expected phrases are written out here from the design. Each is asserted in the d
 installer, into a disposable directory), not in the template source, and with `tasks` selected alone and with every group.
 """
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
 INSTALL = BASE / 'scripts/install.py'

@@ -116,6 +116,18 @@ Run these commands from the package root under `umask 022`. In the verified run 
 
 Unit tests use temporary fixture harnesses; no Claude client required. The evidence lifecycle tests also require the local Git executable; they initialise only disposable repositories and do not touch user repositories. `tests/diagnostics_oracle.py` executes candidate Python tests in disposable copied fixtures against reference and mutants; `tests/engineer_oracle.py` imports candidate Python. They are **not sandboxes**. Only run inspected tests and code in isolated environments. `tests/documentarian_oracle.py` compares fixed fixture bytes/known wording; it cannot establish general semantic correctness. Run live cases separately using [runtime acceptance](runtime-validation.md), and track quality/cost as in [evaluation](evaluation.md). For YAML parsing use an available trusted parser in development (e.g. PyYAML, optional, not a runtime dependency) on *rendered* definitions in all default/native/subset layouts; verify exact tool list and no unresolved placeholders. A syntactic parse is not Claude runtime validation. Check relative Markdown links and Mermaid diagrams; use trusted renderer in an isolated environment if available; never claim rendering if not executed.
 
+### Lint
+
+Ruff checks Python for likely bugs (its default rules plus bugbear) and for import order. `ruff.toml` holds the settings, the ignored layout and naming rules with their reasons, and the pinned version. It is a check only: do not run `ruff format`. Run it from the package root. `uvx` fetches the pinned version into its own cache, so the first run needs network access, and `--no-cache` keeps a `.ruff_cache` directory out of the tree:
+
+```bash
+uvx ruff@0.17.8 check --no-cache .
+```
+
+To move to another ruff version, change `required-version` in `ruff.toml` and this command together.
+
+Some imports work only because an earlier import puts a directory on `sys.path`. A `# isort: split` line holds them in that order. Keep those lines, and after any `--fix` that moves imports, check that each changed file still imports on its own: full test discovery can hide a broken order, because other modules have already extended the path.
+
 ### Environment
 
 - **Umask.** Use `umask 022` as shown above. Do not run the suite under a group- or world-writable umask such as `0007`.
@@ -206,7 +218,7 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 
 Run `python3 -B -m unittest discover -s tests -p "test_recorder*.py" -v` and `python3 -B -m unittest discover -s tests -p test_recorded_eval.py -v`. Validate crash boundaries, sticky conflicts, schema provenance, export redaction and unknown criteria. Read [recorder](recorder.md) and [offline review](../evals/README.md). No live hook/native model acceptance is implied.
 
-Evaluator policy freeze: the current release's tool exclusions in `evals/cbm_utilisation.py` (`FORBIDDEN_V16`, line 96) are computed from the live `NATIVE`, `EXTENSIONS` and `LEGACY_EXTRA` tables imported from `scripts/install.py`, so they follow the live tool table. Earlier policies are frozen literals, and the current spawn table (`SPAWN_V16`) is already a literal. When the next release changes the live tool table, first freeze the 1.6-Beta1 exclusions into literals, as the earlier releases are, so that exports recorded under 1.6-Beta1 keep their scoring.
+Evaluator policy freeze: the current release's tool exclusions in `evals/cbm_utilisation.py` (`FORBIDDEN_V16`, line 99) are computed from the live `NATIVE`, `EXTENSIONS` and `LEGACY_EXTRA` tables imported from `scripts/install.py`, so they follow the live tool table. Earlier policies are frozen literals, and the current spawn table (`SPAWN_V16`) is already a literal. When the next release changes the live tool table, first freeze the 1.6-Beta1 exclusions into literals, as the earlier releases are, so that exports recorded under 1.6-Beta1 keep their scoring.
 
 For observability use the [operator guide](observability.md) and [acceptance matrix](observability-acceptance.md). Keep native client acceptance separate from replay tests.
 

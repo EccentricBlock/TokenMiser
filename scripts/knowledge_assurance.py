@@ -1,7 +1,8 @@
 """Explicit, cooperative human review records; never infer review from a role string."""
 from copy import deepcopy
-from knowledge_schema import validate, digest, raw_hash, fail
+
 from knowledge_profile import PREFIX, assemble
+from knowledge_schema import digest, fail, raw_hash, validate
 
 
 def evidence_index(core, files):
@@ -107,10 +108,11 @@ def check_current(core, registry, records):
     Does not prove a deployment, test execution, or semantic claim. Existing verifier
     path and line bounds are retained. The caller must attest the actual review.
     """
-    from knowledge_capture import resolve
-    from knowledge_state import physical
     from pathlib import Path
     from uuid import uuid4
+
+    from knowledge_capture import resolve
+    from knowledge_state import physical
     checkout_map={c['id']:(r['id'],c['root']) for r in registry['repositories'] for c in r['checkouts']}
     for record in records:
         source=record['source']; base=source['baseline']
@@ -125,5 +127,5 @@ def check_current(core, registry, records):
         # Even retained excerpts must be verified against actual current file bytes.
         import sys
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'templates'))
-        from verify_evidence import bounded_read,checked_path,canonical_root,MAX_FILE
+        from verify_evidence import MAX_FILE, bounded_read, canonical_root, checked_path
         if raw_hash(bounded_read(checked_path(canonical_root(root),source['path']),MAX_FILE))!=source['file_sha256']: fail('$.review.baseline','BASELINE_MISMATCH')

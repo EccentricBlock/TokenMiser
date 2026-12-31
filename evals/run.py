@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Local experimental Claude CLI evaluator. See docs/evaluation-harness.md for incomplete gates."""
 import argparse
-import contextlib
-from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from collections import deque
-import threading
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+import contextlib
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 import fcntl
@@ -18,25 +17,28 @@ import sqlite3
 import stat
 import sys
 import tempfile
+import threading
 import time
 import uuid
 
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / 'evals' / 'harness'))
 sys.path.insert(0, str(BASE / 'scripts'))
-from cases import CASES, PROFILES, SUITES, SOURCE, TASK, select, digest, fixture, manifest, fixture_identity, LATE_SKILL
-from process import capture, executable, probe
-from security import environment, private_directory, sanitise_streams, sanitise, OS_KEYS, NAME
+from broker import EVENTS as HOOK_EVENTS
+from broker import Broker
+from cases import CASES, LATE_SKILL, PROFILES, SUITES, digest, fixture, fixture_identity, manifest, select
+from evidence import attempt_cost_summary, comparison, verify_artifacts
 from grade import grade, snapshot
-from evidence import verify_artifacts, comparison, attempt_cost_summary
-from observations import project as project_observations, ROLE_NAMES
-from local_cases import run as run_offline
-import isolation
-from broker import Broker, EVENTS as HOOK_EVENTS
 import install
+import isolation
+from local_cases import run as run_offline
+from observations import ROLE_NAMES
+from observations import project as project_observations
+from process import capture, executable, probe
+from security import NAME, OS_KEYS, environment, private_directory, sanitise, sanitise_streams
+import store
 import stream_audit
 import treatments
-import store
 import workspaces
 
 RELEASE = install.RELEASE_ID

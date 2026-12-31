@@ -1,8 +1,8 @@
 """Offline only. Compare a candidate observation to independently frozen fixture truth.
 Not installed, not a runtime parser, not proof of actual model behaviour.
 """
-import json
 from decimal import Decimal
+import json
 from pathlib import Path
 
 

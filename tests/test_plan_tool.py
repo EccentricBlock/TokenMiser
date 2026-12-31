@@ -6,13 +6,13 @@ import importlib.util
 import io
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
 BASE = Path(__file__).resolve().parents[1]
@@ -1212,7 +1212,7 @@ class BatchTests(Base):
         plan_path = self.write('plan.md', text)
         mapfile = self.dir / 'map.md'
         mapped, batches = {}, []
-        for number in range(limit):
+        for _number in range(limit):
             code, out, err = self.run_main('emit', plan_path, '--out', self.dir / 'o', *(['--map', mapfile] if mapped else []))
             self.assertEqual((0, ''), (code, err), out)
             report = json.loads(out)
@@ -1987,7 +1987,7 @@ class OutputOwnershipTests(Base):
                 out = 'o-' + after
                 self.ok(self.BASE, out=out)
                 a = self.dir / out / 'tickets/a.md'                       # `a` is replaced in CHANGED
-                code, err = self.during_emit(self.CHANGED, lambda: a.write_text('edited meanwhile'), after=after, out=out)
+                code, err = self.during_emit(self.CHANGED, lambda a=a: a.write_text('edited meanwhile'), after=after, out=out)
                 self.assertEqual(2, code, err)
                 self.assertTrue(err.startswith('error: '), err)
                 self.assertIn('tickets/a.md', err)
@@ -2208,7 +2208,7 @@ class RobustnessTests(Base):
         rng = random.Random(20261229)
         source = FIXTURE.read_text().split('\n')
         clean = 0
-        for round_number in range(500):
+        for _round_number in range(500):
             lines = list(source)
             for _ in range(rng.randint(1, 4)):
                 op = rng.choice(('delete', 'duplicate', 'swap', 'insert', 'replace'))

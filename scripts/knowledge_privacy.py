@@ -5,9 +5,10 @@ A durable cleanup marker blocks ordinary access until correction and cleanup fin
 """
 import os
 from pathlib import Path
-from knowledge_schema import canonical, decode, digest, raw_hash, validate, fail, safe_path, check, ID
+
 from knowledge_profile import PREFIX, assemble
 from knowledge_publish import PrivateTree
+from knowledge_schema import canonical, decode, digest, fail, raw_hash, safe_path, validate
 
 MARKER='privacy-pending.json'
 LIMITATIONS=['Logical removal of selected managed payload and enumerated owned derived copies only.', 'Unknown/exported/recorder/backed-up copies and SSD/filesystem physical erasure are not covered.', 'Semantic or transformed duplicate detection is not guaranteed; operator must inspect other stores.']
@@ -137,7 +138,7 @@ def correct(core, request, operation, confirm=None, *, dry_run=False, inject=lam
         for p,h in plan['cleanup'].items():
             actual=state.read(p)
             if actual is not None and raw_hash(actual)!=h: fail('$.privacy','FOREIGN_MODIFICATION')
-        for p,h in sorted(plan['cleanup'].items(),key=lambda row:(row[0].endswith('/manifest.json'),row[0])):
+        for p,_h in sorted(plan['cleanup'].items(),key=lambda row:(row[0].endswith('/manifest.json'),row[0])):
             actual=state.read(p)
             if actual is not None: state.replace(p,actual,None); inject('privacy-cleanup:'+p)
         for root in plan['stage_roots']:

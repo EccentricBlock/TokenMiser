@@ -4,11 +4,17 @@ import re
 import subprocess
 import sys
 import unittest
+
+from test_cbm_utilisation import export, native
 import test_install as helpers
 import test_upgrade_v157 as upgrades
-from test_cbm_utilisation import export, native
-import capability_audit as audit
+
+# Keep this order: the import above puts evals/ and scripts/ on sys.path for those below.
+# isort: split
+
 import capabilities as C
+import capability_audit as audit
+
 I, BASE = helpers.I, helpers.BASE
 
 

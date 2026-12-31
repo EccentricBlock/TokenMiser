@@ -1,10 +1,11 @@
 """Corpus curation and export: deterministic observations, never gold answers."""
 import json
-from pathlib import Path
-from test_recorder import RecorderTests
 
 # Avoid inheriting the entire base TestCase suite under a second name.
 import unittest
+
+from test_recorder import RecorderTests
+
 
 class FeedbackTests(unittest.TestCase):
     setUp = RecorderTests.setUp

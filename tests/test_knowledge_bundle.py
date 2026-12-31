@@ -1,18 +1,18 @@
 """Synthetic bundle transaction tests. Native upstream validator is NOT exercised."""
 import copy
-import json
-import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 from uuid import uuid4
+
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
 from knowledge_bundle import BundleCore
-from knowledge_profile import PREFIX, managed_metadata, assemble, parse_concept, link_target, dependency_applicability
-from knowledge_schema import ContractError, raw_hash
+from knowledge_profile import PREFIX, assemble, dependency_applicability, link_target, managed_metadata, parse_concept
 from knowledge_query import candidates
+from knowledge_schema import ContractError, raw_hash
+
 
 def uid(): return str(uuid4())
 
@@ -113,7 +113,7 @@ class BundleTests(unittest.TestCase):
             with self.assertRaisesRegex(ContractError,'PROTECTED_CONTENT'): self.core.stage(request,{'architecture/auth.md':meta})
         self.assertEqual((0,{}),self.core.snapshot())
     def test_reference_only_evidence_reconstruction_and_stale(self):
-        from knowledge_capture import ingest,resolve
+        from knowledge_capture import ingest, resolve
         from test_knowledge import fixture
         req,hb=fixture(); root=Path(self.temp.name)/'repo'; root.mkdir(mode=0o700); source=root/'a.md'; source.write_bytes(b'a\nb\n')
         repo,checkout=uid(),uid(); self.scope.update(repository_ids=[repo],checkout_ids=[checkout],source_roots=[str(root)])

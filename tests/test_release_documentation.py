@@ -10,8 +10,8 @@ import re
 import tempfile
 import unittest
 from urllib.parse import unquote, urlsplit
-from test_install import I, BASE
 
+from test_install import BASE, I
 
 SUPPLIED = {'skills/taskmaster/docs/design/stage4.md': '010b82da42b9a4e8657e92a188d893a7c10a1d54748e7c746e0a2a73f07f8e00'}
 

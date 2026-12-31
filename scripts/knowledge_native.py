@@ -6,11 +6,12 @@ The managed YAML 1.2 parser runs first. A semantic shadow of frontmatter using
 JSON-compatible YAML prevents the upstream YAML 1.1 loader changing scalars.
 """
 from datetime import datetime, timezone
-from importlib.util import find_spec, spec_from_file_location, module_from_spec
+from importlib.util import find_spec, module_from_spec, spec_from_file_location
 from pathlib import Path
 import sys
 import tempfile
-from knowledge_schema import canonical, safe_path, fail
+
+from knowledge_schema import canonical, fail, safe_path
 from knowledge_yaml import frontmatter
 
 VENDOR = Path(__file__).resolve().parents[1] / 'vendor' / 'okf' / 'validate.py'

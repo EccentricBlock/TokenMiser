@@ -1,8 +1,8 @@
 """Material-reuse dependency checks; do not refresh semantic or deployment authority."""
 from pathlib import Path
-from fnmatch import fnmatchcase
-from knowledge_schema import raw_hash, safe_path, fail
+
 from knowledge_profile import PREFIX, dependency_applicability
+from knowledge_schema import fail, raw_hash, safe_path
 from knowledge_state import excluded_path
 
 
@@ -28,7 +28,7 @@ def assess_current(core,registry,raw,generation):
                     if any(path==Path(r) or Path(r) in path.parents for r in core.scope['source_roots']) and not excluded_path(path,[row[1],*core.scope['source_roots']],core.scope['exclusions']):
                         import sys
                         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'templates'))
-                        from verify_evidence import bounded_read,checked_path,canonical_root,MAX_FILE
+                        from verify_evidence import MAX_FILE, bounded_read, canonical_root, checked_path
                         try: current=(raw_hash(bounded_read(checked_path(canonical_root(row[1]),rel),MAX_FILE)),None)
                         except (OSError,ValueError): pass
         if current is not None: observed[(kind,ident)]=current

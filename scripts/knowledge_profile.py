@@ -2,11 +2,12 @@
 
 No source URI is resolved or executed. The upstream compatibility gate is separate.
 """
-import re
 import posixpath
-from urllib.parse import unquote, urlsplit
+import re
+from urllib.parse import urlsplit
+
+from knowledge_schema import CLASS, ID, TEXT, canonical, check, fail, raw_hash, safe_path, validate
 from knowledge_yaml import frontmatter
-from knowledge_schema import validate, check, ID, CLASS, TEXT, raw_hash, canonical, fail, safe_path
 
 PREFIX='x-tokenmiser-'
 FIELDS={'schema','concept-id','project-id','classification','resource-id','applicability','dependencies','task-refs','related','claims'}

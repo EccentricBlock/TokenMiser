@@ -1,9 +1,10 @@
 """Investigator v2 independent of knowledge activation; no persistent writes."""
-import re
 from fnmatch import fnmatchcase
 from pathlib import Path
+import re
 import sys
-from knowledge_schema import validate, fail, raw_hash, digest, decode, ContractError
+
+from knowledge_schema import digest, fail, raw_hash, validate
 
 
 def unique(items, key, field):
@@ -169,7 +170,7 @@ def evidence_identity(bundle_id, evidence, *, parent_verified=False, snapshot_bi
     if evidence['excerpt_sha256'] not in (None,content_digest): fail('$.excerpt_sha256','DIGEST_CONFLICT')
     if redaction_variant=='exact' and evidence['state']!='inline': fail('$.state','EVIDENCE_UNAVAILABLE')
     if redaction_variant!='exact' and evidence['state']!='redacted': fail('$.state')
-    from knowledge_schema import check,ID,HASH
+    from knowledge_schema import HASH, ID, check
     check(ID,bundle_id,'$.bundle_id'); check(HASH,snapshot_binding,'$.snapshot_binding')
     envelope={'bundle_id':bundle_id,'source_identity':{'repository_id':base['repository_id'],'checkout_id':base['checkout_id'],'path':source['path']},'baseline_identity':{'file_sha256':source['file_sha256'],'snapshot_binding':snapshot_binding,'baseline':base},'range':[source['start'],source['end']],'content_digest':content_digest,'redaction_variant':redaction_variant}
     return 'ev-'+digest(envelope)

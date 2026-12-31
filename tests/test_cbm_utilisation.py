@@ -2,19 +2,19 @@
 import copy
 import hashlib
 import importlib.util
-import itertools
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from test_install import I, BASE
+
+from test_install import BASE, I
+
 sys.path.insert(0, str(BASE/'evals'))
 sys.path.insert(0, str(BASE/'scripts'))
-import cbm_utilisation as U
 import cbm_benchmark as B
+import cbm_utilisation as U
 import observability as O
 
 

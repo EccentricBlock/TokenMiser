@@ -15,7 +15,7 @@ import sys
 
 import cbm_state as fs
 import cbm_trusted as trusted
-from claude_scopes import CBM, load_scope, equivalent, command_identity, approval_names
+from claude_scopes import CBM, approval_names, command_identity, equivalent, load_scope
 
 SCHEMA=1
 

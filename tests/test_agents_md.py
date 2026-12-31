@@ -2,13 +2,13 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import stat
 import unittest
 from unittest.mock import patch
-from test_install import I, RULE, AGENT, BASE
-import test_shared_layout as linked
+
 import test_install as original
+from test_install import AGENT, BASE, RULE, I
+import test_shared_layout as linked
 
 
 class AgentsMarkdownTests(unittest.TestCase):

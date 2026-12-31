@@ -5,18 +5,18 @@ Not a sandbox. Same-user concurrent rename/mutation can invalidate a scan;
 Git-ignore syntax is not implemented. Partial coverage is never a negative proof.
 """
 import argparse
+from contextlib import contextmanager
 import fnmatch
 import hashlib
 import hmac
-import secrets
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
+import secrets
 import stat
 import sys
 import time
-from contextlib import contextmanager
 
 from cbm_protocol import strict_json
 

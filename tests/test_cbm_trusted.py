@@ -1,7 +1,7 @@
 """Trusted-host regression fixtures. Real subprocess MCP, synthetic native and systemd effects.
 No real CBM, systemd bus, account or network is used by this suite.
 """
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 import os
@@ -13,7 +13,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_cbm import C, S, BASE
+from test_cbm import BASE, C, S
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 import cbm_trusted as T
 
 FAKE = r'''

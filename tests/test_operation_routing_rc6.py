@@ -5,11 +5,17 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from test_specialist_routing import events, session, O, E, BASE
+
+from test_specialist_routing import BASE, E, O, events, session
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 import test_operator_rc5 as prior
+
 sys.path.insert(0, str(BASE / 'evals'))
-import operation_routing as audit
 import capabilities
+import operation_routing as audit
 
 CFG = dict(project='/fixture', mode='metadata', root_mode='metadata', agents=[], capture_all=True, agent_modes={}, file_bytes=8192)
 
@@ -61,7 +67,7 @@ class OperationRoutingTests(unittest.TestCase):
         rows,ident=routed('investigator','Grep');rows[3]['attributes']['tool_name']='Read';s=ordered(rows)
         self.assertEqual('unverified',audit.assess(s,labels(s,'investigator',[ident]))['cases'][0]['verdict'])
     def test_duplicate_bad_binding_and_unsafe_fields(self):
-        rows=call();s=ordered(rows); ident=rows[0]['event_id'];good=labels(s,'task-clerk',[ident]);
+        rows=call();s=ordered(rows); ident=rows[0]['event_id'];good=labels(s,'task-clerk',[ident])
         for bad in (dict(good,session_sha256='wrong'),labels(s,'task-clerk',[ident,ident]),labels(s,'task-clerk',['absent'])):
             with self.assertRaises(ValueError):audit.assess(s,bad)
         bad=copy.deepcopy(s);bad['events'][0]['outcome']='unsafe prose with private-canary'

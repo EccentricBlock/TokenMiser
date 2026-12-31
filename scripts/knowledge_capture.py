@@ -1,12 +1,12 @@
 """Independent, scope-bound evidence capture and resolution for BundleCore fixtures."""
 from collections import defaultdict
 from copy import deepcopy
-from fnmatch import fnmatchcase
 from pathlib import Path
-from knowledge_evidence import handback, verify_exact, evidence_identity
+
+from knowledge_evidence import evidence_identity, handback, verify_exact
 from knowledge_profile import PREFIX, assemble
-from knowledge_schema import canonical, digest, raw_hash, fail, validate, check, HASH, PATH, ID
-from knowledge_state import physical, excluded_path
+from knowledge_schema import HASH, ID, check, digest, fail, raw_hash, validate
+from knowledge_state import excluded_path, physical
 
 
 def _approved_binding(scope,request,bindings,baseline,path):
@@ -137,9 +137,10 @@ def resolve(core,ident,request,bindings):
         if raw_hash(excerpt.encode())!=record['excerpt_sha256']: fail('$.evidence','DIGEST_CONFLICT')
         return {'state':'available','generation':gen,'source':source,'excerpt':excerpt,'applicability':'unknown','historical':True}
     # Reference-only evidence is resolvable only from identical authorised bytes.
-    import sys,io
+    import io
+    import sys
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'templates'))
-    from verify_evidence import checked_path, bounded_read, canonical_root, MAX_FILE
+    from verify_evidence import MAX_FILE, bounded_read, canonical_root, checked_path
     try:
         root=canonical_root(binding['path']); p=checked_path(root,source['path']); raw=bounded_read(p,MAX_FILE)
         if raw_hash(raw)!=source['file_sha256']: return {'state':'stale','generation':gen,'source':source,'excerpt':None}

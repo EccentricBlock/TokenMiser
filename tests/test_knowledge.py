@@ -9,13 +9,15 @@ import sys
 import tempfile
 import unittest
 from uuid import uuid4
+
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
-from knowledge_schema import ContractError, decode, digest, raw_hash, validate, D
-from knowledge_evidence import request, handback, render, verify_exact
+from knowledge_evidence import handback, render, verify_exact
 from knowledge_lifecycle import reduce_event
-from knowledge_state import defaults, configure_plan, scope_plan
+from knowledge_schema import ContractError, D, decode, digest, raw_hash
+from knowledge_state import configure_plan, defaults, scope_plan
 from knowledge_yaml import frontmatter
+
 spec=importlib.util.spec_from_file_location('knowledge_eval',BASE/'evals/knowledge.py')
 evalmod=importlib.util.module_from_spec(spec); spec.loader.exec_module(evalmod)
 
@@ -125,7 +127,7 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual([bid],[b['id'] for b in scope_plan(s,c,registry,loc)['catalogue']]); s['bundle_ids']=[other]
             with self.assertRaises(ContractError): scope_plan(s,c,registry,loc)
     def test_yaml_scalar_and_adversarial(self):
-        try: import ruamel.yaml
+        try: import ruamel.yaml  # noqa: F401, I001  (one-line availability probe: skips the test when absent)
         except ImportError: self.skipTest('optional dependency missing')
         meta,body=frontmatter(b'---\ntype: concept\na: on\nb: yes\nc: 012\nd: 0o12\ne: null\nf: true\n---\nBody\n')
         self.assertEqual(('on','yes',12,10,None,True),(meta['a'],meta['b'],meta['c'],meta['d'],meta['e'],meta['f'])); self.assertEqual('Body\n',body)
@@ -154,7 +156,7 @@ class JournalTests(unittest.TestCase):
             for strategy in ('forward','rollback'):
                 with self.subTest(boundary=boundary,strategy=strategy), tempfile.TemporaryDirectory() as tmp:
                     c=Path(tmp)/'content'; s=Path(tmp)/'state'; c.mkdir(mode=0o700); s.mkdir(mode=0o700); j=Journal(c,s)
-                    def inject(b):
+                    def inject(b, boundary=boundary):
                         if b==boundary: raise OSError('synthetic interruption')
                     with self.assertRaises(OSError): j.apply(0,changes,inject=inject)
                     j.recover(strategy)

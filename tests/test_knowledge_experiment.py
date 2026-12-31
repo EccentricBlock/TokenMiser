@@ -1,11 +1,13 @@
 """Independent offline experiment accounting; no native model execution."""
 import copy
-import sys
 from pathlib import Path
+import sys
 import unittest
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'evals'))
 from knowledge import experiment
-from knowledge_schema import digest, ContractError
+from knowledge_schema import ContractError, digest
+
 
 class ExperimentTests(unittest.TestCase):
     def fixture(self):

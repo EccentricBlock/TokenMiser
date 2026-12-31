@@ -1,10 +1,11 @@
 """RC2 controls derived from returned headless observations; no native runtime."""
 import copy
 import json
-from pathlib import Path
 import sys
 import unittest
+
 from test_install import BASE
+
 sys.path.insert(0, str(BASE/'scripts'))
 sys.path.insert(0, str(BASE/'evals'))
 import observability as O
@@ -82,7 +83,7 @@ class RuntimeRC2(unittest.TestCase):
         self.assertEqual('one matching operation',run(tree)['tree_comparison']); self.assertEqual('conflicting terminal observations',run(tree)['tree_terminal_comparison'])
         t=copy.deepcopy(tree); t['edges']=[e for e in t['edges'] if not(e['from']==op['id'] and e['kind']=='contains')]
         self.assertEqual('unverified evidence binding',run(t)['tree_comparison']); self.assertEqual([],run(t)['tree_projection_matches'][0]['events'])
-        t=copy.deepcopy(tree); t['edges'].append(t['edges'][0]);
+        t=copy.deepcopy(tree); t['edges'].append(t['edges'][0])
         with self.assertRaises(ValueError): run(t)
         t=copy.deepcopy(tree); next(n for n in t['nodes'] if n['kind']=='operation')['tool_name']='Read'
         self.assertEqual('conflicting tool name',run(t)['tree_comparison'])

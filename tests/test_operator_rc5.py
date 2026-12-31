@@ -3,14 +3,15 @@ import fcntl
 import importlib.util
 import json
 import os
-import re
 from pathlib import Path
+import re
 import stat
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
 import test_install as helpers
 import test_upgrade_v157 as upgrades
 

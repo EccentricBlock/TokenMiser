@@ -1,10 +1,9 @@
 """Engineer installation, handoff, scope and installation regression tests."""
 import json
-import shutil
 import unittest
-from unittest.mock import patch
-from test_install import I, BASE, AGENT, RULE
+
 import test_install as helpers
+from test_install import AGENT, RULE, I
 import test_shared_layout as layouts
 
 

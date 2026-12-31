@@ -1,5 +1,4 @@
 """Disposable metadata persistence, registry recovery and scoped CLI integration."""
-import copy
 import json
 import os
 from pathlib import Path
@@ -8,10 +7,12 @@ import sys
 import tempfile
 import unittest
 from uuid import uuid4
+
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
 from knowledge_registry import OperatorStore, catalogue
-from knowledge_schema import ContractError,digest,canonical
+from knowledge_schema import ContractError, canonical, digest
+
 
 class RegistryTests(unittest.TestCase):
     def setUp(self):

@@ -3,13 +3,14 @@
 Cooperating writers are serialised. This is not protection against hostile same-UID races.
 """
 import base64
+from contextlib import contextmanager
 import fcntl
+import json
 import os
+from pathlib import Path
 import stat
 import tempfile
-from contextlib import contextmanager
-from pathlib import Path
-import json
+
 from cbm_protocol import strict_json
 
 LIMIT = 8 * 1024 * 1024

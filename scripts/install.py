@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """TokenMiser project-local agent suite installer. No external dependencies; global search approval is a separate explicit action."""
 import argparse
-import hashlib
+from contextlib import ExitStack, contextmanager
 import fcntl
-from contextlib import contextmanager, ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -691,8 +691,8 @@ def render(config, agents_md=False, roles=None):
             if opening or len(re.findall(r'^tools: @(?:TOOLS|REVIEWER_TOOLS|WORKER_TOOLS|TASK_TOOLS)@$', front, re.M)) != 1 or len(re.findall(r'^permissionMode: .*$', front, re.M)) != 1:
                 raise ValueError('Invalid agent front matter tool policy markers')
             key = 'tools' if 'tools' in policy else 'disallowedTools'
-            front = re.sub(r'^tools: .*$', lambda m: key + ': ' + ', '.join(policy[key]), front, count=1, flags=re.M)
-            front = re.sub(r'^permissionMode: .*$', lambda m: 'permissionMode: ' + policy['permissionMode'], front, count=1, flags=re.M)
+            front = re.sub(r'^tools: .*$', lambda m, key=key, policy=policy: key + ': ' + ', '.join(policy[key]), front, count=1, flags=re.M)
+            front = re.sub(r'^permissionMode: .*$', lambda m, policy=policy: 'permissionMode: ' + policy['permissionMode'], front, count=1, flags=re.M)
             if key == 'tools' and 'disallowedTools' in policy:
                 front = front.rstrip('\n') + '\ndisallowedTools: ' + ', '.join(policy['disallowedTools']) + '\n'
             profile = shell_profile(rel, config)
@@ -1147,7 +1147,7 @@ def main(argv=None):
             if any(v is not None and v is not False for k, v in vars(args).items()
                    if k not in ('action', 'allow_global_search', 'dry_run')):
                 raise ValueError('global-search accepts only --allow-global-search and --dry-run; it is independent of harness installation')
-            from importlib.util import spec_from_file_location, module_from_spec
+            from importlib.util import module_from_spec, spec_from_file_location
             spec = spec_from_file_location('tokenmiser_global_search', BASE / 'scripts/global_search.py')
             search = module_from_spec(spec)
             spec.loader.exec_module(search)
@@ -1195,9 +1195,9 @@ def main(argv=None):
             verification = 'snapshot'
             if upgrading or args.action == 'rollback':
                 # Local import keeps normal install/check independent of the upgrade snapshots.
-                from types import SimpleNamespace
                 # Tests and direct library callers may load install.py without adding scripts/ to sys.path.
-                from importlib.util import spec_from_file_location, module_from_spec
+                from importlib.util import module_from_spec, spec_from_file_location
+                from types import SimpleNamespace
                 spec = spec_from_file_location('tokenmiser_upgrade', BASE / 'scripts/upgrade.py')
                 upgrade = module_from_spec(spec)
                 spec.loader.exec_module(upgrade)
@@ -1280,7 +1280,7 @@ def main(argv=None):
                 if args.activate:
                     if args.profile!='read-only' or not args.canary_run or not args.ack_skill_hook or not args.ack_runtime_equivalence:
                         raise ValueError('Guard activation requires read-only, verified CLI canary run and both explicit acknowledgements')
-                    from importlib.util import spec_from_file_location,module_from_spec
+                    from importlib.util import module_from_spec, spec_from_file_location
                     spec=spec_from_file_location('tm_guard_activation',BASE/'scripts/readonly_activation.py');activation=module_from_spec(spec);spec.loader.exec_module(activation)
                     prior=config.get('shell_guard',{})
                     binding=activation.verify(args.canary_run,root,BASE,sorted(set(prior.get('roles',[]))|{args.role}))
@@ -1443,10 +1443,11 @@ def main(argv=None):
             if args.action == 'install' and config.get('knowledge') and not (upgrading and owned['config'].get('knowledge') and args.knowledge is None):
                 # Stdlib-only on default install. Explicit opt-in reads, never creates,
                 # the separate global metadata store; native validation is optional at runtime.
-                from knowledge import roots
-                from knowledge_registry import OperatorStore
-                from knowledge_native import available
                 import warnings
+
+                from knowledge import roots
+                from knowledge_native import available
+                from knowledge_registry import OperatorStore
                 from knowledge_state import KnowledgePermissionWarning, warn_umask
                 try:
                     with warnings.catch_warnings(record=True) as notices:

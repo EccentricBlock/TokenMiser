@@ -1,11 +1,9 @@
 """Independent Engineer fixture oracle."""
 import io
-import json
-import shutil
 import unittest
-from unittest.mock import patch
-import test_install as helpers
+
 import engineer_oracle as oracle
+import test_install as helpers
 
 I, BASE, AGENT, RULE = helpers.I, helpers.BASE, helpers.AGENT, helpers.RULE
 

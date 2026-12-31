@@ -8,9 +8,9 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import install as I
-import upgrade
-import readonly_policy as P
 import readonly_activation as A
+import readonly_policy as P
+import upgrade
 
 CFG={'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True}
 ROLES=('investigator','reviewer','reviewer-advanced','documentarian','diagnostics','diagnostics-advanced','engineer','engineer-advanced','task-clerk')

@@ -4,8 +4,13 @@ import re
 import subprocess
 import sys
 import unittest
+
 import test_install as helpers
 import test_upgrade_v157 as upgrade_helpers
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 import capabilities as C
 
 I, BASE = helpers.I, helpers.BASE

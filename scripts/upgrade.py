@@ -5,19 +5,19 @@ Library for ``install.py upgrade`` and command line:
 ``upgrade.py --target DIR [--backup-dir DIR] [--ignore-hashes] [--dry-run]``.
 """
 import argparse
+import base64
 from contextlib import contextmanager
 import hashlib
-import base64
+import io
+import json
 import os
+from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
-import json
-from pathlib import Path, PurePosixPath
 import tempfile
 from types import ModuleType, SimpleNamespace
 import zipfile
-import io
 
 # (installer version, compatibility ZIP SHA-256, original release ZIP SHA-256)
 # The third value is not read; None where no original release archive exists.
@@ -630,7 +630,7 @@ def main(argv=None):
     if known.backup_dir is not None:
         forward += ['--backup-dir', known.backup_dir]
     forward += [flag for flag, on in (('--ignore-hashes', known.ignore_hashes), ('--dry-run', known.dry_run)) if on]
-    from importlib.util import spec_from_file_location, module_from_spec
+    from importlib.util import module_from_spec, spec_from_file_location
     spec = spec_from_file_location('tokenmiser_install', Path(__file__).resolve().parent / 'install.py')
     installer = module_from_spec(spec)
     spec.loader.exec_module(installer)

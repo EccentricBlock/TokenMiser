@@ -20,8 +20,8 @@ import subprocess
 import sys
 import tempfile
 
+from cbm import quote_unit, run_bounded
 from cbm_protocol import Session, strict_json
-from cbm import run_bounded, quote_unit
 
 VERSION = '1.5.1'
 PRODUCT = 'TokenMiser-CBM-Trusted'

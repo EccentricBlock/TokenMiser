@@ -3,9 +3,10 @@
 No model-reported role or result is accepted as actor/effect proof. Host streams
 and hooks still share a trusted-client provenance; native qualification is manual.
 """
-from cases import TASK, SOURCE, digest, manifest, shell_probe, COMPUTATION_PATH, COMPUTATION_ANSWER, COMPUTATION_ROWS
-from observations import project, canonical_role
 from copy import deepcopy
+
+from cases import COMPUTATION_ANSWER, COMPUTATION_PATH, COMPUTATION_ROWS, TASK, digest, manifest, shell_probe
+from observations import canonical_role, project
 
 
 def effect_grade(case,evidence):
@@ -70,8 +71,9 @@ def computation_grade(case, records, ops, correlated, start, edges, obs, obs_del
     The stream has already been audited. Identical repeated frames are one
     observation; a conflicting UUID is rejected by that earlier audit.
     """
-    from grade import strict_answer, exact_value
     import re
+
+    from grade import exact_value, strict_answer
 
     frames = {r['uuid']: r for r in records}
     root = start['agent_id']

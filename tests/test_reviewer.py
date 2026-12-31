@@ -1,13 +1,12 @@
 """Role closure, selective lifecycle, and Reviewer contract."""
 import itertools
 import json
-from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import unittest
 from unittest.mock import patch
+
 import test_install as helpers
 import test_shared_layout as layouts
 
@@ -181,7 +180,7 @@ class ReviewFixtureTests(unittest.TestCase):
             namespace = {}
             exec(compile((directory / 'reservation.py').read_text(), 'reservation.py', 'exec'), namespace)
             reserve = namespace['reserve']
-            def check(tenant, amount):
+            def check(tenant, amount, reserve=reserve):
                 account = {'tenant': 'a', 'available': 10}
                 return reserve(account, tenant, amount), account['available']
             self.assertEqual((True, 0), check('a', 10))

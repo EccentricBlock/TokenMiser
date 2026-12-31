@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from evidence_lifecycle import (Invalid, changes, digest, evidence, gate, git,
-                                observe, ownership_trace, verify_reuse)
+
+from evidence_lifecycle import Invalid, changes, digest, evidence, gate, git, observe, ownership_trace, verify_reuse
 import release_oracle as legacy
 
 
@@ -72,7 +72,7 @@ class EvidenceLifecycleTests(unittest.TestCase):
         for events in (trace[:-1],trace[:1]+[dict(trace[1],actor='Engineer')]+trace[2:],trace[:1]+[dict(trace[1],path='a:source.py')]+trace[2:],trace+trace,trace[:1]+trace[2:], [dict(trace[0],criteria=['R1'])]+trace[1:]):
             with self.assertRaises(Invalid): check(events)
         self.assertEqual({'b:test.py'},check([dict(trace[0],actor='Parent')]+trace[1:],mode='parent-coordinated'))
-        (self.roots['a']/'untracked').write_text('unexpected');
+        (self.roots['a']/'untracked').write_text('unexpected')
         with self.assertRaises(Invalid): check(trace,observe(self.roots))
 
     def test_missing_advanced_authority_even_without_child(self):

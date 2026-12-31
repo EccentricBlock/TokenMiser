@@ -1,23 +1,24 @@
 #!/usr/bin/env python3
 """Opt-in CBM host provisioning. Native runtime operations require reviewed compatibility evidence."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import os
+from pathlib import Path
 import platform
 import re
-import shutil
 import selectors
+import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 import tarfile
+import tempfile
 import time
 import uuid
-from pathlib import Path
-from datetime import datetime, timezone
-from cbm_state import (checked, read, load, encode, private_dir, lock, transaction, recover, atomic, LIMIT)
+
 from cbm_protocol import Session, strict_json
+from cbm_state import atomic, checked, encode, load, lock, private_dir, read, recover, transaction
 
 VERSION='1.4.0'
 MAX_BINARY=768*1024*1024
@@ -233,7 +234,7 @@ def native(m, args, timeout=10):
 
 def inspect_plan(state,plan):
     if plan['mode']=='disabled':return {'mode':'disabled','writes':False}
-    c=plan['contract']; cache=Path(c['cache']); binary=Path(c['binary']);
+    c=plan['contract']; cache=Path(c['cache']); binary=Path(c['binary'])
     details={'binary':'existing-local' if binary.exists() else 'staged-source-required','cache':'existing' if cache.exists() else 'absent','ownership':'absent','native_process_state':'not-probed'}
     if read(state/'manifest.json') is not None:
         m=manifest(state);verify_owned(m);details['ownership']='same-release';details['configuration_matches']=m['mode']==plan['mode'] and m['contract']==c and m['health_interval']==plan['health_interval'] and [e['identity'] for e in m['inventory']]==plan['roots'] and m.get('collections',[])==plan.get('collections',[]);details['pending_transaction']=read(state/'journal.json') is not None
@@ -408,7 +409,7 @@ def validate_record(m,r):
     if any(not isinstance(r['evidence'].get(g),str) or not r['evidence'][g].strip() for g in required):raise ValueError('missing native evidence gate')
     if not isinstance(r.get('query_tools'),list) or not r['query_tools'] or len(set(r['query_tools']))!=len(r['query_tools']) or not set(r['query_tools'])<=set(QUERY):raise ValueError('invalid reviewed query subset')
     if not isinstance(r.get('schemas'),dict) or not set(r['query_tools'])<=set(r['schemas']):raise ValueError('reviewed actual tool schemas required')
-    for name,schema in r['schemas'].items():
+    for _name,schema in r['schemas'].items():
         if not isinstance(schema,dict):raise ValueError('invalid schema')
     if r.get('protocol') not in ('2024-11-05','2025-03-26','2025-06-18','2025-11-25'):raise ValueError('unsupported protocol record')
     for name in ('stopped','persistent'):

@@ -1,19 +1,20 @@
 """Offline replay and OTLP/HTTP protocol tests; no live Claude Code or collector."""
 import argparse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-import re
 from pathlib import Path
+import re
+import sys
 import tempfile
 import threading
 import unittest
 from unittest.mock import patch
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import sys
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import recorder as R
 import observability as O
 import observability_otlp as OT
+import recorder as R
 
 
 class ObservabilityTests(unittest.TestCase):
@@ -151,7 +152,7 @@ class ObservabilityTests(unittest.TestCase):
             with self.assertRaises(ValueError): OT.endpoint(url,True)
         for code,body,expected in [(200,b'{"partialSuccess":{"rejectedLogRecords":"1"}}','partial'),(200,b'bad','rejected'),(400,b'{}','rejected'),(302,b'{}','rejected'),(429,b'{}','retry')]:
             class Handler(BaseHTTPRequestHandler):
-                def do_POST(self):
+                def do_POST(self, code=code, body=body):
                     self.rfile.read(int(self.headers['Content-Length'])); self.send_response(code); self.end_headers(); self.wfile.write(body)
                 def log_message(self,*args): pass
             server=ThreadingHTTPServer(('127.0.0.1',0),Handler); thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()

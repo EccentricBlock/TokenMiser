@@ -3,10 +3,11 @@ import argparse
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-import sys
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import recorder as R
 
@@ -75,7 +76,7 @@ class RecorderIntegrityTests(unittest.TestCase):
 
     def test_prune_requires_disabled_and_retains_linked_events(self):
         self.handle(self.post()); self.handle(dict(hook_event_name='SubagentStop',session_id='s',agent_id='a',agent_type='Investigator',last_assistant_message='end'))
-        life=R.log_dir(self.c)/'lifecycle'/R.key('s','a');
+        life=R.log_dir(self.c)/'lifecycle'/R.key('s','a')
         for p in life.iterdir(): os.utime(p,(1,1))
         os.utime(life,(1,1))
         with self.assertRaises(ValueError): R.prune(self.c,1,True)

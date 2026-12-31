@@ -5,18 +5,18 @@ receives a journal/state-management API. The namespace adapter hides the parent
 process and store. Hook sender provenance is still a trusted-client contract.
 """
 from copy import deepcopy
-import json
-import hashlib
 import hmac
+import json
+import re
 import secrets
 import socketserver
 import threading
 import time
-import re
-from cases import digest, canonical, SOURCE, shell_probe, COMPUTATION_PATH
-from task_fixture import Backend, respond
-from observations import canonical_role
+
+from cases import COMPUTATION_PATH, SOURCE, canonical, digest, shell_probe
 from graph_fixture import Graph
+from observations import canonical_role
+from task_fixture import Backend, respond
 
 LIMIT=262144
 HOOK_LIMIT=4096

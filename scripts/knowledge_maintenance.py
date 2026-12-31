@@ -1,11 +1,12 @@
 """Explicit, scoped operator maintenance with digest-bound previews."""
-from pathlib import Path
 import os
+from pathlib import Path
 import time
-from knowledge_schema import validate, digest, raw_hash, canonical, decode, fail, check, ID
-from knowledge_profile import PREFIX, assemble, check_protected, protected_frontmatter, link_target
-from knowledge_publish import PrivateTree, unb64
-from knowledge_bundle import concept_path, MACHINE_TYPES
+
+from knowledge_bundle import MACHINE_TYPES, concept_path
+from knowledge_profile import PREFIX, assemble, check_protected, link_target
+from knowledge_publish import unb64
+from knowledge_schema import decode, digest, fail, raw_hash, validate
 
 
 def reconcile(core,request,confirm=None,dry_run=False):
@@ -132,7 +133,7 @@ def curation_complete(core,request,*,dry_run=False):
     for row in rows:
         p=decode(state.read('proposals/'+row['key']+'.json'))['proposal']
         if p['task']['task_id']==task['task_id'] and row['status'] not in ('published','rejected'): fail('$.proposal','VALIDATION_FAILED')
-    from knowledge_bundle import body_json,TASK_PROSE
+    from knowledge_bundle import TASK_PROSE, body_json
     m,b=core._parse(raw)
     if TASK_PROSE not in b or not b.split(TASK_PROSE,1)[1].strip(): fail('$.prose','VALIDATION_FAILED')
     last=core._event_state(files)['events'].get(task['last_event'],{}).get('receipt',{}).get('generation',0)

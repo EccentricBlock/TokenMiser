@@ -1,9 +1,10 @@
 """Clean release boundaries, independent evidence verification and concurrency."""
-import importlib.util
 import hashlib
-import json
+import importlib.util
 import io
+import json
 import os
+from pathlib import Path
 import re
 import shlex
 import shutil
@@ -12,9 +13,9 @@ import sys
 import tarfile
 import tempfile
 import unittest
-import zipfile
 from unittest.mock import patch
-from pathlib import Path
+import zipfile
+
 import test_install as helpers
 import upgrade_fixtures as F
 

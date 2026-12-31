@@ -11,15 +11,14 @@ import importlib.util
 import io
 import json
 import os
+from pathlib import Path
 import re
-import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
-from pathlib import Path
 from unittest import mock
 
 import test_install as helpers

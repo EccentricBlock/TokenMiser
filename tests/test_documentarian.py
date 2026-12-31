@@ -1,11 +1,12 @@
 """Direct graph access, document role selection and prior-release lifecycle."""
 import json
 import re
-import shutil
 import unittest
 from unittest.mock import patch
+
 import test_install as helpers
 import test_shared_layout as layouts
+
 I, BASE = helpers.I, helpers.BASE
 
 class DocumentarianTests(unittest.TestCase):

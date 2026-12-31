@@ -366,7 +366,7 @@ def model_claims(line, facts, file_agent):
     for model in models:
         start = segment_start(line, model.start())
         agent = None
-        for s, e, stem in reversed([x for x in mentions if x[0] >= start and x[1] <= model.start()]):
+        for _s, e, stem in reversed([x for x in mentions if x[0] >= start and x[1] <= model.start()]):
             gap = line[e:model.start()]
             if ')' not in gap and ';' not in gap and len(gap) <= 90 and not any(o.start() >= e and o.end() <= model.start() for o in models):
                 agent = stem
@@ -658,7 +658,7 @@ def check_spawn_table(docs, facts):
 
 def mermaid_edges(lines, facts):
     """Nodes and arrows of each mermaid flowchart: {node: roles}, [(line, from, to)]."""
-    nodes, arrows, block = {}, [], False
+    nodes, arrows = {}, []
     for n, line, in_fence, lang in fenced(lines):
         if not (in_fence and lang == 'mermaid'):
             continue
@@ -862,7 +862,7 @@ def help_flags():
             pass
     subcommands = set(re.search(r'\{([\w,]+)\}', out.getvalue())[1].split(','))
     for sub in subcommands:
-        flags[('plan_tool.py', sub)] = usage_flags(lambda: plan_tool.main([sub, '--help'])) | parent
+        flags[('plan_tool.py', sub)] = usage_flags(lambda sub=sub: plan_tool.main([sub, '--help'])) | parent
     return flags, {'install.py': actions | {'routing-policy'}, 'plan_tool.py': subcommands}
 
 

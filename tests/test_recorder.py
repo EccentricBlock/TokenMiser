@@ -1,8 +1,8 @@
 """Replay documented hook payloads; no live Claude or external services."""
 import json
-import re
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile

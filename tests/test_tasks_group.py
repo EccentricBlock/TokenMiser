@@ -8,6 +8,7 @@ import contextlib
 import io
 import itertools
 import json
+from pathlib import Path
 import re
 import shutil
 import stat
@@ -15,7 +16,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 
 import test_install as helpers
 
@@ -110,7 +110,7 @@ class RegistrationTests(unittest.TestCase):
         self.assertLessEqual(TASK_PATHS, I.ALL_FILES)
         self.assertEqual(TASK_PATHS - set(I.FILES), {p for p in TASK_PATHS if p.startswith('.claude/skills/tokenmiser-tasks/')})
         self.assertEqual({'.claude/skills/tokenmiser-tasks/' + n for n in SKILL_FILES}, set(I.TASK_SKILL_FILES))
-        for rel, source in I.TASK_SKILL_FILES.items():
+        for _rel, source in I.TASK_SKILL_FILES.items():
             self.assertTrue((BASE / source).is_file(), source)
             self.assertTrue(source.startswith('skills/tokenmiser-tasks/'))
         self.assertEqual('plan_tool.py', I.FILES['.claude/tokenmiser/plan_tool.py'])
@@ -198,7 +198,7 @@ class RenderTests(unittest.TestCase):
     def test_one_retrieval_and_one_capability_contract_and_no_shell_markers(self):
         retrieval = (BASE / 'templates/retrieval.md').read_text().rstrip('\n')
         capability = (BASE / 'templates/capability.md').read_text().rstrip('\n')
-        for label, config, role, text in self.definitions():
+        for label, _config, role, text in self.definitions():
             with self.subTest(config=label, role=role):
                 _, body = split(text)
                 self.assertEqual(1, body.count(retrieval))
@@ -231,7 +231,7 @@ class RenderTests(unittest.TestCase):
                 I.render_retrieval(template, '@RETRIEVAL_CONTRACT@ @RETRIEVAL_CONTRACT@')
 
     def test_task_clerk_never_gains_the_planning_roles_or_the_workflow(self):
-        for label, config in configs():
+        for _label, config in configs():
             text = I.render(config)[I.TASK_CLERK].decode()
             for word in ('Coordinator', 'Create-Plan', 'Build-Plan', 'plan_tool', 'tokenmiser-tasks'):
                 self.assertNotIn(word, text)
@@ -502,7 +502,11 @@ class WarningTests(unittest.TestCase):
 
 class RecorderAndPolicyListTests(unittest.TestCase):
     def test_every_role_list_names_the_planning_roles(self):
-        import observability, recorder, routing_enforcement, routing_policy, readonly_policy
+        import observability
+        import readonly_policy
+        import recorder
+        import routing_enforcement
+        import routing_policy
         for name in PLANNING:
             self.assertIn(name, observability.SPECIALISTS)
             self.assertIn(name, recorder.AGENTS)

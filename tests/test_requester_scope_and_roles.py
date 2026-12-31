@@ -1,18 +1,18 @@
 """Follow-ups to independent testing: requester-coordinated test scope in the Engineer contract, and historical
 policy versions refusing roles that did not exist then."""
 import copy
-import re
 import sys
 import unittest
 
 from test_install import BASE
+
 sys.path.insert(0, str(BASE / 'evals'))
 sys.path.insert(0, str(BASE / 'scripts'))
-import cbm_utilisation as U
 import capability_audit as CA
-from routing import RoutingInputError
-from test_cbm_utilisation import export, native, labels
+import cbm_utilisation as U
 import observability as O
+from routing import RoutingInputError
+from test_cbm_utilisation import export, labels, native
 
 PLANNING = ('coordinator', 'create-plan', 'build-plan')
 

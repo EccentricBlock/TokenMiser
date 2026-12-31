@@ -1,13 +1,12 @@
 """Diagnostics integration, current ownership and independent oracle checks."""
 import json
-import shutil
-import tempfile
 from pathlib import Path
+import tempfile
 import unittest
-from unittest.mock import patch
+
+import diagnostics_oracle as oracle
 import test_install as helpers
 import test_shared_layout as layouts
-import diagnostics_oracle as oracle
 
 I, BASE, AGENT, RULE = helpers.I, helpers.BASE, helpers.AGENT, helpers.RULE
 

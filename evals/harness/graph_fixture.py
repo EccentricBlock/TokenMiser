@@ -5,6 +5,7 @@ no graph mutation or arbitrary query execution is supported. Its operation
 journal is held by the outer runner, not the candidate.
 """
 import json
+
 from cases import digest
 
 PREFIX='mcp__tm_fixture_graph__'

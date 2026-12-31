@@ -4,10 +4,9 @@
 Invoked by util-linux unshare in a fresh user/mount/PID/IPC/UTS namespace.
 No mounting takes place in the caller's mount namespace. No host home bind.
 """
-import os
 import json
+import os
 from pathlib import Path
-import stat
 import resource
 import subprocess
 import sys

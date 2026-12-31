@@ -2,17 +2,16 @@
 The public CLI uses the vendored OKF checker; internal fixture validators remain
 available for isolated tests only.
 """
-from collections import defaultdict
 from copy import deepcopy
 from pathlib import Path
 import re
-from knowledge_schema import canonical, decode, digest, raw_hash, validate, fail, safe_path, check, ID
-from knowledge_profile import FIELDS, PREFIX, managed_metadata, assemble, parse_concept, protected_frontmatter, check_protected, link_target, dependency_applicability
-from knowledge_publish import Journal, PrivateTree
-from knowledge_yaml import frontmatter
-from knowledge_lifecycle import reduce_event
-from knowledge_registry import mkdir_private
 
+from knowledge_lifecycle import reduce_event
+from knowledge_profile import FIELDS, PREFIX, assemble, check_protected, dependency_applicability, link_target, managed_metadata, parse_concept, protected_frontmatter
+from knowledge_publish import Journal, PrivateTree
+from knowledge_registry import mkdir_private
+from knowledge_schema import ID, canonical, check, decode, digest, fail, raw_hash, safe_path, validate
+from knowledge_yaml import frontmatter
 
 TASK_PROSE='\n<!-- tokenmiser-task-prose -->\n'
 MACHINE_TYPES=('Task','Attempt','TaskEvent','Evidence','ApprovedDecision','PublicationReceipt','Redaction')
@@ -74,7 +73,7 @@ class BundleCore:
         if self.native_validate(files) is not True: fail('$.native','VALIDATION_FAILED')
     def _index(self,files,directory,previous=None):
         prefix=directory+'/' if directory else ''; direct=[]; folders=set()
-        for p,raw in files.items():
+        for p,_raw in files.items():
             if not p.startswith(prefix): continue
             sub=p[len(prefix):]
             if '/' in sub: folders.add(sub.split('/',1)[0]); continue
@@ -201,7 +200,7 @@ class BundleCore:
         new,receipt=reduce_event(state,event,self.scope,acceptance_verified=acceptance_verified,decisions_verified=decisions_verified,scope_transfer_verified=scope_transfer_verified)
         if new==state: return (deepcopy(receipt),False) if return_change else deepcopy(receipt)
         receipt=dict(receipt,generation=gen+1)
-        tid=event['task_id']; aid=event['attempt_id']; eid=event['event_id']; root='projects/tasks/'+tid
+        tid=event['task_id']; eid=event['event_id']; root='projects/tasks/'+tid
         updates={}
         task=new['tasks'][tid]; project=task['project_id']
         task_path=root+'/task.md'; task_id='task-'+tid

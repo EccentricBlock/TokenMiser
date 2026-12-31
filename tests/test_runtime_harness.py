@@ -1,6 +1,5 @@
 """Synthetic process integration, schema-4 ownership and security regressions."""
 import contextlib
-import importlib.util
 import io
 import json
 import os
@@ -8,16 +7,16 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import unittest
 from types import SimpleNamespace
+import unittest
 
-from test_upgrade_v157 import U
-from test_install import I, BASE
 import test_install as install_helpers
+from test_install import BASE, I
+from test_upgrade_v157 import U
 
 sys.path.insert(0,str(BASE/'evals/harness'))
-from security import environment,sanitise
 from process import capture
+from security import environment, sanitise
 from task_fixture import respond
 
 

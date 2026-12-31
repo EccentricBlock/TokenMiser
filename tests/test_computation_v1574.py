@@ -1,28 +1,23 @@
 """Deterministic computation and migration tests; no authentic Claude inference."""
 from copy import deepcopy
-from decimal import Decimal
 import json
-import os
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 import test_runtime_harness_completion as harness_tests
 import upgrade_fixtures as fixtures
+
 BASE, FAKE = harness_tests.BASE, harness_tests.FAKE
-import install
-import upgrade
-import isolation
-from cases import CASES, COMPUTATION_ANSWER, COMPUTATION_PATH, COMPUTATION_DATA, fixture
-from grade import snapshot, grade
 from broker import Broker, project_hook
+from cases import CASES, COMPUTATION_ANSWER, COMPUTATION_DATA, COMPUTATION_PATH, fixture
 from evidence import attempt_cost_summary, comparison
-from runtime_grade import actor_grade
+from grade import grade, snapshot
+import install
+import isolation
 from observations import ROLE_NAMES
 import stream_audit
+import upgrade
 
 
 def case(ident):

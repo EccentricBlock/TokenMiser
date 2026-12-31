@@ -1,7 +1,8 @@
 """Pure event reducer. Persistence and parent authorisation are separate gates."""
 from copy import deepcopy
 from datetime import datetime
-from knowledge_schema import validate, digest, fail
+
+from knowledge_schema import digest, fail, validate
 
 
 def reduce_event(state, event, scope, *, acceptance_verified=False, decisions_verified=False,scope_transfer_verified=False):
@@ -18,7 +19,7 @@ def reduce_event(state, event, scope, *, acceptance_verified=False, decisions_ve
         if state.get('bundle_id') not in scope['bundle_ids']: fail('$.scope_id','SCOPE_DENIED')
         if events[eid]['digest']!=h: fail('$.event_id','DIGEST_CONFLICT')
         return state,events[eid]['receipt']
-    if not state.get('bundle_id') in scope['bundle_ids']: fail('$.scope_id','SCOPE_DENIED')
+    if state.get('bundle_id') not in scope['bundle_ids']: fail('$.scope_id','SCOPE_DENIED')
     task=tasks.get(tid); attempt=attempts.get(aid)
     def dt(value): return datetime.fromisoformat(value[:-1]+'+00:00')
     when=dt(event['observed_at'])
