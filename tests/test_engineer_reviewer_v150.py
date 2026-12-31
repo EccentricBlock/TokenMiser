@@ -5,7 +5,6 @@ import itertools
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -13,9 +12,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
+import release_oracle as oracle
 import test_install as helpers
 import test_shared_layout as layouts
-import release_oracle as oracle
+
 I, BASE = helpers.I, helpers.BASE
 FIX = BASE / 'tests/fixtures/engineer-reviewer-v150'
 TRUTH = json.loads((FIX / 'truth.json').read_text())

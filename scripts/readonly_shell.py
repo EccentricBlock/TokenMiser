@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Bounded retrieval operations in a fresh Linux namespace. No arbitrary shell."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -20,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 # Isolated Python still writes local import caches unless explicitly disabled.
 sys.dont_write_bytecode=True
 sys.path.insert(0, str(HERE))
-from search_mcp import Search, relative, identity, compact, MAX_RESPONSE, MAX_RESULTS, strict_json, valid_text
+from search_mcp import MAX_RESPONSE, Search, compact, identity, relative, strict_json, valid_text
 
 OPS = ('files', 'search', 'read', 'stat', 'git-status', 'git-diff', 'git-log', 'git-show')
 ENV = {'PATH': '/usr/bin:/bin', 'HOME': '/nonexistent', 'LANG': 'C.UTF-8', 'GIT_CONFIG_NOSYSTEM': '1',
@@ -229,7 +228,7 @@ def launch(argv,source):
     with os.fdopen(os.open(manifest,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as f:
         if identity(os.fstat(f.fileno()))!=identity(st):raise ValueError('manifest changed')
         obj=strict_json(f.read(1024*1024+1))
-    try:from install import RELEASE_ID   # the installer is beside this file; its release identity is the only one
+    try:from install import RELEASE_ID   # noqa: I001  (one-line try) the installer is beside this file; its release identity is the only one
     except ImportError as exc:raise ValueError('installer release identity unavailable') from exc
     if not isinstance(obj,dict) or obj.get('product')!='TokenMiser' or obj.get('schema')!=4 or obj.get('release_id')!=RELEASE_ID:raise ValueError('owning harness manifest required')
     expected=list(identity(source.stat())[:2]); previous={k:os.readlink('/proc/self/ns/'+k) for k in ('user','mnt','pid','net','ipc','uts')}
@@ -257,7 +256,8 @@ def main():
         if argv and argv[0]=='--setup': worker(Path(argv[1]),Path(argv[2]),json.loads(argv[3]),json.loads(argv[4]),argv[5:]); return 2
         if argv and argv[0]=='--inside':
             # Inside mode is private implementation; calling it directly must never be an admitted wrapper operation.
-            import ctypes,socket
+            import ctypes
+            import socket
             class Header(ctypes.Structure):_fields_=[('version',ctypes.c_uint32),('pid',ctypes.c_int)]
             class Data(ctypes.Structure):_fields_=[('effective',ctypes.c_uint32),('permitted',ctypes.c_uint32),('inheritable',ctypes.c_uint32)]
             lib=ctypes.CDLL(None,use_errno=True);h=Header(0x20080522,0);d=(Data*2)()

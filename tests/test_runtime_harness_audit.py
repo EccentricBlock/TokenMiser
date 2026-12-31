@@ -2,25 +2,27 @@
 import json
 import os
 from pathlib import Path
-import stat
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
+
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'scripts'),str(BASE/'evals'),str(BASE/'evals/harness')]
-import cbm_reconcile as reconcile
-import claude_scopes as scopes
-import cbm_trusted as trusted
-import search_mcp
-import stream_audit
-from cases import CASES, fixture
-from grade import grade, snapshot
-from security import sanitise_streams
-from run import charge_attempt
 from decimal import Decimal
+
+from cases import CASES, fixture
+import cbm_reconcile as reconcile
+import cbm_trusted as trusted
+import claude_scopes as scopes
+from grade import grade, snapshot
 from ns_probe import namespace_available
+from run import charge_attempt
+import search_mcp
+from security import sanitise_streams
+import stream_audit
 
 
 class FixtureRegressions(unittest.TestCase):
@@ -151,8 +153,8 @@ class RoutingAndTaskRegressions(unittest.TestCase):
         self.assertTrue(b.execute('update_issue',dict(args,revision=b.revision(args['id'])))['isError']);self.assertEqual('denied',b.journal[-1]['status']);self.assertEqual(1,sum(j['effect']!='none' for j in b.journal))
         self.assertEqual(before['fixture-issue-022'],b.snapshot()['fixture-issue-022'])
     def test_exact_answer_and_catalogue(self):
-        from grade import strict_answer,exact_value
-        from cases import SUITES,PROFILES
+        from cases import PROFILES, SUITES
+        from grade import exact_value, strict_answer
         self.assertFalse(exact_value(strict_answer('{"priority":2.0}'),{'priority':2}))
         self.assertFalse(exact_value(strict_answer('{"priority":true}'),{'priority':1}))
         with self.assertRaises(ValueError):strict_answer('{"priority":2,"priority":3}')
@@ -176,8 +178,9 @@ class RoutingAndTaskRegressions(unittest.TestCase):
 
 class NativeManagementRegressions(unittest.TestCase):
     def test_reviewed_installer_plan_and_drift(self):
-        import cbm_native_plan as native
         import hashlib
+
+        import cbm_native_plan as native
         with tempfile.TemporaryDirectory() as d:
             home=Path(d);dest=home/'bin';dest.mkdir();state=home/'state';plans=home/'plans';plans.mkdir(mode=0o700)
             script=home/'upstream.sh';script.write_text('#!/bin/bash\n# DeusData/codebase-memory-mcp --skip-config --dir\nfor arg in "$@"; do case "$arg" in --dir=*) dest="${arg#--dir=}";; esac; done\nprintf "#!/bin/sh\\nexit 0\\n" > "$dest/codebase-memory-mcp"\nchmod 700 "$dest/codebase-memory-mcp"\n');script.chmod(0o700)
@@ -195,9 +198,10 @@ class NativeManagementRegressions(unittest.TestCase):
             with self.assertRaises(ValueError):native.apply(home,state,up,True,True,False)
 
     def test_binding_dirty_and_recorded_selector_not_verified(self):
-        import cbm_binding as binding
+        from datetime import datetime, timezone
         import subprocess
-        from datetime import datetime,timezone
+
+        import cbm_binding as binding
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);env=dict(os.environ,GIT_CONFIG_GLOBAL='/dev/null',GIT_CONFIG_NOSYSTEM='1')
             def git(*args):subprocess.run(['git','-C',d,*args],env=env,check=True,capture_output=True)

@@ -2,7 +2,8 @@
 import base64
 from collections import deque
 import re
-from knowledge_schema import validate, digest, fail, canonical, decode
+
+from knowledge_schema import canonical, decode, digest, fail, validate
 
 
 def _cursor(binding,offset):

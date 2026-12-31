@@ -1,19 +1,24 @@
 """Final audit regressions. All writes are confined to disposable fixture trees."""
 import copy
+from pathlib import Path
 import tempfile
 import unittest
-from pathlib import Path
 from uuid import uuid4
-import test_knowledge_registry as registry_fixture
-import test_knowledge_bundle as bundle_fixture
+
 import test_knowledge as contract_fixture
-from knowledge_registry import OperatorStore
-from knowledge_service import KnowledgeService
-from knowledge_schema import ContractError, decode, digest, canonical, safe_path
-from knowledge_state import excluded_path
-from knowledge_lifecycle import reduce_event
+import test_knowledge_bundle as bundle_fixture
+import test_knowledge_registry as registry_fixture
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 from knowledge_evidence import handback, render
-from knowledge_profile import managed_metadata, PREFIX
+from knowledge_lifecycle import reduce_event
+from knowledge_profile import PREFIX, managed_metadata
+from knowledge_registry import OperatorStore
+from knowledge_schema import ContractError, decode, digest, safe_path
+from knowledge_service import KnowledgeService
+from knowledge_state import excluded_path
 
 
 def uid(): return str(uuid4())
@@ -115,7 +120,7 @@ class ScopeLifecycleAuditTests(unittest.TestCase):
         other=copy.deepcopy(proposal); other.update(proposal_id=uid(),event_id=b['event_id'],task={'task_id':b['task_id'],'attempt_id':b['attempt_id']})
         self.assertNotEqual(first['key'],svc.propose(other)['key'])
         checkpoint=self.event('task.checkpointed',{'summary':'Progress','continuation':[],'proposal_ids':[]},task_id=a['task_id'],attempt_id=a['attempt_id']); receipt=svc.event(self.bid,checkpoint,content_reviewed=True)
-        from knowledge_proposals import queue,disposition
+        from knowledge_proposals import disposition, queue
         with svc.scoped('scope-1',self.bid,write=True) as (core,_):
             row=next(r for r in queue(core) if r['proposal_id']==proposal['proposal_id']); self.assertEqual('conflicted',row['status'])
             req={'schema':1,'proposal_id':proposal['proposal_id'],'expected_generation':receipt['generation'],'expected_digest':row['proposal_sha256'],'status':'pending'}

@@ -1,13 +1,13 @@
 """Credential mapping and bounded capture helpers; not a process sandbox."""
-import json
-import os
-import re
-import stat
-from pathlib import Path
-from urllib.parse import urlsplit, quote, quote_plus
 import base64
 import hashlib
 import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import stat
+from urllib.parse import quote, quote_plus, urlsplit
 
 AUTH = {'oauth': 'CLAUDE_CODE_OAUTH_TOKEN', 'auth-token': 'ANTHROPIC_AUTH_TOKEN', 'api-key': 'ANTHROPIC_API_KEY'}
 NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z', re.ASCII)
@@ -58,7 +58,7 @@ def environment(options, source, home):
         url = read_named(options.base_url_env, source)
         try:
             parts = urlsplit(url)
-            port = parts.port
+            _ = parts.port  # raises ValueError for a malformed or out-of-range port
         except ValueError:
             raise ValueError('invalid endpoint') from None
         if (not parts.hostname or parts.username is not None or parts.password is not None or parts.query or parts.fragment
@@ -70,7 +70,7 @@ def environment(options, source, home):
         except ValueError:
             try: ascii_host=hostname.encode('idna').decode('ascii')
             except UnicodeError: raise ValueError('invalid hostname') from None
-            if len(ascii_host)>253 or any(not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',label) for label in ascii_host.rstrip('.').split('.')): raise ValueError('invalid hostname')
+            if len(ascii_host)>253 or any(not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?',label) for label in ascii_host.rstrip('.').split('.')): raise ValueError('invalid hostname') from None
         if parts.netloc.endswith(':') or '%' in parts.netloc: raise ValueError('invalid endpoint authority')
         # Endpoint fingerprint is permitted only for a noncredential endpoint.
         if len(token)>=8 and any(form in url for form in secret_forms([token])):

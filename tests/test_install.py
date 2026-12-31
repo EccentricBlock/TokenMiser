@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
+
 BASE = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('installer', BASE / 'scripts/install.py')
 I = importlib.util.module_from_spec(SPEC)

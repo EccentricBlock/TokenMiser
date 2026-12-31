@@ -9,7 +9,7 @@ import sys
 
 # Reuse the bounded local reader and strict JSON parser, without importing a candidate.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from recorder import decode_json, read, physical, AGENTS  # noqa: E402
+from recorder import AGENTS, decode_json, physical, read  # noqa: E402
 
 MAX_CORPUS = 64 * 1024 * 1024
 MAX_REVIEW = 4 * 1024 * 1024

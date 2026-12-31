@@ -91,7 +91,7 @@ class IndexEvidenceTests(unittest.TestCase):
         for i,(listing,expected) in enumerate([({'projects':clean},0),({'projects':clean[:1]},1),
                 ({'projects':[dict(clean[0],repo_path='/wrong'),clean[1]]},1),
                 ({'projects':clean+[clean[0]]},1),({},1)]):
-            with patch.object(E,'record',side_effect=lambda args: reply(listing if args[0]=='projects' else {'state':'succeeded'})):
+            with patch.object(E,'record',side_effect=lambda args, listing=listing: reply(listing if args[0]=='projects' else {'state':'succeeded'})):
                 self.assertEqual(expected,E.observe(self.plan,self.root/f'membership-{i}.jsonl'))
         self.assertEqual('failed',E.reported_state(reply({'state':'failed','error':'fixture'},1)))
         self.assertIsNone(E.reported_state(reply({'state':'succeeded'},1)))
@@ -128,7 +128,7 @@ class IndexEvidenceTests(unittest.TestCase):
                 ({'projects':clean[:1],'has_more':True,'next_offset':1},None,1),
                 ({'projects':[dict(clean[0],repo_path='/wrong'),clean[1]],'has_more':False},None,1),
                 ({'projects':[dict(clean[0],root_path='/wrong'),clean[1]],'has_more':False},None,1)]):
-            def fake(args):
+            def fake(args, first=first, second=second):
                 if args[0] != 'projects': return response({'state':'succeeded'})
                 if '--offset' not in args: return response(first)
                 self.assertEqual('1',args[-1]); return response(second) if second else response({'error':'unsupported'},1)

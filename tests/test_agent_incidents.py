@@ -1,12 +1,11 @@
 """Regression checks for agent failure reporting and lifecycle."""
-import json
-import shutil
-import tempfile
 from pathlib import Path
+import tempfile
 import unittest
-from unittest.mock import patch
-import test_install as helpers
+
 import diagnostics_oracle as oracle
+import no_taskmaster  # noqa: F401
+import test_install as helpers
 
 I, BASE = helpers.I, helpers.BASE
 

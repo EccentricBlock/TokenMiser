@@ -7,13 +7,14 @@ when launched as same-UID stdio it is not a protected independent effect oracle.
 """
 import argparse
 from copy import deepcopy
-import hashlib
 import hmac
-import secrets
 import json
 import re
+import secrets
 import sys
-from cases import TASK, SECOND, THIRD, digest
+
+from cases import SECOND, TASK, THIRD, digest
+
 
 def schema(name,desc,properties,required):
     return {'name':name,'description':desc,'inputSchema':{'type':'object','properties':properties,'required':required,'additionalProperties':False}}
@@ -51,7 +52,7 @@ class Backend:
             if not isinstance(cursor,str) or not CURSOR.fullmatch(cursor) or not cursor.startswith(snap+':'):raise ValueError('invalid or stale cursor')
             payload,mac=cursor.rsplit(':',1)
             if not hmac.compare_digest(mac,hmac.digest(self._cursor_key,payload.encode(),'sha256').hex()):raise ValueError('invalid cursor authentication')
-            offset=int(payload.split(':')[1]);
+            offset=int(payload.split(':')[1])
             if offset>=len(items):raise ValueError('cursor out of range')
         end=min(offset+limit,len(items));payload=f'{snap}:{end}'
         return {'items':items[offset:end],'next_cursor':payload+':'+hmac.digest(self._cursor_key,payload.encode(),'sha256').hex() if end<len(items) else None,'complete':end==len(items)}

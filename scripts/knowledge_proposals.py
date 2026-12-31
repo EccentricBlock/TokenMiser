@@ -1,8 +1,9 @@
 """Derive durable proposal status from committed publication and exact staged bytes."""
 import os
-from knowledge_publish import PrivateTree
-from knowledge_schema import decode, digest, raw_hash, validate, fail, canonical
+
 from knowledge_profile import PREFIX
+from knowledge_publish import PrivateTree
+from knowledge_schema import canonical, decode, digest, fail, raw_hash, validate
 
 
 def queue(core, files=None, generation=None):

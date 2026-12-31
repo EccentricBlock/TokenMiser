@@ -1,6 +1,7 @@
 """Offline assignment scoring from separately adjudicated observations, no model calls."""
-import sys
 from pathlib import Path
+import sys
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 from knowledge_schema import digest, fail
 
@@ -54,7 +55,7 @@ def experiment(manifest, observations):
     No native execution, sampling, confidence interval or production quality claim.
     Results require the caller's separately adjudicated reference and review.
     """
-    from knowledge_schema import check, ID, HASH
+    from knowledge_schema import HASH, ID, check
     if type(manifest) is not dict or set(manifest)!={'schema','experiment_id','mode','assignments','arms','repeats','order','rubric_sha256','noncritical_margin_basis_points'} or type(manifest['schema']) is not int or manifest['schema']!=1 or manifest['mode']!='offline-fixture': fail('$.manifest')
     check(ID,manifest['experiment_id'],'$.experiment_id'); check(HASH,manifest['rubric_sha256'],'$.rubric_sha256')
     assignments=manifest['assignments']; arms=manifest['arms']; repeats=manifest['repeats']; margin=manifest['noncritical_margin_basis_points']

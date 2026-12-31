@@ -4,6 +4,8 @@ A direct stdio probe is not a Claude worker invocation. Imported evaluation
 observations are scoped to their frozen fixture/client and never certify the
 live harness. No arbitrary configuration payload is emitted.
 """
+from datetime import datetime, timezone
+import fcntl
 import hashlib
 import json
 import os
@@ -12,13 +14,11 @@ import re
 import sqlite3
 import stat
 import sys
-import fcntl
-from datetime import datetime,timezone
 
-import install
+from cbm_protocol import Session, strict_json
 import cbm_state as fs
-from cbm_protocol import Session,strict_json
-from claude_scopes import load_scope,command_identity,NAME
+from claude_scopes import NAME, command_identity, load_scope
+import install
 
 SHA=re.compile(r'[a-f0-9]{64}\Z')
 RUN=re.compile(r'[a-f0-9]{32}\Z')
@@ -41,12 +41,12 @@ def observed_run(path,target,max_age=3600):
     root=Path(__file__).resolve().parents[1]
     for p in (root/'evals',root/'evals/harness'):
         if str(p) not in sys.path:sys.path.insert(0,str(p))
-    from cases import CASES,digest
-    import store
+    from cases import CASES, digest
     from evidence import verify_artifacts
     from runtime_grade import actor_grade
-    from treatments import effective
+    import store
     import stream_audit
+    from treatments import effective
     path=Path(path)
     if not path.is_dir() and path.name!='run.sqlite3':raise ValueError('exact run database or directory required')
     path=private(path,True) if path.is_dir() else private(private(path).parent,True)

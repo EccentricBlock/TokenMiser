@@ -1,9 +1,8 @@
 """Optional explicit, metadata-only observations; no runtime hooks or model calls."""
-from pathlib import Path
-from knowledge_schema import validate, canonical, decode, digest, fail
-from knowledge_registry import mkdir_private
-from knowledge_publish import PrivateTree
 from knowledge_proposals import queue
+from knowledge_publish import PrivateTree
+from knowledge_registry import mkdir_private
+from knowledge_schema import canonical, decode, digest, fail, validate
 
 
 def record(core,observation,*,dry_run=False):

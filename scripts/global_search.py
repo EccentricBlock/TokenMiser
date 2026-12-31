@@ -3,14 +3,14 @@
 This is not tool registration. Only the launch flag can restore omitted native
 search tools on affected Claude Code clients; managed policy still applies.
 """
+from decimal import Decimal
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
-import stat
-import math
 import secrets
-from decimal import Decimal
+import stat
 
 TOOLS = ('Glob', 'Grep')
 MAX_SETTINGS = 4 * 1024 * 1024

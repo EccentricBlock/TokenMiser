@@ -21,7 +21,7 @@ A pass is not proof that every statement is right. These claims are enforced onl
   "release ID" statements, the README title and the newest CHANGELOG heading. A version in other prose is not read.
 - flags: only after install.py, upgrade.py, plan_tool.py or $INSTALLER, in code fences and inline code, and the
   first column of the CLI table. Installed paths: only `.claude/...` and `.agents/skills/tokenmiser/...` spellings.
-Exempt as history: PRUNED_PATHS (compat, specifications, tests, the taskmaster submodule and similar, by tree path
+Exempt as history: PRUNED_PATHS (specifications, tests, the submodules and similar, by tree path
 only), past CHANGELOG entries for every check, and, for the stale-model scan only, sections under a dated-result
 heading or the HISTORICAL marker.
 """
@@ -35,6 +35,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 
 I, BASE = helpers.I, helpers.BASE
@@ -51,7 +52,8 @@ DOC_TOP = ('README.md', 'SKILL.md', 'agent-start-here.md', 'CHANGELOG.md')
 DOC_DIRS = ('docs', 'references', 'templates', 'skills/tokenmiser-tasks', 'skills/tokenmiser-knowledge', 'evals')
 # Paths (relative to the tree root, never matched by directory name at any depth) whose contents are history,
 # evidence, test material or a separately owned product: not current statements about TokenMiser.
-PRUNED_PATHS = ('.git', 'compat', 'scratchpad', 'tests', '.codebase-memory', 'docs/specifications', 'skills/taskmaster')
+PRUNED_PATHS = ('.git', 'scratchpad', 'tests', '.codebase-memory', 'docs/specifications', 'skills/taskmaster',
+                'skills/git-workflow')
 SCAN_SUFFIXES = frozenset(('.md', '.py', '.json', '.txt', '.yml', '.yaml', '.toml', '.sh', '.cfg'))
 SCAN_LIMIT = 1_000_000
 # Stale model identities that must not appear outside historical records.
@@ -134,7 +136,11 @@ class Facts:
         for stem in sorted(self.agents):
             if base_role(stem) not in self.native:
                 self.problems.append(f'NATIVE has no entry for {base_role(stem)} (agent {stem})')
+        # The skill steps install outside the release manifest; their directories come from the steps' own code.
         self.all_files = set(I.ALL_FILES)
+        for name in ('taskmaster_setup', 'git_workflow_setup'):
+            setup = load_module('doc_sync_' + name, BASE / f'scripts/{name}.py')
+            self.all_files |= {setup.DEST + '/SKILL.md', setup.RECORD}
         self.names = {stem: f['name'] for stem, f in self.agents.items()}
         self.by_name = {name: stem for stem, name in self.names.items()}
         self._flags = self._actions = None
@@ -366,7 +372,7 @@ def model_claims(line, facts, file_agent):
     for model in models:
         start = segment_start(line, model.start())
         agent = None
-        for s, e, stem in reversed([x for x in mentions if x[0] >= start and x[1] <= model.start()]):
+        for _s, e, stem in reversed([x for x in mentions if x[0] >= start and x[1] <= model.start()]):
             gap = line[e:model.start()]
             if ')' not in gap and ';' not in gap and len(gap) <= 90 and not any(o.start() >= e and o.end() <= model.start() for o in models):
                 agent = stem
@@ -658,7 +664,7 @@ def check_spawn_table(docs, facts):
 
 def mermaid_edges(lines, facts):
     """Nodes and arrows of each mermaid flowchart: {node: roles}, [(line, from, to)]."""
-    nodes, arrows, block = {}, [], False
+    nodes, arrows = {}, []
     for n, line, in_fence, lang in fenced(lines):
         if not (in_fence and lang == 'mermaid'):
             continue
@@ -862,7 +868,7 @@ def help_flags():
             pass
     subcommands = set(re.search(r'\{([\w,]+)\}', out.getvalue())[1].split(','))
     for sub in subcommands:
-        flags[('plan_tool.py', sub)] = usage_flags(lambda: plan_tool.main([sub, '--help'])) | parent
+        flags[('plan_tool.py', sub)] = usage_flags(lambda sub=sub: plan_tool.main([sub, '--help'])) | parent
     return flags, {'install.py': actions | {'routing-policy'}, 'plan_tool.py': subcommands}
 
 
@@ -889,6 +895,8 @@ def script_calls(text):
     for segment in re.split(r' \|\|? | && | ; ', text.split(' # ')[0]):
         found = list(SCRIPT.finditer(segment))
         for i, m in enumerate(found):
+            if 'taskmaster/' in m[0]:    # taskmaster's own installer, not TokenMiser's: its options are not ours
+                continue
             stop = found[i + 1].start() if i + 1 < len(found) else len(segment)
             yield m[1] or 'install.py', segment[m.end():stop].split(' > ')[0]
 
@@ -1208,8 +1216,8 @@ class FixtureTests(unittest.TestCase):
 
     # command-line flags
     def test_installer_flag_in_a_command(self):
-        found = self.damaged('docs/user-guide.md', 'upgrade --target "$HARNESS" --backup-dir "$BACKUP" --dry-run',
-                             'upgrade --target "$HARNESS" --backup-folder "$BACKUP" --dry-run')
+        found = self.damaged('docs/user-guide.md', 'install --target "$HARNESS" --backup-dir "$BACKUP" --dry-run',
+                             'install --target "$HARNESS" --backup-folder "$BACKUP" --dry-run')
         self.assertDetected(found, 'flags', '--backup-folder')
 
     def test_upgrade_script_flag(self):
@@ -1329,7 +1337,7 @@ class FixtureTests(unittest.TestCase):
 
     # which directories are pruned
     def test_pruning_applies_only_to_the_named_top_level_paths(self):
-        for nested in ('docs/guides/tests/x.md', 'docs/compat/x.md', 'references/specifications/x.md', 'docs/artifacts/x.md',
+        for nested in ('docs/guides/tests/x.md', 'references/specifications/x.md', 'docs/artifacts/x.md',
                        'templates/scratchpad/x.md', 'docs/.git/x.md'):
             with self.subTest(nested=nested):
                 files = dict(self.files)
@@ -1338,7 +1346,7 @@ class FixtureTests(unittest.TestCase):
                 self.assertTrue(set(found['stale']) - set(self.baseline['stale']), nested)
 
     def test_the_named_top_level_paths_are_pruned(self):
-        for top in ('docs/specifications/x.md', 'compat/x.md', 'tests/x.md', 'scratchpad/x.md', 'skills/taskmaster/docs/x.md',
+        for top in ('docs/specifications/x.md', 'tests/x.md', 'scratchpad/x.md', 'skills/taskmaster/docs/x.md',
                     'skills/taskmaster/artifacts/x.md', 'skills/taskmaster/tests/x.py'):
             with self.subTest(top=top):
                 files = dict(self.files)

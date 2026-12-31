@@ -1,21 +1,22 @@
 """Regression coverage for the v1.5.7.2 capability audit corrections."""
 import json
-import shutil
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from itertools import product
+
+import no_taskmaster  # noqa: F401
 
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'scripts'),str(BASE/'evals'),str(BASE/'evals/harness')]
-import install as I
-import capabilities as C
-import readonly_policy as P
-import upgrade
 from broker import Broker, project_hook
+import capabilities as C
 from cases import INHERITED_SEARCH
+import install as I
+import readonly_policy as P
+import upgrade_fixtures as F
 
 CFG={'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True}
 
@@ -87,16 +88,14 @@ class CapabilityReviewTests(unittest.TestCase):
         obj['hooks']['PreSkillShellCommand'].append(conflict);settings.write_text(json.dumps(obj))
         self.assertEqual(2,self.skill('Diagnostics').returncode)
         with self.assertRaises(ValueError):I.guard_settings_change(self.root,cfg,cfg)
-    def test_exact_v1572_upgrade_rollback_with_explicit_profiles(self):
-        with upgrade.renderer(I.BASE,'1.5.7.2') as old:
-            self.assertEqual(0,old.main(['install','--target',str(self.root),'--agents','all']))
-            self.assertEqual(0,old.main(['shell-profile','--target',str(self.root),'--role','reviewer','--profile','disabled']))
-            snapshot=lambda:{p.relative_to(self.root).as_posix():(p.read_bytes(),p.stat().st_mode) for p in self.root.rglob('*') if p.is_file()}
-            before=snapshot();backup=self.top/'backup'
-            self.assertEqual(0,I.main(['upgrade','--target',str(self.root),'--backup-dir',str(backup),'--dry-run']));self.assertEqual(before,snapshot())
-            self.assertEqual(0,I.main(['upgrade','--target',str(self.root),'--backup-dir',str(backup)]));self.assertEqual('disabled',I.state(self.root)[1]['config']['shell_profiles']['reviewer'])
-            self.assertEqual(2,old.main(['check','--target',str(self.root)]))
-            self.assertEqual(0,I.main(['rollback','--target',str(self.root),'--backup-dir',str(backup)]));self.assertEqual(before,snapshot())
+    def test_older_upgrade_rollback_with_explicit_profiles(self):
+        F.install_as(self.root,'1.5.7.2',{'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True,
+                                          'shell_profiles':{'reviewer':'disabled'}})
+        snapshot=lambda:{p.relative_to(self.root).as_posix():(p.read_bytes(),p.stat().st_mode) for p in self.root.rglob('*') if p.is_file()}
+        before=snapshot();backup=self.top/'backup'
+        self.assertEqual(0,I.main(['upgrade','--target',str(self.root),'--backup-dir',str(backup),'--dry-run']));self.assertEqual(before,snapshot())
+        self.assertEqual(0,I.main(['upgrade','--target',str(self.root),'--backup-dir',str(backup)]));self.assertEqual('disabled',I.state(self.root)[1]['config']['shell_profiles']['reviewer'])
+        self.assertEqual(0,I.main(['rollback','--target',str(self.root),'--backup-dir',str(backup)]));self.assertEqual(before,snapshot())
     def test_probe_only_accepts_exact_typed_execution_options(self):
         # Pathname Unix sockets are limited to 108 bytes, so do not place the socket under a long TMPDIR.
         sock=Path(tempfile.mkdtemp(prefix='tm-sock-',dir='/tmp'));self.addCleanup(shutil.rmtree,sock,True)

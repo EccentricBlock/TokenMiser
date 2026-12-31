@@ -1,22 +1,22 @@
 """CBM control-plane tests with synthetic executables; NOT native compatibility evidence."""
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
-import sys
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
-from contextlib import redirect_stdout, redirect_stderr
-import io
 
 BASE=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(BASE/'scripts'))
 import cbm as C
-import cbm_state as S
 import cbm_protocol as P
+import cbm_state as S
 
 FAKE='''import json, sys, time
 mode=sys.argv[1]

@@ -8,13 +8,13 @@ case runs the tool as a separate process, the way an installed copy is used.
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import stat
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
 TOOL = BASE / 'templates/plan_tool.py'

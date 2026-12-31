@@ -4,13 +4,14 @@ The candidate namespace cannot nest the helper's mount namespace. Only the
 reviewed finite operation is relayed to the outer runner; no command execution
 API, credentials, roots or oracle data cross this boundary.
 """
-import json
 from pathlib import Path
 import shutil
-import time
 
 import readonly_policy as policy
 import readonly_shell as shell
+
+# Keep this order: both modules above set sys.dont_write_bytecode before later modules load.
+# isort: split
 from cases import ROLE_CHECK
 
 ROOT=Path('/fixture')

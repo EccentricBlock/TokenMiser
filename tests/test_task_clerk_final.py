@@ -2,7 +2,8 @@
 from copy import deepcopy
 from decimal import Decimal
 import unittest
-from test_task_clerk_rc import O, CASES
+
+from test_task_clerk_rc import CASES, O
 
 
 class TaskClerkFinalTests(unittest.TestCase):
@@ -73,8 +74,8 @@ class TaskClerkFinalTests(unittest.TestCase):
             from jsonschema import Draft202012Validator
         except ImportError:
             self.skipTest('optional test-only jsonschema unavailable')
-        from pathlib import Path
         import json
+        from pathlib import Path
         root=Path(__file__).resolve().parents[1]
         schema=json.loads((root/'evals/task-clerk/result.schema.json').read_text())
         v=Draft202012Validator(schema)

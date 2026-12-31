@@ -1,5 +1,6 @@
 """Exact documented IDE registration identities; synthetic effects only."""
 import json
+
 from cases import digest
 
 ALIASES=('ide','claude-vscode')

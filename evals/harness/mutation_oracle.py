@@ -5,7 +5,6 @@ it is not a general Python correctness or security oracle.
 """
 import ast
 import operator
-from pathlib import Path
 
 from cases import SOURCE
 import install

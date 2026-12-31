@@ -6,7 +6,7 @@ def frontmatter(raw, limit=262144, max_depth=32, max_nodes=10000):
     if len(raw)>limit: fail('$','LIMIT_EXCEEDED')
     try:
         from ruamel.yaml import YAML
-        from ruamel.yaml.events import AliasEvent, NodeEvent, CollectionStartEvent, CollectionEndEvent, ScalarEvent
+        from ruamel.yaml.events import AliasEvent, CollectionEndEvent, CollectionStartEvent, NodeEvent, ScalarEvent
     except ImportError: fail('$','DEPENDENCY_MISSING')
     try:
         text=raw.decode('utf-8')

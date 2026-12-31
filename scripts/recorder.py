@@ -2,7 +2,7 @@
 """Opt-in project-local Claude Code recorder and explicit OTLP management; no inference."""
 import argparse
 from contextlib import contextmanager
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 import fcntl
 import hashlib
 import json
@@ -15,8 +15,9 @@ import sys
 import tempfile
 import time
 
-VERSION = '1.5.2'
 import observability as OBS
+
+VERSION = '1.5.2'
 SCHEMA = 1
 AGENTS = ('investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
           'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk', 'coordinator', 'create-plan', 'build-plan')
@@ -227,9 +228,9 @@ def locked(project, create=False, timeout=None):
                 try:
                     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     break
-                except BlockingIOError:
+                except BlockingIOError as exc:
                     if time.monotonic() >= deadline:
-                        raise ValueError('recorder lock busy')
+                        raise ValueError('recorder lock busy') from exc
                     time.sleep(0.025)
         yield base
     finally:
@@ -832,7 +833,7 @@ def export(c, project, args):
                     excluded += 1
                     continue
                 # Explicitly represent missing/ambiguous handback rather than grade a launch ack.
-                def text(name):
+                def text(name, p=p):
                     path = p / name
                     return read(path, private=True).decode('utf-8') if path.exists() else None
                 historical_text = None

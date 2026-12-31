@@ -1,12 +1,11 @@
 """Offline fixture, evidence and release regression checks; no LLM execution."""
 import json
-from pathlib import Path
 import re
-import shutil
-import tempfile
 import unittest
+
+import no_taskmaster  # noqa: F401
 import test_install as original
-from test_install import I, BASE, AGENT, RULE, SKILL
+from test_install import AGENT, BASE, RULE, SKILL
 
 GENERIC = '.claude/skills/investigate/SKILL.md'
 

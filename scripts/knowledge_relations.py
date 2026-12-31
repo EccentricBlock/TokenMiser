@@ -1,13 +1,12 @@
 """Explicit supersession and conflict adjudication. No semantic merge."""
-from pathlib import Path
-from knowledge_schema import validate, digest, raw_hash, fail
-from knowledge_profile import PREFIX, assemble, link_target
 from knowledge_bundle import MACHINE_TYPES
+from knowledge_profile import PREFIX, assemble
+from knowledge_schema import digest, fail, raw_hash, validate
 
 
 def validate_relations(core,records):
     byid={m[PREFIX+'concept-id']:(p,m) for p,(m,b) in records.items()}; edges={}
-    for ident,(path,m) in byid.items():
+    for ident,(_path,m) in byid.items():
         successor=m.get(PREFIX+'superseded-by')
         if successor is not None:
             validate('Ref',successor)

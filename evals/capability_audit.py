@@ -6,7 +6,7 @@ import json
 import sys
 
 import cbm_utilisation as cbm
-from routing import document, MAX_SESSION, MAX_LABELS, indexes, digest, require
+from routing import MAX_LABELS, MAX_SESSION, digest, document, indexes, require
 
 # Stable identifiers from the live acceptance plan. These are tests to run, not
 # self-reported results. Independent source/coverage adjudication is mandatory.

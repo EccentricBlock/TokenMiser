@@ -1,9 +1,10 @@
 """Clean release boundaries, independent evidence verification and concurrency."""
-import importlib.util
 import hashlib
-import json
+import importlib.util
 import io
+import json
 import os
+from pathlib import Path
 import re
 import shlex
 import shutil
@@ -12,11 +13,11 @@ import sys
 import tarfile
 import tempfile
 import unittest
-import zipfile
 from unittest.mock import patch
-from pathlib import Path
+import zipfile
+
+import no_taskmaster  # noqa: F401
 import test_install as helpers
-import upgrade_fixtures as F
 
 I, BASE = helpers.I, helpers.BASE
 spec = importlib.util.spec_from_file_location('verify_evidence', BASE / 'templates/verify_evidence.py')
@@ -34,12 +35,17 @@ class CleanReleaseTests(unittest.TestCase):
         self.run_cli('install')
         path = self.root / I.STATE
         original = json.loads(path.read_text())
-        self.assertEqual(('TokenMiser', '1.6-RC1'), (original['product'], original['version']))
+        self.assertEqual(('TokenMiser', '1.6-RC2'), (original['product'], original['version']))
         for key, val in [('product', 'Other'), ('version', '0.9.0'), ('version', '1.5.4'), ('version', '1.5.5'), ('version', '1.5.6'), ('version', '2.0.0'), ('schema', 1)]:
             path.write_text(json.dumps(dict(original, **{key: val})))
             before = self.snapshot()
-            for action in ('install', 'check', 'uninstall', 'permissions'):
+            older = key == 'version' and val != '2.0.0'
+            for action in ('check', 'uninstall', 'permissions', *(() if older else ('install',))):
                 self.run_cli(action, expected=2)
+                self.assertEqual(before, self.snapshot())
+            if older:  # install alone moves an older installation forward; a preview still writes nothing
+                out, _ = self.run_cli('install', '--dry-run')
+                self.assertIn(f'Upgrade: {val} -> {I.RELEASE}.', out)
                 self.assertEqual(before, self.snapshot())
         self.assertFalse(list((BASE/'templates').glob('*-v*.md')))
         self.assertFalse(any(p.name.startswith('v1') for p in (BASE/'tests/fixtures').iterdir()))
@@ -58,9 +64,14 @@ class CleanReleaseTests(unittest.TestCase):
             self.run_cli('check')
         old = json.loads((self.root / I.STATE).read_text())
         owned = self.snapshot()
-        for action in ('install', 'check', 'list', 'uninstall', 'permissions'):
-            self.run_cli(action, expected=2)
+        for action in ('check', 'list', 'uninstall', 'permissions'):
+            _, err = self.run_cli(action, expected=2)
+            # Another release's block may differ, so the suggested command keeps a recovery bundle.
+            self.assertIn('--backup-dir', err)
             self.assertEqual(owned, self.snapshot())
+        # The block equals this release's rendering, so install needs no bundle.
+        self.run_cli('install', '--dry-run')
+        self.assertEqual(owned, self.snapshot())
         with patch.object(I, 'VERSION', '1.5.5'):
             self.run_cli('uninstall', '--dry-run')
             self.assertEqual(owned, self.snapshot())
@@ -71,7 +82,7 @@ class CleanReleaseTests(unittest.TestCase):
         self.run_cli('install', *options)
         self.run_cli('check')
         new = json.loads((self.root / I.STATE).read_text())
-        self.assertEqual('1.6-RC1', new['version'])
+        self.assertEqual('1.6-RC2', new['version'])
         self.assertEqual({k:v for k,v in old.items() if k != 'version'},
                          {k:v for k,v in new.items() if k != 'version'})
         self.run_cli('uninstall')
@@ -168,7 +179,8 @@ class CleanReleaseTests(unittest.TestCase):
         self.assertFalse((self.root/I.STATE).exists())
 
 
-PRIVATE_PATHS = ('skills/taskmaster', 'scratchpad')
+# The private paths, and the other submodule: an archive cannot hold its files, only an empty directory entry.
+PRIVATE_PATHS = ('skills/taskmaster', 'scratchpad', 'skills/git-workflow')
 ARCHIVE_PREFIX = 'tokenmiser/'
 
 
@@ -187,23 +199,8 @@ def missing_exclusions(pathspecs):
     return [path for path in PRIVATE_PATHS if f':(exclude){path}' not in pathspecs]
 
 
-def snapshot_problems(members, registry):
-    """Every registered compatibility snapshot must be an archive member with the registered digest.
-
-    ``members`` maps archive member names to their bytes (or None when only the name is known).
-    """
-    problems = []
-    for label, (_, digest, _) in sorted(registry.items()):
-        name = f'{ARCHIVE_PREFIX}compat/{label}.zip'
-        if name not in members:
-            problems.append(f'{name}: missing from the archive')
-        elif members[name] is not None and hashlib.sha256(members[name]).hexdigest() != digest:
-            problems.append(f'{name}: digest differs from the registered one')
-    return problems
-
-
 class ArchiveBoundaryTests(unittest.TestCase):
-    """The private `skills/taskmaster` and `scratchpad/` must never reach a release archive, and `compat/` must."""
+    """The private `skills/taskmaster` and `scratchpad/`, and the `skills/git-workflow` submodule, stay out of a release archive."""
 
     @staticmethod
     def checklist():
@@ -238,17 +235,7 @@ class ArchiveBoundaryTests(unittest.TestCase):
         self.assertEqual(list(PRIVATE_PATHS), missing_exclusions(['.']))
         self.assertEqual([], missing_exclusions(pathspecs))
 
-    def test_the_snapshot_check_fails_for_a_missing_or_different_snapshot(self):
-        registry = F.U.RELEASES
-        every = {f'{ARCHIVE_PREFIX}compat/{label}.zip': None for label in registry}
-        self.assertEqual([], snapshot_problems(every, registry))
-        label = sorted(registry)[0]
-        name = f'{ARCHIVE_PREFIX}compat/{label}.zip'
-        self.assertEqual([f'{name}: missing from the archive'], snapshot_problems({k: v for k, v in every.items() if k != name}, registry))
-        self.assertEqual([f'{name}: digest differs from the registered one'], snapshot_problems({**every, name: b'other bytes'}, registry))
-        self.assertEqual(len(registry), len(snapshot_problems({}, registry)))
-
-    def test_the_documented_git_archive_of_head_has_no_private_entry_and_every_registered_snapshot_with_its_digest(self):
+    def test_the_documented_git_archive_of_head_has_no_private_entry_and_holds_the_installer(self):
         git = self.git_top()
         pathspecs = documented_archive_pathspecs(self.checklist())
         with tempfile.TemporaryDirectory() as folder:
@@ -258,13 +245,13 @@ class ArchiveBoundaryTests(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             with zipfile.ZipFile(output) as archive:
                 names = archive.namelist()
-                members = {n: archive.read(n) for n in names if n.startswith(ARCHIVE_PREFIX + 'compat/') and n.endswith('.zip')}
         self.assertIn(ARCHIVE_PREFIX + 'SKILL.md', names)
         self.assertEqual([], [n for n in names if not n.startswith(ARCHIVE_PREFIX)])
         private = [n for n in names for path in PRIVATE_PATHS
                    if n.rstrip('/') == ARCHIVE_PREFIX + path or n.startswith(f'{ARCHIVE_PREFIX}{path}/')]
         self.assertEqual([], private)
-        self.assertEqual([], snapshot_problems(members, F.U.RELEASES))
+        for script in ('install.py', 'upgrade.py'):
+            self.assertIn(ARCHIVE_PREFIX + 'scripts/' + script, names)
 
     def test_git_archive_of_head_carries_no_file_under_the_private_paths(self):
         git = self.git_top()
@@ -274,5 +261,5 @@ class ArchiveBoundaryTests(unittest.TestCase):
             names = archive.getnames()
             self.assertIn('SKILL.md', names)
             files = [m.name for m in archive if not m.isdir()
-                     and (m.name.split('/')[0] == 'scratchpad' or m.name.startswith('skills/taskmaster/'))]
+                     and (m.name.split('/')[0] == 'scratchpad' or m.name.startswith(('skills/taskmaster/', 'skills/git-workflow/')))]
         self.assertEqual([], files)

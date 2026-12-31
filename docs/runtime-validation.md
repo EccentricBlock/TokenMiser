@@ -249,6 +249,26 @@ Use the [routing protocol](specialist-routing.md) and authored case objectives w
 
 The runtime-harness candidate is incomplete. L01–L06 are not run; the fake CLI does not qualify Claude, CBM, gateway, or IDE behaviour. See [evaluation harness](evaluation-harness.md).
 
+## 2026-12-31 CBM 0.13.0 observations (`--install-cbm`)
+
+Observed with the pinned `linux-amd64-portable` executable (archive and executable SHA-256 equal to the pins) on Linux 7.0, user ID 1000, umask 0002, in throwaway HOME and project directories. The sessions were JSON-RPC `initialize` calls from a script, not a Claude Code session: this is not a runtime qualification. arm64 was not run.
+
+- With no setting, the daemon listens on `127.0.0.1:9749` (`ss -ltn`). `ui_enabled` and `ui_port` are stored per cache directory (`_config.db`), so another cache listens again.
+- `--ui=false` as a server argument persists and also stops the listener of an already running daemon. On a cache without the setting, the listener was open for about one second first (0.39 s to 1.64 s after start; 0.03 s to 1.03 s in another run).
+- On a cache where `config set ui_enabled false` had run, no listener was seen. `--ui=true` turns it on and persists.
+- On a fresh cache, `cli index_repository` and `daemon start` listened.
+- The default cache is `~/.cache/codebase-memory-mcp`, also when `XDG_CACHE_HOME` is set. `CBM_CACHE_DIR` is created if absent and set to mode 0700.
+- `CBM_RUNTIME_DIR` is not created. Modes 0700, 0755, 0770, 0775, 1770 and 2775 start; 0777, 0702, 0757, 1777, 0500 and a missing directory fail.
+- A world-writable directory above the runtime directory (0777, or 1777 owned by the user), or above the cache directory, also fails; a symlinked `run` is judged by its target. A world-writable `.codebase-memory` itself starts, because it is set to 0700 first. Root-owned sticky `/var/tmp` is accepted as the runtime directory; `/usr` is not.
+- `config set` left the targets of symlinks planted at `_config.db-journal`, `-wal` and `-shm` unchanged.
+- With `.codebase-memory/run` as the runtime directory, a resolved project path of 44 characters starts and 45 fails with `secure daemon endpoint could not be created`, for relative, absolute and symlinked values. A long project path with a short runtime directory starts. That is at most 81 bytes for `<runtime>/cbm-daemon-<uid>`; other user ID lengths were not run.
+
+## 1.6-RC2 record
+
+The 1.6-RC2 record is offline tests only. No live qualification of 1.6-RC2 has been run.
+
+Offline checks on 2026-12-31, on the release candidate before its commit, with `python3 -B -m unittest discover -s tests` (umask `022`): 1584 tests, no failures or errors, 9 skipped, so those are unrun. Eight need unprivileged user namespaces, which this host lacks. One pinned-fingerprint check in `tests/test_spawn_rights_independent.py` was skipped because this checkout has no `.git` directory. `uvx ruff@0.17.8 check .` passed. A default 1.6-RC1 installation made by the installer at commit 2715e89, in a disposable directory, upgraded to 1.6-RC2 and rolled back to identical files. A Python audit hook saw no subprocess or socket use by the upgrade or the rollback.
+
 ## 1.6-RC1 record
 
 The 1.6-RC1 record is offline tests only. No live qualification of 1.6-RC1 has been run. The [2026-12-30 live trials](#2026-12-30-live-trials) ran on 1.6-Beta1 candidates, not on 1.6-RC1.

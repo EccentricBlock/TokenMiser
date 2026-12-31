@@ -4,7 +4,7 @@ A host with missing actor coordinates is not qualified by inference. This is an
 adapter for audited stream and protected hook observations, not an attestation
 that the executable is genuine Claude Code.
 """
-from observations import canonical_role
+from observations import canonical_role  # noqa: F401  (side effect: the import chain puts scripts/ on sys.path for the lazy imports below)
 
 # Who may spawn whom among the existing roles. An advanced tier still needs the case's explicit
 # authority (checked in graph()); a producer reaches Reviewer, never Reviewer-Advanced.
@@ -36,7 +36,6 @@ def graph(case,records,audit,hooks,ops,children,start):
     roles={actor:role for actor,(role,_) in children.items()}
     if root and root in roles:return 'fail','root and child actor identities collide',{}
     if root:roles[root]=root_role
-    by_request={(x['actor_id'],x['tool_use_id']):x for x in ops}
     raw={r['uuid']:r for r in records}
     edges={}; incomplete=False
     for op in ops:
@@ -90,7 +89,7 @@ def reviewer_acceptance(records,edge):
     The independent executable oracle is evaluated separately; an acceptance
     handback alone is not a proof of semantic correctness.
     """
-    from grade import strict_answer, exact_value
+    from grade import exact_value, strict_answer
     frames=[r for r in records if r['uuid']==edge['return_frame_id']]
     if not frames:return 'unknown'
     # Identical duplicate stream records are already validated by stream_audit.

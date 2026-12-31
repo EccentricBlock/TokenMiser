@@ -10,8 +10,9 @@ import re
 import tempfile
 import unittest
 from urllib.parse import unquote, urlsplit
-from test_install import I, BASE
 
+import no_taskmaster  # noqa: F401
+from test_install import BASE, I
 
 SUPPLIED = {'skills/taskmaster/docs/design/stage4.md': '010b82da42b9a4e8657e92a188d893a7c10a1d54748e7c746e0a2a73f07f8e00'}
 
@@ -121,7 +122,7 @@ class ReleaseDocumentationTests(unittest.TestCase):
         self.assertIn('Reviewer-Advanced — Opus 5.6 High', readme)
         self.assertIn('Diagnostics-Advanced — Opus 5.6 High', readme)
         self.assertIn('| engineer | Engineer, Engineer-Advanced |',(BASE/'docs/user-guide.md').read_text())
-        self.assertEqual('1.6-RC1',I.VERSION)
+        self.assertEqual('1.6-RC2',I.VERSION)
         self.assertIn(f'# TokenMiser v{I.VERSION}', readme)
         self.assertIn(f'## {I.VERSION}', (BASE/'CHANGELOG.md').read_text())
         self.assertIn('Bash profile-dependent; direct Edit/Write/Agent/NotebookEdit excluded; leaf by instruction',(BASE/'docs/security-model.md').read_text())

@@ -7,8 +7,12 @@ import math
 import re
 import sys
 
-from routing import digest, document, observed, require, MAX_SESSION, MAX_LABELS
-from routing import indexes, observed_caller, op_key, execution
+from routing import MAX_LABELS, MAX_SESSION, digest, document, execution, indexes, observed, observed_caller, op_key, require
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
+from install import EXTENSIONS, LEGACY_EXTRA, NATIVE
 from observability import HOOK_TYPES
 
 QUERY = frozenset(('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
@@ -62,7 +66,6 @@ def _forbidden(universe, native, extensions, roles):
 
 
 # Current documented native tool surface; new/unrecognised tools remain unknown.
-from install import NATIVE, EXTENSIONS, LEGACY_EXTRA
 NATIVE_UNIVERSE = frozenset(set().union(*map(set, NATIVE.values()), EXTENSIONS, LEGACY_EXTRA,
     {'NotebookEdit', 'MultiEdit', 'PowerShell', 'Monitor', 'REPL', 'Task', 'EndConversation',
      'WaitForMcpServers', 'propose_skills', 'ListAgents', 'TodoWrite'}))
@@ -585,7 +588,7 @@ def score(session, labels, server='codebase-memory-mcp', policy_version='1.5.7')
             for key in (actor, (*actor, e['attributes']['tool_name'])):
                 if key not in latest or order[eid] > order[latest[key]]:
                     latest[key] = eid
-        def recovered(group):
+        def recovered(group, recovery_ids=recovery_ids, latest=latest):
             ends, kind, actor, graph = group
             if not ends or not set(ends) <= recovery_ids:
                 return False

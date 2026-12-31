@@ -2,7 +2,8 @@
 import copy
 import json
 import unittest
-from test_cbm_utilisation import U, O, event, native, success, export, labels
+
+from test_cbm_utilisation import U, event, export, labels, native, success
 
 
 def clean():

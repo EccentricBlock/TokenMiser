@@ -10,13 +10,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import readonly_shell as S
-import readonly_policy as P
 import install as I
-import recorder as R
-import observability as O
 from ns_probe import namespace_available
+import observability as O
+import readonly_policy as P
+import readonly_shell as S
+import recorder as R
+import upgrade_fixtures as F
 
 NAMESPACE=namespace_available()
 NEEDS_NAMESPACE=unittest.skipUnless(NAMESPACE,'Linux user namespaces unavailable; read-only shell launch not verified')
@@ -122,18 +125,6 @@ class GuardTests(unittest.TestCase):
         now=json.loads(settings.read_text());self.assertEqual(original['permissions'],now['permissions']);self.assertEqual(2,len(now['hooks']['PreSkillShellCommand']))
         raw,state=I.state(self.root);I.apply(self.root,I.plan(self.root,'install',CFG,raw,state))
         self.assertEqual(original,json.loads(settings.read_text()))
-    def test_exact_revision5_migration_and_rollback(self):
-        import upgrade
-        other=self.top/'old';other.mkdir();backup=self.top/'backup'
-        with upgrade.renderer(I.BASE,'1.5.7-RC1-runtime-harness-revision5') as old:
-            self.assertEqual(0,old.main(['install','--target',str(other),'--agents','all']))
-            previous={p.relative_to(other).as_posix():p.read_bytes() for p in other.rglob('*') if p.is_file()}
-            self.assertEqual(0,I.main(['upgrade','--target',str(other),'--backup-dir',str(backup)]))
-            self.assertEqual(I.RELEASE_ID,I.state(other)[1]['release_id'])
-            self.assertEqual(2,old.main(['check','--target',str(other)]))
-            self.assertEqual(0,I.main(['rollback','--target',str(other),'--backup-dir',str(backup)]))
-            self.assertEqual(previous,{p.relative_to(other).as_posix():p.read_bytes() for p in other.rglob('*') if p.is_file()})
-
     def bind_guard(self):
         raw,state=I.state(self.root)
         config={**state['config'],'shell_profiles':{'investigator':'read-only'},'shell_guard':{'roles':['investigator'],'project':str(self.root),'scripts':str(S.HERE),'identity':I.guard_identity(S.HERE),'run_id':'0'*32,'cli_sha256':'0'*64,'created_settings':True}}
@@ -203,18 +194,14 @@ class GuardTests(unittest.TestCase):
         backlink=repo/'.git/worktrees/linked/gitdir';backlink.write_text(str(repo/'.git')+'\n')
         with self.assertRaises(ValueError):run('git-status')
 
-    def test_exact_rc1_upgrade_rollback_preserves_inherited_profile(self):
-        import upgrade
-        other=self.top/'rc1';other.mkdir();backup=self.top/'rc1-backup'
-        with upgrade.renderer(I.BASE,'1.5.7.1-RC1') as old:
-            self.assertEqual(0,old.main(['install','--target',str(other),'--agents','all']))
-            self.assertEqual(0,old.main(['shell-profile','--target',str(other),'--role','investigator','--profile','inherited']))
-            before={p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()}
-            self.assertEqual(0,I.main(['upgrade','--target',str(other),'--backup-dir',str(backup)]))
-            self.assertEqual(I.RELEASE_ID,I.state(other)[1]['release_id']);self.assertEqual('inherited',I.state(other)[1]['config']['shell_profiles']['investigator'])
-            self.assertEqual(2,old.main(['check','--target',str(other)]))
-            self.assertEqual(0,I.main(['rollback','--target',str(other),'--backup-dir',str(backup)]))
-            self.assertEqual(before,{p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()})
+    def test_older_upgrade_rollback_preserves_inherited_profile(self):
+        other=self.top/'older';other.mkdir();backup=self.top/'older-backup'
+        F.install_as(other,'1.5.7.1',{**CFG,'shell_profiles':{'investigator':'inherited'}})
+        before={p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()}
+        self.assertEqual(0,I.main(['upgrade','--target',str(other),'--backup-dir',str(backup)]))
+        self.assertEqual(I.RELEASE_ID,I.state(other)[1]['release_id']);self.assertEqual('inherited',I.state(other)[1]['config']['shell_profiles']['investigator'])
+        self.assertEqual(0,I.main(['rollback','--target',str(other),'--backup-dir',str(backup)]))
+        self.assertEqual(before,{p.relative_to(other).as_posix():(p.read_bytes(),p.stat().st_mode) for p in other.rglob('*') if p.is_file()})
 
     def test_unqualified_activation_refuses(self):
         before=(self.root/I.STATE).read_bytes()

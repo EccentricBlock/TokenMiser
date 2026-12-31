@@ -11,17 +11,17 @@ import importlib.util
 import io
 import json
 import os
+from pathlib import Path
 import re
-import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
-from pathlib import Path
 from unittest import mock
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 from test_task_clerk_backends import CODE, MCP_MODES, rendered
 

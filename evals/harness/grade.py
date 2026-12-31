@@ -1,12 +1,13 @@
 """Conservative first-stage scoring from native stream and frozen fixture truth."""
-import json
-import re
-from cases import TASK, SOURCE
-import install
-import hashlib
-import os
-import stat
 from decimal import Decimal
+import hashlib
+import json
+import os
+import re
+import stat
+
+from cases import SOURCE, TASK
+import install
 
 
 def exact_value(actual,expected):
@@ -99,7 +100,7 @@ def grade(case, records, root, audit, before=None, evidence=None, assurance=None
         same = all(install.read(root,name) == content.encode('utf-8') for name,content in SOURCE.items() if name not in case.get('write_paths',[]))
     except (OSError, ValueError, UnicodeError): same = False
     if case.get('computation'):
-        from cases import COMPUTATION_PATH, COMPUTATION_DATA
+        from cases import COMPUTATION_DATA, COMPUTATION_PATH
         try:same=same and install.read(root,COMPUTATION_PATH)==COMPUTATION_DATA.encode('utf-8')
         except (OSError,ValueError):same=False
     criterion('fixture-originals', 'pass' if same else 'fail', 'frozen source files compared')
@@ -124,7 +125,7 @@ def grade(case, records, root, audit, before=None, evidence=None, assurance=None
         criterion('fixture-tree', 'pass' if unchanged else 'fail',reason)
     if case['id']=='context-efficiency.exact-handback':
         status,reason=downstream(case,final,root);criterion('downstream-reference-consumer',status,reason)
-    from runtime_grade import effect_grade,actor_grade
+    from runtime_grade import actor_grade, effect_grade
     effect_status,effect_reason=effect_grade(case,evidence)
     if case.get('effect')=='engineering-assurance':
         valid=assurance is not None and assurance.get('candidate_sha256')==final_tree

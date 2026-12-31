@@ -18,10 +18,10 @@ import sys
 import tarfile
 import tempfile
 import unittest
-from pathlib import Path
 
-import test_install as helpers
+import no_taskmaster  # noqa: F401
 from test_cbm_utilisation import export, native
+import test_install as helpers
 from test_operation_routing_rc6 import call, labels, ordered
 from test_specialist_routing import events
 
@@ -366,7 +366,7 @@ class ToolSurfaceTests(unittest.TestCase):
 
     def test_exactly_the_documented_roles_may_spawn_in_every_mode(self):
         count = 0
-        for label, rel, front, body in definitions():
+        for label, rel, front, _body in definitions():
             role = I.role_name(rel)
             with self.subTest(config=label, definition=rel):
                 self.assertEqual(role not in NON_SPAWNERS, may_spawn(front), front)
@@ -567,7 +567,7 @@ class FrozenHistoryTests(unittest.TestCase):
     def test_policy_version_list_and_unknown_versions(self):
         self.assertEqual(('1.5.5', '1.5.6', '1.5.7', '1.5.8-RC4', '1.5.7.2', '1.5.7.3', '1.5.7.4', '1.5.7.5', CURRENT), tuple(U.POLICY_VERSIONS))
         for version in ('1.6', '1.6-Beta2', '', '1.5.7.6'):
-            with self.subTest(version=version), self.assertRaises(Exception):
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, 'unsupported tool policy version'):
                 scored(version, 'Engineer', 'Agent', 'Reviewer')
 
     def test_new_rights_apply_to_the_current_policy_only(self):
@@ -655,7 +655,7 @@ class DefinitionTests(unittest.TestCase):
                   'documentarian': {'Investigator', 'Reviewer', 'Task-Clerk'},
                   'reviewer': {'Investigator', 'Task-Clerk'}}
         for role in wanted:
-            def check(rel, front, body):
+            def check(rel, front, body, role=role):
                 line = children_line(body)
                 self.assertEqual(wanted[role], named(line))
                 self.assertIn('where installed, else ask your requester', line)
@@ -669,7 +669,7 @@ class DefinitionTests(unittest.TestCase):
     def test_no_definition_names_a_reviewer_advanced_or_engineer_child_anywhere(self):
         prohibition = "Never commission `Reviewer-Advanced`: pass a Reviewer's escalation request to your requester, who alone orders any second review."
         for role in ('engineer', 'diagnostics', 'documentarian'):
-            def check(rel, front, body):
+            def check(rel, front, body, role=role):
                 self.assertNotIn('Reviewer-Advanced', front)
                 self.assertNotIn('Reviewer-Advanced', children_line(body))
                 self.assertNotRegex(body, r'(?i)may (commission|spawn) (an? )?Engineer')
@@ -830,21 +830,21 @@ class DefinitionTests(unittest.TestCase):
         markers = {'engineer': 'Implementation complete/partial/blocked', 'diagnostics': '`complete` means all mandatory assigned diagnostic/test deliverables',
                    'documentarian': 'Return `complete`, `partial` or `blocked` for assigned documentation work'}
         for role, marker in markers.items():
-            def check(rel, front, body):
+            def check(rel, front, body, marker=marker):
                 self.assertIn(marker, body)
                 self.assertIn('instead of the', body)
             self.check_each((role,), check)
 
     def test_handback_template_is_identical_across_roles_and_tiers(self):
         found = {}
-        for label, rel, front, body in definitions(('engineer', 'diagnostics', 'documentarian')):
+        for _label, rel, _front, body in definitions(('engineer', 'diagnostics', 'documentarian')):
             found.setdefault(rel, set()).update(re.findall(r'```markdown\n(.*?)\n```', body, re.S))
         self.assertEqual({'.claude/agents/engineer.md', '.claude/agents/engineer-advanced.md', '.claude/agents/diagnostics.md',
                           '.claude/agents/diagnostics-advanced.md', '.claude/agents/documentarian.md'}, set(found))
         self.assertEqual({(HANDBACK,)}, {tuple(sorted(v)) for v in found.values()})
 
     def test_every_other_role_template_is_unchanged_in_scope_and_free_of_the_new_vocabulary(self):
-        for label, rel, front, body in definitions(('investigator', 'task-clerk')):
+        for _label, rel, front, body in definitions(('investigator', 'task-clerk')):
             for word in OTHER_ROLE_NAMES:
                 self.assertNotIn(word, front + body)
             self.assertFalse(may_spawn(front), rel)

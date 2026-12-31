@@ -1,12 +1,12 @@
 """Bounded local subprocess adapter; no shell, no persistent raw output."""
 import os
+from pathlib import Path
+import re
 import selectors
 import shutil
 import signal
 import subprocess
 import time
-from pathlib import Path
-import re
 
 
 def capture(argv, cwd, env, prompt, timeout, limit, cancel=None, on_spawn=None):

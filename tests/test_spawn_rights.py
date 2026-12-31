@@ -10,17 +10,18 @@ import re
 import sys
 import unittest
 
+import no_taskmaster  # noqa: F401
+from test_cbm_utilisation import U, export, native
 import test_install as helpers
-from test_cbm_utilisation import U, native, export
-from test_operation_routing_rc6 import call, ordered, labels
+from test_operation_routing_rc6 import call, labels, ordered
 from test_specialist_routing import events
 
 I, BASE = helpers.I, helpers.BASE
 for sub in ('evals', 'evals/harness', 'scripts', 'tests'):
     sys.path.insert(0, str(BASE / sub))
 import capability_audit as A
-import operation_routing as audit
 import delegation_graph as G
+import operation_routing as audit
 import release_oracle as RO
 
 ROLES9 = ('investigator', 'engineer', 'engineer-advanced', 'diagnostics', 'diagnostics-advanced',
@@ -285,7 +286,7 @@ CONCLUSION / OUTPUT:
 class RoleTemplateTests(unittest.TestCase):
     def test_all_four_carry_the_level_rule_and_the_absent_child_fallback(self):
         count = 0
-        for label, role, body in bodies():
+        for label, _role, body in bodies():
             with self.subTest(definition=label):
                 for phrase in LEVEL_RULE:
                     self.assertIn(phrase, body)
@@ -340,7 +341,7 @@ class RoleTemplateTests(unittest.TestCase):
                     self.assertNotIn('no further delegation', body)
 
     def test_no_beads_no_coordinator_no_workflow_vocabulary_and_no_stray_markers(self):
-        for label, role, body in bodies():
+        for label, _role, body in bodies():
             with self.subTest(definition=label):
                 for word in ('Beads', 'Coordinator', 'Create-Plan', 'Import-Plan', 'tokenmiser-tasks'):
                     self.assertNotIn(word, body)
@@ -418,7 +419,7 @@ class ReviewFeedbackTests(unittest.TestCase):
 
     def test_level_bullet_tells_the_agent_to_set_its_childs_level(self):
         sentence = 'When you spawn a child and know your level, state `LEVEL: <yours + 1>` in its brief.'
-        for label, role, body in bodies():
+        for label, _role, body in bodies():
             with self.subTest(definition=label):
                 bullets = [b for b in body.splitlines() if b.startswith('- Level:')]
                 self.assertEqual(1, len(bullets))
@@ -434,7 +435,7 @@ class ReviewFeedbackTests(unittest.TestCase):
                     self.assertIn('Do not commission review', body)
 
     def test_no_template_or_rendered_string_keeps_the_parent_only_wording(self):
-        for label, role, body in bodies():
+        for label, _role, body in bodies():
             for phrase in STALE_PARENT_WORDING:
                 with self.subTest(definition=label, phrase=phrase):
                     self.assertNotIn(phrase, body)
@@ -448,7 +449,7 @@ class ReviewFeedbackTests(unittest.TestCase):
         self.assertIn('discovery requested through the requester if denied or uncertain', line(rule(), '- Review.'))
 
     def test_reviewer_description_names_both_commissioners_and_leaves_acceptance_to_the_parent(self):
-        for rel, text in rendered(lambda r: r == I.REVIEWER).items():
+        for _rel, text in rendered(lambda r: r == I.REVIEWER).items():
             description = re.search(r'^description: (.*)$', text, re.M)[1]
             self.assertIn('commissioned by the parent, by a requester that the delegation rule names, or by the Engineer (either tier) or Documentarian that produced the candidate', description)
             self.assertIn('the parent alone accepts', description)

@@ -1,5 +1,7 @@
 # Manage specialist agents
-From the authorised harness root, set `INSTALLER=/absolute/path/to/tokenmiser/scripts/install.py`. Use `python3 -B "$INSTALLER" COMMAND --target /absolute/harness-root` for each harness command. Do not use the skill directory as target. Resolve user-facing agent names to groups; advanced tiers are bundled. Task Clerk has no prerequisites. Do not change the target implicitly.
+From the authorised harness root, set `INSTALLER=/absolute/path/to/tokenmiser/scripts/install.py`. Use `python3 -B "$INSTALLER" COMMAND --target /absolute/harness-root` for each harness command. Do not use the skill directory as target. Resolve user-facing agent names to groups; advanced tiers are bundled. Task Clerk needs no other agent group; its default `taskmaster` backend needs the `taskmaster` skill and command, and the command needs Python 3.12 or later, `uv`, `bd` and Dolt. Do not change the target implicitly. When Task-Clerk or `tasks` is selected, `install`, and an `add` that newly selects Task-Clerk, can also clone the private `skills/taskmaster` submodule and run taskmaster's own per-user installer; tell the user about these effects outside the target when you show the preview, or pass `--no-taskmaster` if they decline ([details](../docs/operator-setup.md#what-the-installer-sets-up)).
+
+Every `install`, and an `add` that creates the installation, also copies the `git-workflows` skill into the target, cloning the `skills/git-workflow` submodule over SSH if it is missing or empty; show this in the preview, or pass `--no-git-workflow` if the user declines ([details](../docs/operator-setup.md#git-workflows-skill)).
 
 | Request | CLI arguments |
 |---|---|

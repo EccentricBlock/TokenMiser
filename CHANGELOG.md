@@ -1,5 +1,31 @@
 # TokenMiser changelog
 
+## 1.6-RC2
+
+Release candidate. Native runtime qualification has not been run: the record for this release is offline tests only.
+
+Relative to 1.6-RC1, this release:
+
+- Removes `compat/`, the renderer snapshots and the release registry. An upgrade now checks an older installation only against the checksums in its own manifest. It therefore trusts the target's manifest: accidental edits are detected, tampering is not. Edited or missing managed files are still named and refused unless `upgrade --ignore-hashes --backup-dir` is given.
+- `install` over an older installation upgrades it, then carries on with the given flags, including `--install-cbm` and the `taskmaster` set-up. `--dry-run` previews both, `--backup-dir` keeps a recovery bundle, and without it the output says no backup is made. `install` does not replace a newer installation. Every other action refuses another release's installation, names its version and prints the command to run.
+- Behaviour that changes for old releases:
+  - Upgrades of releases that had a snapshot no longer compare bytes with what that release rendered.
+  - The manifest does not record the AGENTS.md block's text, so the block is compared with this release's rendering. A matching block needs nothing more. A differing block under the same version is refused unless `upgrade --ignore-hashes --backup-dir` is given. Under another version it cannot be told whether the block was edited, so `--backup-dir` is required and the old block is printed and replaced as a whole.
+  - A recovery bundle is no longer re-rendered before rollback, and bundles of format 1 or with snapshot verification are refused.
+  - Configuration rules are keyed by the manifest's version string. 1.5.7-RC1 cannot be told apart from 1.5.7 Final, so it no longer prints its two notices about the all-server selector and exact Task-Clerk tools; its resulting configuration is unchanged.
+- An upgrade from 1.6-RC1 prints none of the four notices about 5.6 models, the command list, self-review and the task backend, because RC1 already shipped those changes.
+- Adds `ruff.toml` (Ruff 0.17.8) and fixes its findings. It ignores the layout and naming rules E701, E702, E731, E741 and E743, and excludes `vendor/` (third-party code) and the submodules `skills/taskmaster` and `skills/git-workflow` (they have their own settings). The fixes, with the other changes here, alter files that an active read-only shell guard is bound to by hash (`readonly_shell.py`, `readonly_policy.py`, `search_mcp.py` and `install.py`). Deactivate the guard with the old source before upgrading, as `upgrade` requires, then qualify and activate it again. The read-only shell policy version stays 1.6-Beta1.
+- Sets up the `taskmaster` skill and command when Task-Clerk is selected: it clones the private `skills/taskmaster` submodule if it is missing or empty, copies the skill into the target and runs taskmaster's own per-user installer. The clone needs a git checkout and SSH read access, with any key passphrase already loaded in an SSH agent. The command needs Python 3.12 or later, `uv`, `bd` and Dolt, which TokenMiser does not install. Pass `--no-taskmaster`, or set `TOKENMISER_NO_TASKMASTER=1`, to leave all of it alone. All unmet prerequisites (Python 3.12, `uv`, `bd`, Dolt, untrusted or writable paths) are reported together, with the `chmod` to run, and `check` exits 1 when the skill or command is missing. `add` and `remove` of other groups do not run the step. See [operator setup](docs/operator-setup.md#task-clerk-backend-taskmaster).
+- Sets up the `git-workflows` skill on every `install`, whatever the agent groups: it clones the `skills/git-workflow` submodule over SSH if it is missing or empty and copies `SKILL.md`, `LICENSE`, `references/`, `scripts/`, `template/` and `assets/` into the target's `.claude/skills/git-workflows`, with its own ownership record. It runs nothing from the skill and installs no dependency. `uninstall` removes the unchanged copy, `check` exits 1 when it is missing or differs, and `--no-git-workflow`, or `TOKENMISER_NO_GIT_WORKFLOW=1`, leaves it alone. The set-up code now shared with `taskmaster` is in `scripts/skill_setup.py`. See [operator setup](docs/operator-setup.md#git-workflows-skill).
+- Names the edited file when `uninstall` refuses a modified managed file.
+- Adds the opt-in `--install-cbm` option to `install` and `check`. `install` downloads the pinned codebase-memory-mcp v0.13.0 for Linux on x86_64 or arm64, checks its size and SHA-256, installs it in `~/.local/bin` and adds the `.mcp.json` entry when absent. An existing entry is never edited. See [CBM installation](docs/cbm-installation.md#optional-pinned-download-with-the-installer).
+  - The entry keeps CBM's cache and runtime per repository, in `.codebase-memory` and `.codebase-memory/run`. `install` creates `run/.gitkeep` and a `.codebase-memory/.gitignore` when absent.
+  - CBM's web UI (`127.0.0.1:9749`, on by default) is turned off: the entry has `--ui=false`, and `install` runs the verified executable to set `ui_enabled` to false. [Not every start is covered](docs/cbm-installation.md#web-ui).
+  - The setting is written only in the repository's own cache or the default account cache; otherwise the command is printed.
+  - `check` exits 1 while the entry cannot start: a missing, unwritable or world-writable runtime path, or a project path too long for CBM's socket (44 characters with the directories above).
+  - `uninstall` leaves the executable, the entry and `.codebase-memory` in place.
+  - The graph is empty until a repository is indexed. `cbm.py status` does not record this download and says so.
+
 ## 1.6-RC1
 
 Release candidate. Native runtime qualification has not been run: the record for this release is offline tests only, and the 2026-12-30 live trials ran on 1.6-Beta1 candidates.

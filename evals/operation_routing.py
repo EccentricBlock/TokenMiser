@@ -11,6 +11,10 @@ import re
 import sys
 
 import routing as R
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 from observability import compatible_terminal
 
 # IDs are returned verbatim only when safe to display. No payloads or label prose.

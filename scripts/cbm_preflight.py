@@ -8,10 +8,10 @@ import argparse
 import os
 from pathlib import Path
 import sys
-import json
-from cbm import file_identity, home_paths, run_bounded, root_identity, QUERY, SETTINGS
-from cbm_state import checked, load, encode
+
+from cbm import QUERY, SETTINGS, file_identity, home_paths, root_identity, run_bounded
 from cbm_protocol import Session
+from cbm_state import checked, encode, load
 
 
 def main(argv=None):

@@ -1,11 +1,12 @@
 """Policy and registry planning; persistent operator operations live in knowledge_registry."""
 from copy import deepcopy
+from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 import stat
 import warnings
-from fnmatch import fnmatchcase
-from knowledge_schema import validate, fail, digest
+
+from knowledge_schema import digest, fail, validate
 
 DEFAULT_LIMITS=dict(concept_bytes=262144,request_bytes=4194304,snapshot_bytes=33554432,candidates=50,link_depth=3,batch_files=10,lock_wait_ms=5000,scan_files=10000,json_depth=32,yaml_depth=32,handback_signals=1000)
 
@@ -34,7 +35,7 @@ def warn_umask():
             f'Ordinary new files requested as 0666 may be {0o666 & ~mask:04o}; directories requested as 0777 may be {0o777 & ~mask:04o} (ACLs and explicit modes can differ). '
             'Check in the launching shell with `umask`; run `umask 0022` to remove group/other write, or `umask 0027` to also remove all other-user access, or `umask 0077` for private defaults. '
             'Then rerun the command from that shell. For persistence, review the appropriate shell startup or service UMask setting and restart that process; changing a login default does not change a running process. '
-            'This does not repair existing files; inspect their modes separately. Advisory only: TokenMiser does not change the umask, and managed storage still requires private modes.'))
+            'This does not repair existing files; inspect their modes separately. Advisory only: TokenMiser does not change the umask, and managed storage still requires private modes.'), stacklevel=1)
 
 
 def physical(path, *, exists=False, source=False):
@@ -53,7 +54,7 @@ def physical(path, *, exists=False, source=False):
         if not stat.S_ISDIR(st.st_mode) or st.st_uid not in (0,os.getuid()): fail('$.root','SCOPE_DENIED')
         if st.st_mode&0o022 and not(item!=p and st.st_uid==0 and st.st_mode&stat.S_ISVTX):
             if not source or st.st_uid!=os.getuid(): fail('$.root','SCOPE_DENIED')
-            warnings.warn(KnowledgePermissionWarning('WRITABLE_SOURCE_PATH',f'Source path {item} has mode {stat.S_IMODE(st.st_mode):04o}; group/other writers may change evidence. Inspect ownership and mode with stat or ls -ld; if sharing is unintended, an authorised owner may remove group/other write on that specific directory (chmod go-w -- PATH). Do not recursively change shared trees; a umask change affects only newly created paths.'))
+            warnings.warn(KnowledgePermissionWarning('WRITABLE_SOURCE_PATH',f'Source path {item} has mode {stat.S_IMODE(st.st_mode):04o}; group/other writers may change evidence. Inspect ownership and mode with stat or ls -ld; if sharing is unintended, an authorised owner may remove group/other write on that specific directory (chmod go-w -- PATH). Do not recursively change shared trees; a umask change affects only newly created paths.'), stacklevel=1)
     return p
 
 def overlap(a,b):

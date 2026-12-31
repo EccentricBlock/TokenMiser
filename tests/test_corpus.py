@@ -4,12 +4,13 @@ import importlib.util
 import io
 import json
 import os
-import shutil
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+
+import no_taskmaster  # noqa: F401
 import test_install as original
-from test_install import I, BASE, AGENT
+from test_install import AGENT, BASE, I
 
 SPEC = importlib.util.spec_from_file_location('corpus', BASE / 'templates/corpus.py')
 C = importlib.util.module_from_spec(SPEC)

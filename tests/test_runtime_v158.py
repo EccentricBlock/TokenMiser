@@ -9,11 +9,14 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+import no_taskmaster  # noqa: F401
 import test_install as H
+
 sys.path.insert(0,str(H.BASE/'scripts'))
 sys.path.insert(0,str(H.BASE/'evals'))
-import recorder as R
 import observability as O
+import recorder as R
 import stream_audit as S
 
 BASE=H.BASE
@@ -85,7 +88,7 @@ class RuntimeControls(unittest.TestCase):
             g=O.graph(rows); ops={n['tool_use_id']:n for n in g['nodes'] if n['kind']=='operation'}
             self.assertEqual(('paired','tool.denied'),(ops['t']['status'],ops['t']['terminal_outcome'])); self.assertEqual('unknown',ops['u']['terminal_outcome'])
             self.assertNotIn('secret',json.dumps(rows)); health=O.query(c,R,'health',argparse.Namespace()); self.assertEqual(1,health['observed_denial_events']); self.assertEqual('unknown',health['unavailable_tool_calls'])
-            emit('PostToolUse');
+            emit('PostToolUse')
             with O.database(c,R,False) as db: rows=list(O.events(db))
             self.assertEqual('ambiguous',next(n for n in O.graph(rows)['nodes'] if n.get('tool_use_id')=='t')['status'])
 

@@ -20,8 +20,8 @@ import subprocess
 import sys
 import tempfile
 
+from cbm import quote_unit, run_bounded
 from cbm_protocol import Session, strict_json
-from cbm import run_bounded, quote_unit
 
 VERSION = '1.5.1'
 PRODUCT = 'TokenMiser-CBM-Trusted'
@@ -871,7 +871,9 @@ def main(argv=None):
             if pending:
                 result = {'installed': None, 'pending_transaction': True, 'readiness': 'unknown; recover file transaction before native operations'}
             elif m is None:
-                result = {'installed': False, 'legacy_present': legacy_present(home), 'next_action': installation_guidance(home)}
+                result = {'installed': False, 'legacy_present': legacy_present(home), 'next_action': installation_guidance(home),
+                          'covers': 'only this trusted integration. The binary and .mcp.json entry of install.py --install-cbm '
+                                    'are not recorded here; do not run cbm.py install on top of them.'}
             else:
                 result = {'installed': True, 'mode': m['mode'], 'binary': m['binary'], 'roots': m['roots'], 'collections': m.get('collections', {}),
                           'version': observed_command(m, home, ['--version']), 'daemon_status': daemon_status(m, home),

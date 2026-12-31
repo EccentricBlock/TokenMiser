@@ -1,10 +1,9 @@
 """Bounded, closed JSON contracts for knowledge and Investigator v2 (stdlib)."""
+from datetime import datetime
 import hashlib
 import json
-import re
-from datetime import datetime
 from pathlib import Path
-from urllib.parse import unquote
+import re
 
 MAX_REQUEST = 4 * 1024 * 1024
 
@@ -201,7 +200,7 @@ def check(s, v, field):
             except ValueError: fail(field)
 
 def write_schemas(directory):
-    for name,schema in D.items():
+    for name,_schema in D.items():
         document={'$schema':'https://json-schema.org/draft/2020-12/schema','$ref':'#/$defs/'+name,'$defs':D}
         # Only include transitively used definitions to keep artifacts small.
         needed={name}; todo=[name]

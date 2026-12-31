@@ -1,18 +1,22 @@
 """Named deterministic no-inference cases, independent of model output."""
 import contextlib
 import io
+import json
 import os
+from pathlib import Path
 import stat
 import subprocess
-import json
-from pathlib import Path
 import tempfile
 import time
 
 import install
 import stream_audit
-import search_mcp
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 import claude_scopes
+import search_mcp
 
 
 def run(name):
@@ -44,25 +48,27 @@ def run(name):
                 check(profile+'-bd-dolt-forbidden','Never run `bd` or `dolt`' in text)
                 check(profile+'-shell-rule',('Bash may run `taskmaster` commands' in text) if profile=='inherited' else ('No Bash, so no `taskmaster` call.' in text and 'is blocked; only `BACKEND: linear` can proceed.' in text))
         elif name=='rc6-rollback':
-            import upgrade
             root=top/'fixture';root.mkdir();recovery=top/'recovery';(root/'user.txt').write_text('keep')
             (root/'AGENTS.md').write_text('# Existing instructions\n')
             def inventory():return {p.relative_to(root).as_posix():(p.read_bytes(),stat.S_IMODE(p.stat().st_mode)) for p in root.rglob('*') if p.is_file()}
             def cli(module,*args):
                 with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):return module.main([*args,'--target',str(root)])
-            with upgrade.renderer(install.BASE,'1.5.8-RC6') as old:
-                check('exact-rc6-install',cli(old,'install','--update-agents-md','--agents','all')==0)
-                prior=inventory()
-                check('upgrade-preview',cli(install,'upgrade','--backup-dir',str(recovery),'--dry-run')==0 and inventory()==prior)
-                check('upgrade',cli(install,'upgrade','--backup-dir',str(recovery))==0)
-                check('schema-4',install.state(root)[1]['release_id']==install.RELEASE_ID)
-                check('current-check',cli(install,'check')==0)
-                check('old-refuses',cli(old,'check')!=0)
-                check('rollback',cli(install,'rollback','--backup-dir',str(recovery))==0)
-                check('exact-bytes-modes',inventory()==prior and cli(old,'check')==0)
+            # An older installation as an upgrade sees one: files matching a manifest that names an earlier release.
+            check('older-install',cli(install,'install','--update-agents-md','--agents','all','--no-taskmaster','--no-git-workflow')==0)
+            manifest=json.loads((root/install.STATE).read_bytes());manifest.update(version='1.5.8',release_id='1.5.8')
+            (root/install.STATE).write_text(json.dumps(manifest))
+            prior=inventory()
+            check('older-refused',cli(install,'check','--no-taskmaster','--no-git-workflow')==2)
+            check('upgrade-preview',cli(install,'upgrade','--backup-dir',str(recovery),'--dry-run')==0 and inventory()==prior)
+            check('upgrade',cli(install,'upgrade','--backup-dir',str(recovery))==0)
+            check('schema-4',install.state(root)[1]['release_id']==install.RELEASE_ID)
+            check('current-check',cli(install,'check','--no-taskmaster','--no-git-workflow')==0)
+            check('rollback',cli(install,'rollback','--backup-dir',str(recovery))==0)
+            check('exact-bytes-modes',inventory()==prior)
         elif name=='worktree-identity':
+            from datetime import datetime, timezone
+
             import cbm_binding
-            from datetime import datetime,timezone
             root=top/'fixture';root.mkdir();worktree=top/'other';home=top/'home';home.mkdir()
             env={'PATH':os.environ.get('PATH',os.defpath),'HOME':str(home),'LANG':'C','GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':'/dev/null','GIT_TERMINAL_PROMPT':'0'}
             def git(*args):return subprocess.run(['git','-C',str(root),*args],env=env,check=True,capture_output=True,timeout=10).stdout
@@ -87,9 +93,10 @@ def run(name):
                 check('refused-'+path.replace('/','-'),denied)
             result=adapter.execute('search_text',{'root_id':'fixture','query':'needle'});check('exact-hit',[(r['path'],r['line']) for r in result['entries']]==[('good',1)]);check('partial-coverage',result['partial'])
         elif name in ('shell-profiles','guard-parser','guarded-offline','ide-policy','guard-unavailable'):
-            import readonly_shell as shell
-            import readonly_policy as policy
             import shlex
+
+            import readonly_policy as policy
+            import readonly_shell as shell
             root=top/'fixture';root.mkdir();cfg={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':True,'legacy_inherit':True}
             install.apply(root,install.plan(root,'install',cfg,None,None,False,['all']))
             prefix=['/usr/bin/python3','-I',str(shell.HERE/'readonly_shell.py'),'--root','source']

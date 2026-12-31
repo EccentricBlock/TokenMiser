@@ -1,23 +1,25 @@
 """RC regression: destructive effects are confined to disposable fixture trees."""
+import base64
 import copy
+import multiprocessing
 import os
 from pathlib import Path
-import sys
 import time
 import unittest
 from uuid import uuid4
-import base64
-import multiprocessing
+
+from test_knowledge import fixture
 import test_knowledge_bundle as fixture_bundle
 import test_knowledge_native as native
-from test_knowledge import fixture
-from knowledge_schema import canonical, decode, digest, raw_hash, ContractError
-from knowledge_profile import managed_metadata, PREFIX, assemble
-from knowledge_privacy import correct, MARKER
-from knowledge_maintenance import reconcile, move, retention, curation_complete
-from knowledge_proposals import queue, disposition
-from knowledge_publish import Journal, PrivateTree
-from knowledge_assurance import verify_claim, acceptance_review, check_current
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
+from knowledge_maintenance import curation_complete, move, reconcile, retention
+from knowledge_privacy import MARKER, correct
+from knowledge_profile import PREFIX, assemble, managed_metadata
+from knowledge_proposals import disposition, queue
+from knowledge_schema import ContractError, canonical, digest, raw_hash
 
 uid=lambda: str(uuid4())
 
@@ -60,7 +62,7 @@ class RCBundleTests(unittest.TestCase):
         self.assertEqual(('pending','pending'),(state['knowledge'],state['acceptance']))
 
     def test_privacy_preview_confirmation_and_copy_cleanup(self):
-        tx,r,prose=self.create(); original=self.core.show('auth'); before=self.core.snapshot(); state=self.core.journal.state
+        tx,r,prose=self.create(); self.core.show('auth'); before=self.core.snapshot(); state=self.core.journal.state
         req={'schema':1,'targets':[{'bundle_id':self.bid,'concept_id':'auth'}],'reason':'fixture correction','expected_generation':1}
         plan=correct(self.core,req,'purge',dry_run=True); self.assertEqual(before,self.core.snapshot()); self.assertTrue(prose.exists()); self.assertIn('intent.json',os.listdir(self.state))
         with self.assertRaisesRegex(ContractError,'DIGEST_CONFLICT'): correct(self.core,req,'purge','a'*64)
@@ -162,8 +164,8 @@ class RCBundleTests(unittest.TestCase):
         with self.assertRaises(ContractError): adjudicate(self.core,req,dry_run=True)
 
     def test_metrics_idempotency_and_preview(self):
-        from knowledge_metrics import record,summary
-        e=self.start(); preview=self.core.event(e,content_reviewed=True,dry_run=True); self.assertEqual(0,self.core.snapshot()[0]); self.core.event(e,content_reviewed=True)
+        from knowledge_metrics import record, summary
+        e=self.start(); self.core.event(e,content_reviewed=True,dry_run=True); self.assertEqual(0,self.core.snapshot()[0]); self.core.event(e,content_reviewed=True)
         obs={'schema':1,'observation_id':'obs1','scope_id':'scope','bundle_id':self.bid,'task':{'task_id':self.task,'attempt_id':self.attempt},'kind':'reuse','outcome':'hit','observed_at':'2026-12-05T12:00:00Z','duration_ms':20,'invocation_id':None,'cost_microunits':None,'input_tokens':None,'output_tokens':None,'cache_read_tokens':None,'cache_write_tokens':None}
         self.assertFalse(record(self.core,obs,dry_run=True)['changed']); self.assertFalse((self.state/'observations').exists()); self.assertTrue(record(self.core,obs)['changed']); self.assertFalse(record(self.core,obs)['changed'])
         with self.assertRaises(ContractError): record(self.core,dict(obs,outcome='miss'))

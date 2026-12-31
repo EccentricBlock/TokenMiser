@@ -1,6 +1,6 @@
 """Linux namespace adapter. Network admission is separate from FS isolation."""
-import os
 import json
+import os
 from pathlib import Path
 import shutil
 import stat

@@ -9,12 +9,15 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
+
+import no_taskmaster  # noqa: F401
+
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE/'scripts'))
 from knowledge_native import available, report, validate_snapshot
-from knowledge_schema import canonical, digest, ContractError
 from knowledge_profile import managed_metadata
 from knowledge_registry import OperatorStore
+from knowledge_schema import ContractError, canonical, digest
 
 
 def uid(): return str(uuid4())

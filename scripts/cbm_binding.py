@@ -4,7 +4,7 @@ Recorded observations can identify a candidate but are not proof of a current
 connected daemon/index generation. Live native qualification is separate.
 """
 import argparse
-from datetime import datetime,timezone
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -13,9 +13,9 @@ import re
 import stat
 import sys
 
-import cbm_state as fs
-from cbm_protocol import strict_json,Session
+from cbm_protocol import Session, strict_json
 from cbm_reconcile import root_path
+import cbm_state as fs
 
 
 def git(root,*args):

@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Parent-side Investigator v2 and experimental managed OKF workflows."""
 import argparse
+from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
-import sys
 import stat
+import sys
 import warnings
-from knowledge_state import KnowledgePermissionWarning, warn_umask
-from importlib.util import find_spec
-from knowledge_schema import decode, validate, ContractError, fail
-from knowledge_evidence import request, handback, render
+
+from knowledge_evidence import handback, render, request
+from knowledge_native import available as native_available
+from knowledge_native import validate_snapshot
 from knowledge_registry import OperatorStore
-from knowledge_native import available as native_available, validate_snapshot
+from knowledge_schema import ContractError, decode, fail, validate
 from knowledge_service import KnowledgeService
+from knowledge_state import KnowledgePermissionWarning, warn_umask
 
 GATE='UPSTREAM_VALIDATION_REQUIRED'
 UNSUPPORTED='WORKFLOW_NOT_IMPLEMENTED'
@@ -117,13 +119,13 @@ def managed(args,store):
     elif cmd=='doctor':
         required('bundle'); data=service.doctor(args.scope,args.bundle)
     elif cmd=='recover':
-        required('bundle','transaction','strategy');
+        required('bundle','transaction','strategy')
         if not args.dry_run: approval()
         if args.scope and not args.dry_run: data=service.recover(args.scope,args.bundle,args.transaction,args.strategy)
         else: data=service.operator_recover(args.bundle,args.transaction,args.strategy,args.dry_run)
         changed=data.get('changed',False)
     elif cmd=='export':
-        required('bundle','output');
+        required('bundle','output')
         if not args.dry_run: approval()
         data=service.export(args.scope,args.bundle,args.output,approved=args.approve_content,classification_ceiling=args.classification_ceiling,dry_run=args.dry_run); changed=not args.dry_run
     else:

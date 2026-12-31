@@ -11,8 +11,8 @@ import tempfile
 import time
 
 from cases import SOURCE, digest
-from mutation_oracle import function, test_vectors, source, VECTORS
 import isolation
+from mutation_oracle import VECTORS, function, source, test_vectors
 from process import capture
 
 SCRIPT = '''import sys, json, runpy

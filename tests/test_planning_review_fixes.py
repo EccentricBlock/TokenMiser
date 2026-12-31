@@ -6,8 +6,8 @@ Expected phrases are written out here from the design. Each assertion fails on t
 import re
 import sys
 import unittest
-from pathlib import Path
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 
 I, BASE = helpers.I, helpers.BASE

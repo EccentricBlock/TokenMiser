@@ -3,15 +3,15 @@
 The v1 recorder remains a compatibility projection; this journal is the source
 of new session observations. No network I/O in this module's capture path.
 """
+from contextlib import contextmanager
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import sqlite3
 import time
 import uuid
-from contextlib import contextmanager
-from pathlib import Path
 
 HOOK_TYPES = {'SessionStart':'session.started','SessionEnd':'session.ended',
               'UserPromptSubmit':'prompt.submitted','Stop':'root.stopped',
@@ -433,7 +433,7 @@ def query(c,R,action,args):
                     previous=len(visited)
                     for edge in g['edges']:
                         if edge['confidence']!='verified': continue
-                        a,b=edge['from'],edge['to']; ak,bk=nodes[a]['kind'],nodes[b]['kind']
+                        a,b=edge['from'],edge['to']; ak=nodes[a]['kind']
                         if edge['kind']=='contains' and ak=='operation' and b in visited: visited.add(a)
                         if a in visited and ((ak=='operation' and edge['kind'] in ('contains','invokes')) or (ak=='actor' and nodes[a]['actor_kind']=='subagent' and edge['kind'] in ('executes','observes'))): visited.add(b)
                     changed=len(visited)!=previous

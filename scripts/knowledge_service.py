@@ -3,16 +3,17 @@
 Test callers can inject a fixture validator, never via the public CLI.
 """
 from contextlib import contextmanager
-from pathlib import Path
 import os
+from pathlib import Path
+
 from knowledge_bundle import BundleCore
-from knowledge_registry import mkdir_private, local_mount
-from knowledge_publish import PrivateTree, Journal
-from knowledge_state import scope_plan
-from knowledge_schema import canonical, decode, fail, check, ID, UUID, validate
-from knowledge_query import candidates
 from knowledge_capture import ingest, resolve
-from knowledge_health import inspect, export
+from knowledge_health import export, inspect
+from knowledge_publish import Journal, PrivateTree
+from knowledge_query import candidates
+from knowledge_registry import local_mount, mkdir_private
+from knowledge_schema import ID, UUID, canonical, check, decode, fail, validate
+from knowledge_state import scope_plan
 
 
 class KnowledgeService:
@@ -51,8 +52,8 @@ class KnowledgeService:
             marker_name='provision-'+bundle_id+'.json'; pending=self.store.state.read(marker_name)
             if pending is None and (content.exists() or state.exists() or content.is_symlink() or state.is_symlink()): fail('$.bundle','FOREIGN_MODIFICATION')
             # Validate a minimal native root before making any managed directories.
-            from knowledge_profile import assemble,managed_metadata
             from knowledge_bundle import body_json
+            from knowledge_profile import assemble, managed_metadata
             root=assemble({'okf_version':'0.3','title':bundle['title'],'description':bundle['description']},'# Contents\n\n- [projects](projects/)\n')
             initial={'index.md':root}; links=[]
             for pid in sorted(bundle['project_ids']):
@@ -61,7 +62,7 @@ class KnowledgeService:
                 initial['projects/'+name]=assemble(managed_metadata('project-'+pid,pid,bundle['classification'],'Project',bundle['title']),body_json('Registered project identity',project))
             initial['projects/index.md']=('# Contents\n\n'+'\n'.join(links)+'\n').encode()
             if self.native_validate(initial) is not True: fail('$.native','VALIDATION_FAILED')
-            from knowledge_schema import digest,raw_hash
+            from knowledge_schema import raw_hash
             plan=canonical({'schema':1,'bundle_id':bundle_id,'slug':bundle['slug'],'content_root':str(content),'state_root':str(state),'registry_generation':reg['generation'],'files':{p:raw_hash(raw) for p,raw in initial.items()}})
             if pending is not None and pending!=plan: fail('$.provision','FOREIGN_MODIFICATION')
             if dry_run: return {'changed':False,'generation':0,'planned_generation':1,'dry_run':True,'pending_provision':pending is not None}
@@ -353,7 +354,7 @@ class KnowledgeService:
             return core.journal.recover(strategy,expected_transaction=transaction)
 
     def verify_claim(self,scope_id,bundle_id,review,artifact,*,dry_run=False):
-        from knowledge_assurance import verify_claim,check_current
+        from knowledge_assurance import check_current, verify_claim
         with self.scoped(scope_id,bundle_id,write=True) as (core,_):
             _,_,reg,_=self.store._require()
             return verify_claim(core,review,artifact,lambda rows:check_current(core,reg,rows),dry_run=dry_run)
@@ -392,7 +393,7 @@ class KnowledgeService:
         return core,config
 
     def maintenance(self,bundle_id,operation,request=None,confirm=None,dry_run=False,scope_id=None):
-        from knowledge_maintenance import reconcile,move,retention,curation_complete
+        from knowledge_maintenance import curation_complete, move, reconcile, retention
         with self.store.locked():
             if scope_id is not None:
                 config,reg,scope=self._scope_locked(scope_id)
@@ -426,7 +427,7 @@ class KnowledgeService:
             return core.journal.recover(strategy,expected_transaction=transaction)
 
     def metrics(self,scope_id,bundle_id,observation=None,dry_run=False):
-        from knowledge_metrics import record,summary
+        from knowledge_metrics import record, summary
         with self.scoped(scope_id,bundle_id,write=observation is not None) as (core,config):
             if core.scope.get('primary_evidence_only'): fail('$.scope','SCOPE_DENIED')
             if observation is None: return summary(core)

@@ -27,7 +27,7 @@ Native column is not-run for every P0 scenario. The offline column identifies ex
 |---|---|---|---|
 | T01 | clean/repeated apply | fixture staging/reuse/idempotence; service activation gated | not run |
 | T02 | compatible/incompatible binary | local executable reuse/metadata drift tests | not run |
-| T03 | download/checksum/architecture | local safe extraction tests; checksum gate removed by operator decision; automatic download absent | not run |
+| T03 | download/checksum/architecture | local safe extraction tests; no checksum gate in `cbm.py` (operator decision) and no automatic download; the opt-in `install.py --install-cbm` pin, size, redirect and architecture refusals are tested with local fixtures | not run |
 | T04 | paths and malformed configuration | spaces/link/FIFO/archive/JSON tests | not run |
 | T05 | concurrent changes | lock/recovery conflict tests; no hostile-race guarantee | not run |
 | T06 | lifecycle/transient | mocked lease/start/refusal tests | not run |

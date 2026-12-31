@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Narrow direct-shell policy; hook decisions never grant host permission."""
 import argparse
-import hashlib
-import os
 from pathlib import Path
 import shlex
 import signal
@@ -93,8 +91,8 @@ def record(event,project,role,profile,result):
     previous=signal.signal(signal.SIGALRM,expired)
     signal.setitimer(signal.ITIMER_REAL,.05)
     try:
-        import recorder as R
         import observability as O
+        import recorder as R
         base=R.project_state(project)
         c=R.config(base) if base.exists() else None
         if not c or c['mode']=='off':return

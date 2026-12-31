@@ -8,6 +8,7 @@ import contextlib
 import io
 import itertools
 import json
+from pathlib import Path
 import re
 import shutil
 import stat
@@ -15,8 +16,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 
 I, BASE = helpers.I, helpers.BASE
@@ -110,7 +111,7 @@ class RegistrationTests(unittest.TestCase):
         self.assertLessEqual(TASK_PATHS, I.ALL_FILES)
         self.assertEqual(TASK_PATHS - set(I.FILES), {p for p in TASK_PATHS if p.startswith('.claude/skills/tokenmiser-tasks/')})
         self.assertEqual({'.claude/skills/tokenmiser-tasks/' + n for n in SKILL_FILES}, set(I.TASK_SKILL_FILES))
-        for rel, source in I.TASK_SKILL_FILES.items():
+        for _rel, source in I.TASK_SKILL_FILES.items():
             self.assertTrue((BASE / source).is_file(), source)
             self.assertTrue(source.startswith('skills/tokenmiser-tasks/'))
         self.assertEqual('plan_tool.py', I.FILES['.claude/tokenmiser/plan_tool.py'])
@@ -198,7 +199,7 @@ class RenderTests(unittest.TestCase):
     def test_one_retrieval_and_one_capability_contract_and_no_shell_markers(self):
         retrieval = (BASE / 'templates/retrieval.md').read_text().rstrip('\n')
         capability = (BASE / 'templates/capability.md').read_text().rstrip('\n')
-        for label, config, role, text in self.definitions():
+        for label, _config, role, text in self.definitions():
             with self.subTest(config=label, role=role):
                 _, body = split(text)
                 self.assertEqual(1, body.count(retrieval))
@@ -231,7 +232,7 @@ class RenderTests(unittest.TestCase):
                 I.render_retrieval(template, '@RETRIEVAL_CONTRACT@ @RETRIEVAL_CONTRACT@')
 
     def test_task_clerk_never_gains_the_planning_roles_or_the_workflow(self):
-        for label, config in configs():
+        for _label, config in configs():
             text = I.render(config)[I.TASK_CLERK].decode()
             for word in ('Coordinator', 'Create-Plan', 'Build-Plan', 'plan_tool', 'tokenmiser-tasks'):
                 self.assertNotIn(word, text)
@@ -502,7 +503,11 @@ class WarningTests(unittest.TestCase):
 
 class RecorderAndPolicyListTests(unittest.TestCase):
     def test_every_role_list_names_the_planning_roles(self):
-        import observability, recorder, routing_enforcement, routing_policy, readonly_policy
+        import observability
+        import readonly_policy
+        import recorder
+        import routing_enforcement
+        import routing_policy
         for name in PLANNING:
             self.assertIn(name, observability.SPECIALISTS)
             self.assertIn(name, recorder.AGENTS)
@@ -720,7 +725,6 @@ ALLOWED = (
     ('\u00a7', 'docs/knowledge-traceability.md', None), ('\u00a7', 'docs/runtime-validation.md', None),
     (SCRATCH, '.gitignore', None), (SCRATCH, 'docs/maintenance.md', None), (SCRATCH, 'docs/operator-setup.md', None),  # generic or excluded-from-archive uses
     (SCRATCH, 'examples/cbm_index_evidence.py', None), (SCRATCH, 'tests/test_clean_release.py', None), (SCRATCH, 'tests/test_documentation_sync.py', None),
-    (SCRATCH, 'tests/test_upgrade_any_version.py', ':(exclude)' + SCRATCH),  # the archive pathspec that keeps it out of a rebuilt release revision
     (HOME_DIR, 'docs/specifications/', None), (HOME_DIR, 'evals/harness/isolation.py', HOME_DIR + 'worker'),  # example paths and a fake sandbox home
     (HOME_DIR, 'docs/cbm-project-management.md', 'collection-add'),  # an existing personal path in a public document
     *((r'[Ii]mport-[Pp]lan', path, "'Import-Plan'") for path in ('tests/test_spawn_rights.py', 'tests/test_spawn_rights_independent.py',
@@ -729,7 +733,7 @@ ALLOWED = (
 
 
 def tracked_text_files(top=BASE):
-    """Every tracked (or new and not ignored) text file as {path: text}, without compat/ and the private submodule.
+    """Every tracked (or new and not ignored) text file as {path: text}, without the private submodule.
 
     Files with a NUL byte are binary and skipped. Outside a git work tree, every file below the top is read except
     the paths that a release archive never holds.
@@ -745,7 +749,7 @@ def tracked_text_files(top=BASE):
         names = sorted(p.relative_to(top).as_posix() for p in Path(top).rglob('*') if p.is_file() and '.git' not in p.relative_to(top).parts)
     texts = {}
     for name in names:
-        if name.startswith(('compat/', 'skills/taskmaster/', SCRATCH + '/')) or name in ('skills/taskmaster', SCRATCH):
+        if name.startswith(('skills/taskmaster/', SCRATCH + '/')) or name in ('skills/taskmaster', SCRATCH):
             continue
         path = Path(top) / name
         if not path.is_file() or path.is_symlink():
@@ -860,7 +864,7 @@ class WorkflowTextTests(unittest.TestCase):
                      'skills/tokenmiser-tasks/SKILL.md', 'docs/maintenance.md', '.gitignore'):
             self.assertIn(path, texts)
         self.assertGreater(len(texts), 300)
-        self.assertEqual([], [p for p in texts if p.startswith(('compat/', 'skills/taskmaster'))])
+        self.assertEqual([], [p for p in texts if p.startswith('skills/taskmaster')])
         hits, unused = private_hits(texts)
         self.assertEqual([], hits)
         in_git = subprocess.run(['git', '-C', str(BASE), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
@@ -895,8 +899,6 @@ class WorkflowTextTests(unittest.TestCase):
             top = Path(folder)
             (top / 'deep/er').mkdir(parents=True)
             (top / 'deep/er/new.txt').write_text(samples['finding'])
-            (top / 'compat').mkdir()
-            (top / 'compat/old.txt').write_text(samples['finding'])
             (top / 'blob.bin').write_bytes(b'\0' + samples['finding'].encode())
             self.assertEqual({'deep/er/new.txt': samples['finding']}, tracked_text_files(top))
 

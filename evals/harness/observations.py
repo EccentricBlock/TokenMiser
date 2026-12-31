@@ -4,8 +4,8 @@ Requested roles and model labels are not verified loaded identities. A missing
 actor is not assumed to be the parent. Tool invocation does not prove effect.
 """
 from collections import defaultdict
-from decimal import Decimal
-import stream_audit
+
+import stream_audit  # noqa: F401  (side effect: puts scripts/ on sys.path for this module's importers)
 
 # The nine specialists the harness has cases for (ROLE_NAMES names the agents a case can run as). The planning
 # roles are recognised when observed in a stream, but no case runs them: that needs a live trial.

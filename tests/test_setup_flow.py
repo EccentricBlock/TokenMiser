@@ -6,11 +6,16 @@ import subprocess
 import sys
 import unittest
 
-from test_install import I, BASE
+import no_taskmaster  # noqa: F401
 import test_install
-import test_shared_layout
+from test_install import BASE, I
 import test_knowledge_native as native
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 from knowledge_native import available
+import test_shared_layout
 
 
 class InstallerTargetTests(unittest.TestCase):

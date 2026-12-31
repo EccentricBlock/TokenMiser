@@ -1,6 +1,8 @@
 import copy
 import unittest
-from test_cbm_utilisation import benchmark, B
+
+from test_cbm_utilisation import B, benchmark
+
 
 class BenchmarkHardeningTests(unittest.TestCase):
     def test_reused_measurement_across_attempts(self):

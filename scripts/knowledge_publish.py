@@ -2,17 +2,17 @@
 
 Public callers coordinate registry policy and bundle locks through KnowledgeService.
 """
-from contextlib import contextmanager
 import base64
+from contextlib import contextmanager
 import fcntl
-import json
 import os
 from pathlib import Path
 import stat
-import time
 import threading
+import time
 from uuid import uuid4
-from knowledge_schema import safe_path, fail, canonical, decode, raw_hash, ContractError, check, ID
+
+from knowledge_schema import ID, canonical, check, decode, fail, raw_hash, safe_path
 
 MAX_BYTES=4*1024*1024
 MAX_FILES=100

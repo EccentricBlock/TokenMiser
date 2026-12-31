@@ -1,22 +1,23 @@
 """OTLP/HTTP JSON exporter. Imported only by explicit operator commands."""
+from contextlib import contextmanager
+from email.utils import parsedate_to_datetime
+import fcntl
 import hashlib
 import hmac
 import http.client
 import ipaddress
 import json
 import os
+from pathlib import Path
+import random
 import re
 import secrets
-import ssl
-import time
-import random
 import signal as signals
+import ssl
 import threading
-from email.utils import parsedate_to_datetime
+import time
 from urllib.parse import urlsplit
-from pathlib import Path
-from contextlib import contextmanager
-import fcntl
+
 import observability as O
 
 SIGNALS=('logs','traces','metrics')
@@ -214,7 +215,7 @@ def lease(base,R):
         s=R.safe_file(p,True); t=os.fstat(fd)
         if (s.st_ino,s.st_dev)!=(t.st_ino,t.st_dev): raise ValueError('export lease changed')
         try: fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        except BlockingIOError: raise ValueError('exporter already running')
+        except BlockingIOError as exc: raise ValueError('exporter already running') from exc
         yield
     finally: os.close(fd)
 
@@ -303,7 +304,7 @@ def flush_locked(project,R,max_batches):
                 prior=O.get(db,'credential_binding')
                 if prior and prior!=fingerprint: raise ValueError('credential changed; explicit disposition required')
                 O.put(db,'credential_binding',fingerprint)
-                project_count=project_events(db,cfg)
+                project_events(db,cfg)
                 row=db.execute("SELECT id,signal,body,attempts,created,binding FROM outbox WHERE state='pending' AND next<=? ORDER BY created,id LIMIT 1",(time.time(),)).fetchone()
                 if not row: break
                 bid,signal,body,attempts,created,bound=row

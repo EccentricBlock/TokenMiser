@@ -17,9 +17,9 @@ import shlex
 import stat
 import sys
 
+from cbm_protocol import strict_json
 import cbm_state as fs
 import routing_enforcement as enforcement
-from cbm_protocol import strict_json
 
 EVENTS=('SubagentStart','SubagentStop','PreToolUse','PostToolUse','PostToolUseFailure')
 ROLES={'investigator','engineer','engineer-advanced','diagnostics','diagnostics-advanced','reviewer','reviewer-advanced','documentarian','task-clerk','coordinator','create-plan','build-plan'}

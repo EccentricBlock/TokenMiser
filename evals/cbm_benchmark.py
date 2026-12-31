@@ -7,15 +7,15 @@ other than the existing private input reader and stdout report.
 """
 import argparse
 from collections import Counter, defaultdict
-from decimal import Decimal, InvalidOperation, localcontext, ROUND_HALF_EVEN
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 import json
 import re
 import statistics
 import sys
 
-from cbm_utilisation import safe, validate_tree, ROLES
-from routing import document, require, MAX_LABELS
+from cbm_utilisation import ROLES, safe, validate_tree
+from routing import MAX_LABELS, document, require
 
 ARMS = ('A', 'B', 'C')
 STAGES = {'parent', 'retrieval', 'implementation', 'diagnostics', 'review', 'repair', 'continuation'}
@@ -257,7 +257,7 @@ def _aggregate(run):
                  'baseline_attempts':len(old),'revised_attempts':len(new),'baseline_accepted':any(r['labelled_attempt_accepted'] for r in old),
                  'revised_accepted':any(r['labelled_attempt_accepted'] for r in new)}
             for metric in ('retrieval_bytes','total_tokens','wall_ms','cost'):
-                def total_of(rs): return sum_costs(Decimal(r[metric]) for r in rs) if rs and all(r[metric] is not None and r['status']!='pending' for r in rs) else None
+                def total_of(rs, metric=metric): return sum_costs(Decimal(r[metric]) for r in rs) if rs and all(r[metric] is not None and r['status']!='pending' for r in rs) else None
                 x,y=total_of(old),total_of(new)
                 basis_key={'cost':'cost_basis','total_tokens':'usage_basis'}.get(metric)
                 comparable=not basis_key or (combined_basis(r[basis_key] for r in old+new) in ('measured','estimated','synthetic'))

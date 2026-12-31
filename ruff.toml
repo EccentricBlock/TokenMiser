@@ -1,0 +1,37 @@
+# Lint settings for TokenMiser. From the package root:
+#   uvx ruff@0.17.8 check --no-cache .
+# This is a lint check only; the code base does not use `ruff format`.
+required-version = "==0.17.8"
+# The oldest supported Python. It also keeps rules that need newer syntax, such as zip(strict=) (B905), switched off.
+target-version = "py39"
+# No line-length rule is selected. Only import sorting reads this value: the maximum stops it from
+# re-wrapping the long one-line imports.
+line-length = 320
+extend-exclude = [
+    "vendor",             # third-party code, not edited here
+    "skills/taskmaster",  # private submodule with its own repository and settings
+    "skills/git-workflow",  # submodule with its own repository and settings
+]
+
+[lint]
+# Ruff's defaults (E4, E7, E9, F), likely-bug patterns (B) and import sorting (I).
+select = ["E4", "E7", "E9", "F", "B", "I"]
+ignore = [
+    "E701", "E702",  # layout only: the code base puts several statements on one line
+    "E731",          # layout only: short lambdas are bound to names inside those dense lines
+    "E741", "E743",  # naming only: I and O are established module and schema-builder names
+]
+
+[lint.per-file-ignores]
+# These imports can only follow the sys.path set-up that makes them resolvable.
+"tests/test_*.py" = ["E402"]
+"evals/run.py" = ["E402"]
+"scripts/readonly_policy.py" = ["E402"]
+"scripts/readonly_shell.py" = ["E402"]
+# Fixture bytes are test and evaluation inputs (some are compared byte for byte), so imports are not re-sorted.
+"tests/fixtures/**" = ["I001"]
+"evals/cbm-pilot/public/**" = ["I001"]
+
+[lint.isort]
+# Order by module name, as the code base does ("import x" and "from x import y" interleaved): the smaller diff.
+force-sort-within-sections = true

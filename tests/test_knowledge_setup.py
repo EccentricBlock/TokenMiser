@@ -9,11 +9,17 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
+
+import no_taskmaster  # noqa: F401
 import test_knowledge_native as native
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
+
 from knowledge_native import available
 from knowledge_registry import OperatorStore
-from knowledge_schema import canonical, digest, raw_hash, ContractError
-from knowledge_state import physical, KnowledgePermissionWarning
+from knowledge_schema import ContractError, canonical
+from knowledge_state import KnowledgePermissionWarning, physical
 
 BASE=Path(__file__).resolve().parents[1]
 CLI=BASE/'scripts/knowledge.py'
@@ -58,7 +64,7 @@ class PermissionPolicyTests(unittest.TestCase):
             with self.subTest(mask=oct(mask)),tempfile.TemporaryDirectory() as d:
                 root=Path(d); env=dict(os.environ,HOME=d,XDG_CONFIG_HOME=str(root/'cfg'),XDG_DATA_HOME=str(root/'data'),XDG_STATE_HOME=str(root/'state'))
                 req=root/'request.json'; req.write_bytes(canonical({'schema':1,'expected_digest':None,'patch':{}}))
-                def cli(*args,expected=0):
+                def cli(*args,expected=0,env=env,mask=mask):
                     p=subprocess.run([sys.executable,'-B',str(CLI),*args],env=env,umask=mask,capture_output=True,text=True,timeout=20)
                     self.assertEqual(expected,p.returncode,(p.stdout,p.stderr,args)); return json.loads(p.stdout)
                 before=cli('status'); self.assertFalse(before['data']['config_present'])

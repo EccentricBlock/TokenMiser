@@ -1,39 +1,38 @@
-"""Upgrade from any earlier installation: verification paths, refusals, the checksum-skipping flag and rollback."""
+"""Upgrade from any earlier installation: manifest verification, refusals, the checksum-skipping flag and rollback."""
 import contextlib
 import hashlib
 import io
-import itertools
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import unittest
-import zipfile
 from unittest.mock import patch
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 import test_shared_layout as layouts
 import upgrade_fixtures as F
 
 I, BASE, U = helpers.I, helpers.BASE, F.U
 AGENT = helpers.AGENT
-SKIP_GIT = 'the release commits are not available in this checkout'
-# Two states of the 1.6-Beta1 release share one release identity: the branch head before the review and live-trial fixes,
-# and the final state under the plain label. Each has its own renderer snapshot.
-BETA1_SNAPSHOTS = (('1.6-Beta1-db637f2', 'db637f2031268fbcc568f7b04ee112d8f208a19a'),
-                   ('1.6-Beta1', '787317258853618805277953cbc86e2c643f2f42'))
 # What main shipped: the 1.5.7.5 release, as its own installer would run it from this commit.
 MAIN_1575 = 'bacddf9a89cca4ad767426d0005c7cd3b7f0edf0'
 MAIN_OPTIONS = (('--native-only',),
                 ('--agents', 'reviewer', 'task-clerk', '--max-turns', '19', '--mcp-server', 'graph-local', '--mcp-tools', 'trace_path',
                  '--task-tools', 'mcp__tasks__read', '--update-agents-md'),
                 ('--agents', 'investigator', '--native-only', '--claude-rule'))
-RENDERER_PATHS = ('scripts/install.py', 'templates', 'skills/tokenmiser-knowledge', 'skills/tokenmiser-tasks')
-FUTURE = '1.7'  # an installer release that is neither Beta1 nor anything registered, so only snapshots can verify Beta1
+# Releases that already had what the upgrade notices announce: both states of 1.6-Beta1 and the 1.6-RC1 release commit.
+QUIET_RELEASES = (('1.6-Beta1', 'db637f2031268fbcc568f7b04ee112d8f208a19a'),
+                  ('1.6-Beta1', '787317258853618805277953cbc86e2c643f2f42'),
+                  ('1.6-RC1', '2715e8991e4274b05bfcd1c2d86e3ec615b6e825'))
+PINNED = {r: 'disabled' for r in ('investigator', 'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk')}
 
 
 def sha256(data):
@@ -56,267 +55,218 @@ class VersionOrderTests(unittest.TestCase):
                 self.assertEqual(expected, U.direction(source, target))
 
 
-class ReleaseRegistryTests(unittest.TestCase):
-    def test_registry_matches_the_archives_and_the_removed_release_is_absent(self):
-        self.assertNotIn('1.5.7.4', U.RELEASES)
-        self.assertEqual(('1.5.7.5', '56c00280b2aa2e6ac4077dad8733e0d19c1d2111870110ae2398e52b5a541285', None), U.RELEASES['1.5.7.5'])
-        for label, (version, digest, _) in U.RELEASES.items():
-            with self.subTest(label=label):
-                data = (BASE / 'compat' / (label + '.zip')).read_bytes()
-                self.assertEqual(digest, sha256(data))
-                self.assertLessEqual(len(data), 2 * 1024 * 1024)
-        self.assertEqual({p.name[:-4] for p in (BASE / 'compat').glob('*.zip')}, set(U.RELEASES))
+class ReleaseRulesTests(unittest.TestCase):
+    def test_every_release_in_the_changelog_since_1_6_is_known_to_the_configuration_rules(self):
+        # A release that is missing from KNOWN_RELEASES has its installations' shell profiles set to disabled.
+        text = (BASE / 'CHANGELOG.md').read_text(encoding='utf-8')
+        released = re.findall(r'(?m)^## (1\.(?:[6-9]|\d\d)\S*)$', text)
+        self.assertEqual(I.VERSION, released[0])
+        self.assertIn('1.6-RC1', released)
+        self.assertEqual([], [v for v in released[1:] if v not in U.KNOWN_RELEASES])
 
-    def test_git_built_snapshots_rebuild_identically(self):
-        paths = ['scripts/install.py', 'templates', 'skills/tokenmiser-knowledge']
-        for label, commit in (('1.5.7.3', '5995de0'), ('1.5.7.5', 'bacddf9')):
-            with self.subTest(label=label):
-                try:
-                    names = subprocess.check_output(['git', '-C', str(BASE), 'ls-tree', '-r', '--name-only', commit, '--', *paths],
-                                                    text=True, stderr=subprocess.DEVNULL).split()
-                except (OSError, subprocess.CalledProcessError):
-                    self.skipTest(SKIP_GIT)
-                if not names:
-                    self.skipTest(SKIP_GIT)
-                buffer = io.BytesIO()
-                with zipfile.ZipFile(buffer, 'w') as z:
-                    for name in sorted(names):
-                        info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
-                        info.compress_type = zipfile.ZIP_STORED
-                        info.external_attr = 0o100644 << 16
-                        info.create_system = 3
-                        z.writestr(info, subprocess.check_output(['git', '-C', str(BASE), 'show', f'{commit}:{name}']))
-                self.assertEqual(U.RELEASES[label][1], sha256(buffer.getvalue()))
-
-    def test_beta1_snapshots_rebuild_identically_from_their_committed_revisions(self):
-        for label, commit in BETA1_SNAPSHOTS:
-            with self.subTest(label=label):
-                try:
-                    names = subprocess.check_output(['git', '-C', str(BASE), 'ls-tree', '-r', '--name-only', '-z', commit, '--', *RENDERER_PATHS],
-                                                    text=True, stderr=subprocess.DEVNULL).split('\0')[:-1]
-                except (OSError, subprocess.CalledProcessError):
-                    self.skipTest(SKIP_GIT)
-                if not names:
-                    self.skipTest(SKIP_GIT)
-                buffer = io.BytesIO()
-                with zipfile.ZipFile(buffer, 'w') as z:
-                    for name in sorted(names):
-                        info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
-                        info.compress_type = zipfile.ZIP_STORED
-                        info.external_attr = 0o100644 << 16
-                        info.create_system = 3
-                        z.writestr(info, subprocess.check_output(['git', '-C', str(BASE), 'show', f'{commit}:{name}']))
-                self.assertEqual(('1.6-Beta1', sha256(buffer.getvalue()), None), U.RELEASES[label])
-                self.assertEqual(buffer.getvalue(), (BASE / 'compat' / (label + '.zip')).read_bytes())
-
-    def test_retired_paths_are_exactly_the_files_snapshots_shipped_and_this_release_dropped(self):
-        shipped = set()
-        for label in U.RELEASES:
-            with U.renderer(BASE, label) as old:
-                shipped |= set(old.FILES) | set(getattr(old, 'KNOWLEDGE_FILES', {}))
-        self.assertEqual(shipped - I.ALL_FILES, set(I.RETIRED_FILES))
+    def test_managed_path_lists_are_consistent(self):
         self.assertFalse(set(I.RETIRED_FILES) & I.ALL_FILES)
+        self.assertTrue(set(I.KNOWLEDGE_REQUIRED) <= set(I.KNOWLEDGE_FILES))
 
-    def test_snapshot_inventory_allows_the_tasks_skill_and_nothing_else_new(self):
-        temp = Path(tempfile.mkdtemp(prefix='tm-registry-'))
-        self.addCleanup(shutil.rmtree, temp, True)
-        source = zipfile.ZipFile(BASE / 'compat/1.5.7.5.zip')
-        for member, accepted in (('skills/tokenmiser-tasks/SKILL.md', True), ('skills/other/SKILL.md', False), ('scripts/other.py', False)):
-            with self.subTest(member=member):
-                path = temp / 'compat' / 'probe.zip'
-                path.parent.mkdir(parents=True, exist_ok=True)
-                with zipfile.ZipFile(path, 'w') as z:
-                    for name in source.namelist():
-                        z.writestr(name, source.read(name))
-                    z.writestr(member, 'text')
-                digest = sha256(path.read_bytes())
-                with patch.dict(U.RELEASES, {'probe': ('1.5.7.5', digest, None)}):
-                    if accepted:
-                        with U.renderer(temp, 'probe') as module:
-                            self.assertEqual('1.5.7.5', module.VERSION)
-                    else:
-                        with self.assertRaisesRegex(ValueError, 'inventory'):
-                            with U.renderer(temp, 'probe'):
-                                pass
+    def test_releases_that_shipped_the_announced_changes_keep_their_configuration_without_notices(self):
+        roles = list(I.ROLES)
+        configs = (dict(F.CONFIG),
+                   {**F.CONFIG, 'inherit_mcp': True, 'task_tools': ['mcp__tasks__read']},
+                   {**F.CONFIG, 'task_mcp_servers': ['tasks']})
+        for version in ('1.6-Beta1', '1.6-RC1', I.VERSION):
+            for config in configs:
+                with self.subTest(version=version, config=config):
+                    lenient = {'schema': 4, 'allowed': set(config), 'shell_roles': list(I.SHELL_ROLES)}
+                    self.assertEqual((config, []), U.migrate(version, config, roles, I.VERSION, lenient))
 
 
-@contextlib.contextmanager
-def later_installer():
-    """Make the installer a release that is not Beta1, as it is once the version has moved on."""
-    with patch.multiple(I, VERSION=FUTURE, DISPLAY_RELEASE=FUTURE, RELEASE_ID=FUTURE, RELEASE=FUTURE):
-        yield
-
-
-class Beta1SnapshotTests(unittest.TestCase):
-    """Both states of 1.6-Beta1 keep the byte-for-byte upgrade path, each selected only for its own installations."""
+class RealReleaseTests(unittest.TestCase):
+    """Installations made by the released installers themselves, from git history, upgraded and rolled back."""
     setUp = helpers.InstallerTests.setUp
     run_cli = helpers.InstallerTests.run_cli
-
-    OPTIONS = (('--native-only',),
-               ('--agents', 'reviewer', 'task-clerk', '--max-turns', '19', '--mcp-server', 'graph-local', '--mcp-tools', 'trace_path',
-                '--task-tools', 'mcp__tasks__read', '--update-agents-md'),
-               ('--agents', 'tasks', 'engineer', '--native-only', '--claude-rule'),
-               ('--agents', 'investigator', '--native-only', '--update-agents-md'))
+    write = helpers.InstallerTests.write
 
     @staticmethod
     def tree(root):
         return {p.relative_to(root).as_posix(): (p.read_bytes(), stat.S_IMODE(p.stat().st_mode)) for p in sorted(root.rglob('*')) if p.is_file()}
 
-    def revision(self, commit):
-        """The committed revision as its own installer would run it (never the working tree)."""
-        try:
-            data = subprocess.check_output(['git', '-C', str(BASE), 'archive', '--format=zip', commit, '--', '.',
-                                            ':(exclude)skills/taskmaster', ':(exclude)scratchpad'], stderr=subprocess.DEVNULL)
-        except (OSError, subprocess.CalledProcessError):
-            self.skipTest(SKIP_GIT)
-        folder = Path(self.temp.name) / f'revision-{commit[:7]}'
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            archive.extractall(folder)
-        return folder
+    def release(self, commit):
+        folder = Path(self.temp.name) / f'release-{commit[:7]}'
+        return folder if folder.is_dir() else F.release_source(self, commit, folder)
 
-    def revision_install(self, folder, name, options):
+    def release_install(self, folder, name, options):
         root = Path(self.temp.name) / name
         root.mkdir()
         done = python_run(folder / 'scripts/install.py', 'install', '--target', root, *options)
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         return root
 
-    def test_each_snapshot_renders_its_revisions_files_byte_for_byte(self):
-        rendered = {}
-        for label, commit in BETA1_SNAPSHOTS:
-            folder = self.revision(commit)
-            for number, options in enumerate(self.OPTIONS):
-                with self.subTest(label=label, options=options):
-                    real = self.revision_install(folder, f'real-{label}-{number}', options)
-                    snapshot = Path(self.temp.name) / f'snapshot-{label}-{number}'
-                    snapshot.mkdir()
-                    with U.renderer(BASE, label) as old, contextlib.redirect_stdout(io.StringIO()):
-                        self.assertEqual(0, old.main(['install', '--target', str(snapshot), *options]))
-                    self.assertEqual('1.6-Beta1', json.loads((real / I.STATE).read_bytes())['version'])
-                    self.assertEqual(self.tree(real), self.tree(snapshot))
-                    rendered[label, number] = self.tree(real)
-        for number, options in enumerate(self.OPTIONS):
-            with self.subTest(options=options):
-                # The two states differ in what they render, so a snapshot of one cannot stand in for the other.
-                self.assertNotEqual(rendered[BETA1_SNAPSHOTS[0][0], number], rendered[BETA1_SNAPSHOTS[1][0], number])
-
-    def test_each_snapshot_is_selected_for_the_installation_its_revision_produced_and_upgrades_and_rolls_back(self):
-        for label, commit in BETA1_SNAPSHOTS:
-            folder = self.revision(commit)
-            for number, options in enumerate(self.OPTIONS):
-                with self.subTest(label=label, options=options), later_installer():
-                    root = self.revision_install(folder, f'{label}-{number}', options)
-                    raw = (root / I.STATE).read_bytes()
-                    with contextlib.ExitStack() as stack:
-                        self.assertEqual(label, U.match(BASE, root, raw, I, stack)[0])
-                    with contextlib.ExitStack() as stack:
-                        chosen = U.select(BASE, root, raw, I, stack)
-                        self.assertEqual((label, 'snapshot'), (chosen.label, chosen.verification))
-                    self.root = root
-                    before, backup = self.tree(root), Path(self.temp.name) / f'recovery-{label}-{number}'
-                    out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
-                    self.assertIn(f'Upgrade: {label} -> {FUTURE}; prior ownership and bytes verified.', out)
-                    self.assertEqual(FUTURE, json.loads((root / I.STATE).read_bytes())['version'])
-                    self.run_cli('check')
-                    self.run_cli('rollback', '--backup-dir', str(backup))
-                    self.assertEqual(before, self.tree(root))
-
-    def fresh_install(self, name, options):
-        """The same selection installed by this release's own installer, as the upgrade must leave it."""
-        root = Path(self.temp.name) / name
-        root.mkdir()
-        done = python_run(BASE / 'scripts/install.py', 'install', '--target', root, *options)
-        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        return root
-
-    def assert_real_upgrade(self, label, version, root, options, tag):
-        """Upgrade an installation of an earlier release with the real, unpatched installer version, then roll back."""
+    def assert_upgrade_and_rollback(self, action, version, root, options, tag):
+        """``action`` (upgrade, or install on the older release) gives what a fresh install gives; rollback is byte exact."""
         self.root = root
         old = json.loads((root / I.STATE).read_bytes())
         self.assertEqual(version, old['version'])
-        self.assertNotEqual((I.VERSION, I.RELEASE_ID), (old['version'], old.get('release_id', old['version'])))
-        self.assertEqual('older', U.direction(old['version'], I.VERSION))
-        raw = (root / I.STATE).read_bytes()
-        with contextlib.ExitStack() as stack:
-            self.assertEqual(label, U.match(BASE, root, raw, I, stack)[0])
-        with contextlib.ExitStack() as stack:
-            chosen = U.select(BASE, root, raw, I, stack)
-            self.assertEqual((label, 'snapshot'), (chosen.label, chosen.verification))
-        before, modes = self.tree(root), {p.relative_to(root).as_posix(): stat.S_IMODE(p.stat().st_mode) for p in root.rglob('*') if p.is_file()}
-        # Ordinary operations still refuse the previous ownership, so upgrade is the only way forward.
-        self.run_cli('check', expected=2)
-        self.run_cli('install', expected=2)
-        self.assertEqual(before, self.tree(root))
+        before = self.tree(root)
+        _, err = self.run_cli('check', expected=2)
+        self.assertIn(f'TokenMiser {version} is installed', err)
         backup = Path(self.temp.name) / f'recovery-{tag}'
-        out, _ = self.run_cli('upgrade', '--dry-run', '--backup-dir', str(backup))
-        self.assertIn(f'{label} -> {I.RELEASE}', out)
+        out, _ = self.run_cli(action, '--dry-run', '--backup-dir', str(backup))
+        self.assertIn(f'Upgrade: {version} -> {I.RELEASE}.', out)
         self.assertEqual(before, self.tree(root))
-        out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
-        self.assertIn(f'Upgrade: {label} -> {I.RELEASE}; prior ownership and bytes verified.', out)
+        self.assertFalse(backup.exists())
+        output, _ = self.run_cli(action, '--backup-dir', str(backup))
         new = json.loads((root / I.STATE).read_bytes())
         self.assertEqual((4, I.VERSION, I.RELEASE_ID), (new['schema'], new['version'], new['release_id']))
         for key in ('roles', 'layout', 'config'):
             self.assertEqual(old[key], new[key], key)
         self.run_cli('check')
-        # An upgraded installation is exactly what the current installer writes for the same selection.
-        # (An upgrade keeps the installation's own agent groups, so the fresh install is given those, not the new defaults.)
+        # An upgrade keeps the installation's own agent groups, so the fresh install is given those, not the new defaults.
         selection = ['--agents', *old['roles']] if '--agents' not in options else []
-        fresh = self.fresh_install(f'fresh-{tag}', [*selection, *options])
+        fresh = self.release_install(BASE, f'fresh-{tag}', [*selection, *options])
         self.assertEqual(self.tree(fresh), self.tree(root))
-        after = self.tree(root)
-        self.run_cli('upgrade', '--backup-dir', str(Path(self.temp.name) / f'again-{tag}'))
-        self.assertEqual(after, self.tree(root))
         self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.tree(root))
-        self.assertEqual(modes, {p.relative_to(root).as_posix(): stat.S_IMODE(p.stat().st_mode) for p in root.rglob('*') if p.is_file()})
+        return output
 
-    def test_each_beta1_snapshot_installation_upgrades_to_the_real_release_and_rolls_back(self):
-        for label, commit in BETA1_SNAPSHOTS:
-            folder = self.revision(commit)
-            for number, options in enumerate(self.OPTIONS):
-                with self.subTest(label=label, options=options):
-                    root = self.revision_install(folder, f'beta1-{label}-{number}', options)
-                    self.assert_real_upgrade(label, '1.6-Beta1', root, options, f'{label}-{number}')
+    def test_installations_of_beta1_and_rc1_upgrade_quietly_by_install_and_by_upgrade(self):
+        for number, (version, commit) in enumerate(QUIET_RELEASES):
+            for index, options in enumerate((*MAIN_OPTIONS, ('--agents', 'tasks', 'engineer', '--native-only'))):
+                action = ('install', 'upgrade')[index % 2]
+                with self.subTest(commit=commit[:7], action=action, options=options):
+                    tag = f'{number}-{index}'
+                    root = self.release_install(self.release(commit), f'quiet-{tag}', options)
+                    out = self.assert_upgrade_and_rollback(action, version, root, options, tag)
+                    for text in (U.TASK_BACKEND_NOTE, U.MODEL_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE,
+                                 'set to disabled', 'now default', 'Dropped unrecognised'):
+                        self.assertNotIn(text, out)
 
-    def test_the_release_main_shipped_upgrades_to_the_real_release_and_rolls_back(self):
-        folder = self.revision(MAIN_1575)
+    def test_the_release_main_shipped_upgrades_with_its_notices_and_rolls_back(self):
+        folder = self.release(MAIN_1575)
         self.assertIn("\nVERSION = '1.5.7.5'\n", (folder / 'scripts/install.py').read_text())
         for number, options in enumerate(MAIN_OPTIONS):
             with self.subTest(options=options):
-                root = self.revision_install(folder, f'main-{number}', options)
-                self.assert_real_upgrade('1.5.7.5', '1.5.7.5', root, options, f'main-{number}')
+                root = self.release_install(folder, f'main-{number}', options)
+                out = self.assert_upgrade_and_rollback('install', '1.5.7.5', root, options, f'main-{number}')
+                self.assertEqual('investigator' not in options, U.TASK_BACKEND_NOTE in out)
+                self.assertNotIn('set to disabled', out)
 
-    def test_exactly_one_snapshot_verifies_every_group_selection(self):
-        index = 0
-        for size in range(1, len(I.ROLES) + 1):
-            for selection in itertools.combinations(I.ROLES, size):
-                embedded = index % 2 == 1
-                index += 1
-                for label, _ in BETA1_SNAPSHOTS:
-                    with self.subTest(label=label, selection=selection, embedded=embedded), later_installer():
-                        root = Path(self.temp.name) / 'selection'
-                        root.mkdir()
-                        try:
-                            with U.renderer(BASE, label) as old:
-                                old.apply(root, old.plan(root, 'install', dict(F.CONFIG), None, None, embedded, list(selection)))
-                            with contextlib.ExitStack() as stack:
-                                self.assertEqual(label, U.match(BASE, root, (root / I.STATE).read_bytes(), I, stack)[0])
-                        finally:
-                            shutil.rmtree(root, ignore_errors=True)
-        self.assertEqual(2 ** len(I.ROLES) - 1, index)
+    def test_real_1575_install_upgrades_with_the_script_and_rolls_back_byte_for_byte(self):
+        self.root = self.release_install(self.release(MAIN_1575), 'script', ('--update-agents-md',))
+        self.write('.claude/agents/custom.md', '---\nname: custom\n---\nKeep')
+        (self.root / I.ENGINEER).chmod(0o640)
+        before, backup = self.tree(self.root), Path(self.temp.name) / 'recovery'
+        done = python_run(BASE / 'scripts/upgrade.py', '--target', self.root, '--backup-dir', backup)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn(f'Upgrade: 1.5.7.5 -> {I.RELEASE}.', done.stdout)
+        self.run_cli('check')
+        self.assertEqual(0o640, stat.S_IMODE((self.root / I.ENGINEER).stat().st_mode))
+        after = self.tree(self.root)
+        again = python_run(BASE / 'scripts/upgrade.py', '--target', self.root, '--backup-dir', Path(self.temp.name) / 'again')
+        self.assertEqual(0, again.returncode, again.stdout + again.stderr)
+        self.assertEqual(after, self.tree(self.root))
+        self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertEqual(before, self.tree(self.root))
 
-    def test_beta1_installations_keep_their_configuration_and_meet_no_old_release_rules(self):
-        roles = ['task-clerk', 'reviewer']
-        configs = (dict(F.CONFIG),
-                   {**F.CONFIG, 'inherit_mcp': True, 'task_tools': ['mcp__tasks__read']},
-                   {**F.CONFIG, 'task_mcp_servers': ['tasks']})
-        for label, _ in BETA1_SNAPSHOTS:
-            for config in configs:
-                with self.subTest(label=label, config=config):
-                    result, notes = U.migrate_config(label, config, roles)
-                    self.assertEqual(U.migrate_config('current', config, roles), (result, notes))
-                    self.assertEqual(config, result)
-                    self.assertEqual([], notes)
+
+class InstallOverOlderReleaseTests(unittest.TestCase):
+    """install upgrades an older installation itself; every other action says how to."""
+    setUp = helpers.InstallerTests.setUp
+    run_cli = helpers.InstallerTests.run_cli
+    snapshot = helpers.InstallerTests.snapshot
+
+    def installed(self, version='1.6-RC1', **options):
+        return F.install_as(self.root, version, **options)
+
+    def test_install_upgrades_then_applies_the_requested_flags_and_says_no_backup_was_made(self):
+        self.installed(roles=('reviewer',))
+        before = self.snapshot()
+        out, _ = self.run_cli('install', '--agents', 'engineer', '--max-turns', '9', '--dry-run')
+        for text in (f'Upgrade: 1.6-RC1 -> {I.RELEASE}.', 'no backup is made', 'detects accidental edits only', 'Dry run: no files changed.'):
+            self.assertIn(text, out)
+        self.assertEqual(before, self.snapshot())
+        out, _ = self.run_cli('install', '--agents', 'engineer', '--max-turns', '9')
+        self.assertIn('no backup is made', out)
+        self.assertIn('install: ', out)
+        manifest = F.read_manifest(self.root)
+        self.assertEqual((I.VERSION, 9, I.resolve_roles(['engineer'])),
+                         (manifest['version'], manifest['config']['turns'], manifest['roles']))
+        self.run_cli('check')
+        # Now current: a further install is an ordinary one, and there is nothing to back up.
+        current = self.snapshot()
+        out, _ = self.run_cli('install')
+        self.assertNotIn('Upgrade:', out)
+        self.assertEqual(current, self.snapshot())
+        _, err = self.run_cli('install', '--backup-dir', str(Path(self.temp.name) / 'unused'), expected=2)
+        self.assertIn('no older installation', err)
+        self.assertFalse((Path(self.temp.name) / 'unused').exists())
+
+    def test_install_keeps_a_bundle_in_the_backup_directory_and_rollback_restores_it(self):
+        self.installed()
+        before, backup = self.snapshot(), Path(self.temp.name) / 'recovery'
+        out, _ = self.run_cli('install', '--backup-dir', str(backup))
+        self.assertNotIn('no backup is made', out)
+        self.assertIn(f'Private recovery bundle saved: {backup}', out)
+        self.run_cli('check')
+        self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertEqual(before, self.snapshot())
+
+    def test_install_refuses_edited_files_by_name_and_prints_the_override_command(self):
+        self.installed()
+        (self.root / AGENT).write_bytes(b'edited')
+        (self.root / I.ENGINEER).unlink()
+        before = self.snapshot()
+        _, err = self.run_cli('install', expected=2)
+        self.assertIn(f'{AGENT} (modified)', err)
+        self.assertIn(f'{I.ENGINEER} (missing)', err)
+        command = err.split('get local edits back): ', 1)[1].strip()
+        self.assertEqual(['python3', '-B', str(BASE / 'scripts/install.py'), 'upgrade', '--ignore-hashes',
+                          '--backup-dir', '/absolute/new-directory', '--target', str(self.root)], shlex.split(command))
+        self.run_cli('install', '--ignore-hashes', expected=2)
+        self.assertEqual(before, self.snapshot())
+
+    def test_install_never_replaces_a_newer_or_unorderable_installation(self):
+        for version, text in (('1.7', 'newer'), ('local-build', 'cannot be ordered')):
+            with self.subTest(version=version):
+                root = self.root
+                self.root = root / version
+                self.root.mkdir()
+                self.installed(version)
+                before = self.snapshot()
+                for flags in ((), ('--dry-run',)):
+                    _, err = self.run_cli('install', *flags, expected=2)
+                    self.assertIn(f'TokenMiser {version} is installed', err)
+                    self.assertIn(text, err)
+                    self.assertIn(' upgrade --target ', err)
+                    self.assertEqual(before, self.snapshot())
+                self.root = root
+
+    def test_other_actions_name_the_installed_version_and_the_command_that_works(self):
+        self.installed()
+        before = self.snapshot()
+        for args in (('check',), ('uninstall',), ('add', '--agents', 'reviewer'), ('remove', '--agents', 'tasks'),
+                     ('list',), ('permissions',), ('shell-profile', '--role', 'reviewer', '--profile', 'disabled')):
+            with self.subTest(action=args[0]):
+                _, err = self.run_cli(*args, expected=2)
+                self.assertIn(f'TokenMiser 1.6-RC1 is installed here and this installer is {I.VERSION}', err)
+                self.assertEqual(before, self.snapshot())
+        command = shlex.split(err.split('Upgrade it first: ', 1)[1].strip())
+        self.assertEqual(['python3', '-B', str(BASE / 'scripts/install.py'), 'install', '--target', str(self.root)], command)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, I.main(command[3:]))
+        self.run_cli('check')
+
+    def test_a_differing_agents_md_block_needs_a_backup_and_the_printed_command_asks_for_one(self):
+        self.installed(agents_md=True)
+        path = self.root / 'AGENTS.md'
+        path.write_bytes(path.read_bytes().replace(I.END, b'Local.\n' + I.END, 1))
+        before = self.snapshot()
+        _, err = self.run_cli('check', expected=2)
+        self.assertIn(' install --backup-dir /absolute/new-directory --target ', err)
+        _, err = self.run_cli('install', expected=2)
+        self.assertIn('--backup-dir is required', err)
+        self.assertEqual(before, self.snapshot())
+        self.run_cli('install', '--backup-dir', str(Path(self.temp.name) / 'recovery'))
+        self.run_cli('check')
 
 
 class AnyVersionTests(unittest.TestCase):
@@ -342,11 +292,6 @@ class AnyVersionTests(unittest.TestCase):
     def installed(self, version='1.5.7.4', **options):
         return F.install_as(self.root, version, **options)
 
-    def real_install(self, label, *options):
-        """Install with the real release code from its snapshot."""
-        with U.renderer(BASE, label) as old, contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(0, old.main(['install', '--target', str(self.root), *options]))
-
     def refuse(self, *args, contains=None):
         """The action fails with exit status 2 and leaves every file, mode and the backup location unchanged."""
         before, modes = self.snapshot(), self.modes()
@@ -366,63 +311,6 @@ class AnyVersionTests(unittest.TestCase):
 
     # ---- the verification paths -------------------------------------------------------------
 
-    def test_real_1575_install_upgrades_with_the_script_and_rolls_back_byte_for_byte(self):
-        self.write('AGENTS.md', '# Unrelated\n')
-        self.write('.claude/agents/custom.md', '---\nname: custom\n---\nKeep')
-        with U.renderer(BASE, '1.5.7.5') as old, contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(0, old.main(['install', '--target', str(self.root), '--update-agents-md']))
-        (self.root / I.ENGINEER).chmod(0o640)
-        before, modes, backup = self.snapshot(), self.modes(), self.backup()
-        done = python_run(BASE / 'scripts/upgrade.py', '--target', self.root, '--backup-dir', backup)
-        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertIn(f'1.5.7.5 -> {I.RELEASE}; prior ownership and bytes verified', done.stdout)
-        self.run_cli('check')
-        self.assertEqual(I.VERSION, F.read_manifest(self.root)['version'])
-        self.assertEqual(0o640, stat.S_IMODE((self.root / I.ENGINEER).stat().st_mode))
-        after = self.snapshot()
-        again = python_run(BASE / 'scripts/upgrade.py', '--target', self.root, '--backup-dir', self.backup('again'))
-        self.assertEqual(0, again.returncode, again.stdout + again.stderr)
-        self.assertEqual(after, self.snapshot())
-        self.run_cli('rollback', '--backup-dir', str(backup))
-        self.assertEqual(before, self.snapshot())
-        self.assertEqual(modes, self.modes())
-
-    def test_upgrading_a_real_1575_install_moves_opus_and_sonnet_agents_to_the_56_models_keeping_haiku_and_efforts(self):
-        def models(front_matter_files):
-            found = {}
-            for rel, data in front_matter_files.items():
-                if not rel.startswith('.claude/agents/'):
-                    continue
-                front = dict(line.split(': ', 1) for line in data.decode().split('---', 2)[1].strip().splitlines())
-                found[rel] = (front['model'], front['effort'])
-            return found
-
-        self.real_install('1.5.7.5')
-        old = models(self.snapshot())
-        # The 1.5.7.5 snapshot renders the earlier Opus and Sonnet IDs, and Haiku for the light agents.
-        self.assertEqual({'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'}, {m for m, _ in old.values()})
-        self.assertEqual(9, len(old))
-        done = python_run(BASE / 'scripts/upgrade.py', '--target', self.root, '--backup-dir', self.backup())
-        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.run_cli('check')
-        new = models(self.snapshot())
-        self.assertEqual(set(old), set(new))
-        retired = {'claude-opus-5-5', 'claude-sonnet-5-5'}
-        self.assertFalse(retired & {m for m, _ in new.values()})
-        for rel, (model, effort) in old.items():
-            expected = {'claude-opus-5-5': 'claude-opus-5-6', 'claude-sonnet-5-5': 'claude-sonnet-5-6'}.get(model, model)
-            self.assertEqual((expected, effort), new[rel], rel)
-        for rel in (I.ENGINEER_ADVANCED, I.DIAGNOSTICS_ADVANCED, I.REVIEWER_ADVANCED):
-            self.assertEqual('claude-opus-5-6', new[rel][0])
-        for rel in (I.ENGINEER, I.DIAGNOSTICS, I.REVIEWER):
-            self.assertEqual('claude-sonnet-5-6', new[rel][0])
-        for rel in ('.claude/agents/investigator.md', I.DOCUMENTARIAN, I.TASK_CLERK):
-            self.assertEqual('claude-haiku-5-5', new[rel][0])
-        for path, data in self.snapshot().items():
-            if path.startswith('.claude/agents/'):
-                self.assertNotIn(b'claude-opus-5-5', data)
-                self.assertNotIn(b'claude-sonnet-5-5', data)
-
     def test_script_requires_a_target_and_shares_the_installer_code_path(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
             U.main(['--dry-run'])
@@ -439,12 +327,12 @@ class AnyVersionTests(unittest.TestCase):
             self.assertEqual(0, U.main(['--target', str(self.root), '--max-turns', '7']))
         self.assertEqual(7, F.read_manifest(self.root)['config']['turns'])
 
-    def test_manifest_path_for_a_version_without_a_snapshot_then_exact_rollback(self):
-        self.installed('1.5.7.4', renderer='1.5.7.3', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
+    def test_upgrade_of_an_older_release_then_exact_rollback(self):
+        self.installed('1.5.7.4', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
         before, modes, backup = self.snapshot(), self.modes(), self.backup()
         out, _ = self.run_cli('upgrade', '--backup-dir', str(backup), '--dry-run')
-        self.assertIn(f'source version 1.5.7.4 -> {I.RELEASE}', out)
-        self.assertIn('release verification was not possible', out)
+        self.assertIn(f'Upgrade: 1.5.7.4 -> {I.RELEASE}.', out)
+        self.assertIn('detects accidental edits only', out)
         self.assertNotIn('downgrade', out)
         self.assertEqual(before, self.snapshot())
         self.assertFalse(backup.exists())
@@ -457,29 +345,23 @@ class AnyVersionTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual(modes, self.modes())
 
-    def test_an_upgrade_verified_without_a_snapshot_and_without_a_backup_says_it_cannot_be_undone(self):
+    def test_an_upgrade_without_a_backup_says_it_cannot_be_undone(self):
         notice = 'NOTICE: no recovery bundle'
         self.installed('1.5.7.4')
         before = self.snapshot()
         out, _ = self.run_cli('upgrade', '--dry-run')
         self.assertIn(notice, out)
-        self.assertIn('old release cannot be re-rendered', out)
         self.assertIn('--backup-dir', out.split(notice, 1)[1].splitlines()[0])
         self.assertEqual(before, self.snapshot())
         out, _ = self.run_cli('upgrade')
         self.assertIn(notice, out)
         self.run_cli('check')
-        # A recovery bundle, or a snapshot-verified release, needs no such notice.
+        # With a recovery bundle there is no such notice.
         root = self.root
         self.root = root / 'with-backup'
         self.root.mkdir()
         self.installed('1.5.7.4')
         out, _ = self.run_cli('upgrade', '--backup-dir', str(self.backup('kept')))
-        self.assertNotIn('no recovery bundle', out)
-        self.root = root / 'snapshot'
-        self.root.mkdir()
-        self.installed('1.5.7.5')
-        out, _ = self.run_cli('upgrade')
         self.assertNotIn('no recovery bundle', out)
         # The override cannot run without a bundle at all.
         self.root = root / 'override'
@@ -489,14 +371,14 @@ class AnyVersionTests(unittest.TestCase):
         self.assertIn('--backup-dir', err)
         self.root = root
 
-    def test_manifest_path_lists_every_mismatch_changes_nothing_and_names_the_flag(self):
+    def test_every_mismatch_is_listed_nothing_changes_and_the_flag_is_named(self):
         self.installed('1.5.7.4')
         (self.root / AGENT).write_bytes((self.root / AGENT).read_bytes() + b'\nlocal edit')
         (self.root / I.ENGINEER).unlink()
         err = self.refuse(contains=f'{AGENT} (modified)')
         self.assertIn(f'{I.ENGINEER} (missing)', err)
         self.assertIn('--ignore-hashes', err)
-        self.assertIn('no snapshot', err)
+        self.assertIn('differ from its manifest', err)
 
     def test_adding_task_clerk_to_a_configuration_without_task_settings_says_it_inherits_host_tools_and_grants_no_more(self):
         notice = 'this upgrade adds Task-Clerk to a configuration that records no task settings'
@@ -533,73 +415,6 @@ class AnyVersionTests(unittest.TestCase):
                 self.assertNotIn(notice, out)
                 self.root = root
 
-    def test_registered_version_never_falls_through_to_the_weaker_manifest_check(self):
-        self.installed('1.5.7.5')
-        path = self.root / AGENT
-        path.write_bytes(path.read_bytes() + b'\nforged')
-        obj = F.read_manifest(self.root)
-        obj['files'][AGENT] = sha256(path.read_bytes())  # the manifest now agrees with the edited file
-        F.write_manifest(self.root, obj)
-        err = self.refuse(contains='No unique supported predecessor ownership contract')
-        self.assertIn('--ignore-hashes', err)
-        # With the genuine manifest, every mismatch is listed on the snapshot path too.
-        root = self.root
-        self.root = root / 'genuine'
-        self.root.mkdir()
-        self.installed('1.5.7.5')
-        (self.root / AGENT).write_bytes(b'different')
-        (self.root / I.ENGINEER).unlink()
-        err = self.refuse(contains=f'{AGENT} (modified)')
-        self.assertIn(f'{I.ENGINEER} (missing)', err)
-        self.assertIn('--ignore-hashes', err)
-
-    def test_a_registered_version_that_matches_none_of_its_snapshots_says_so_and_names_the_override(self):
-        self.installed('1.5.7.5')
-        path = self.root / AGENT
-        path.write_bytes(path.read_bytes() + b'\nforged')
-        obj = F.read_manifest(self.root)
-        obj['files'][AGENT] = sha256(path.read_bytes())
-        F.write_manifest(self.root, obj)
-        for flags in ((), ('--dry-run',)):
-            err = self.refuse('--backup-dir', str(self.backup('forged')), *flags)
-            self.assertIn('release 1.5.7.5 is registered, but this installation matches none of its snapshots', err)
-            self.assertIn('--ignore-hashes', err)
-            self.assertNotIn('has no snapshot', err)
-        # The refusal stays a refusal: the manifest's own checksums are never accepted for a registered version.
-        self.assertIn(b'forged', path.read_bytes())
-
-    def test_a_missing_or_unreadable_snapshot_names_the_archive_and_the_override_instead_of_an_errno(self):
-        for label in ('1.5.7.5', '1.5.8-RC6'):
-            with self.subTest(label=label), tempfile.TemporaryDirectory() as folder:
-                empty = Path(folder)
-                with self.assertRaises(ValueError) as raised:
-                    with U.renderer(empty, label):
-                        pass
-                message = str(raised.exception)
-                self.assertIn(f'compat/{label}.zip', message)
-                self.assertIn('--ignore-hashes', message)
-                self.assertNotIn('Errno', message)
-        with tempfile.TemporaryDirectory() as folder:
-            (Path(folder) / 'compat/1.5.7.5.zip').mkdir(parents=True)
-            with self.assertRaises(ValueError) as raised:
-                with U.renderer(Path(folder), '1.5.7.5'):
-                    pass
-            self.assertIn('compat/1.5.7.5.zip', str(raised.exception))
-            self.assertIn('--ignore-hashes', str(raised.exception))
-        # End to end: an installer whose release archive lost compat/ refuses the upgrade of a registered version.
-        self.installed('1.5.7.5')
-        before = self.snapshot()
-        with tempfile.TemporaryDirectory() as folder:
-            fake = Path(folder)
-            (fake / 'scripts').mkdir()
-            shutil.copy(BASE / 'scripts/upgrade.py', fake / 'scripts/upgrade.py')
-            with patch.object(I, 'BASE', fake):
-                _, err = self.run_cli('upgrade', expected=2)
-        self.assertIn('compat/1.5.7.5.zip', err)
-        self.assertIn('--ignore-hashes', err)
-        self.assertNotIn('Errno', err)
-        self.assertEqual(before, self.snapshot())
-
     def test_older_and_unknown_versions_take_the_manifest_path_and_announce_direction(self):
         for version, schema, direction in (('1.5.4', 2, 'older'), ('1.5.8-RC9', 4, 'older'), ('9.9', 4, 'newer'), ('local-build', 4, None)):
             with self.subTest(version=version):
@@ -608,13 +423,13 @@ class AnyVersionTests(unittest.TestCase):
                 self.root.mkdir()
                 self.installed(version, schema=schema)
                 out, _ = self.run_cli('upgrade', '--backup-dir', str(self.backup(f'b-{version}')))
-                self.assertIn(f'source version {version} -> {I.RELEASE}', out)
+                self.assertIn(f'Upgrade: {version} -> {I.RELEASE}.', out)
                 self.assertEqual('this is a downgrade' in out, direction == 'newer')
                 self.assertEqual('cannot be ordered' in out, direction is None)
                 self.run_cli('check')
                 self.root = root
 
-    def test_old_manifest_shapes_are_read_without_the_current_release_code(self):
+    def test_older_manifest_shapes_are_read(self):
         # Schema 2 has neither agents_md nor release_id; schema 3 adds agents_md for a block.
         self.installed('1.5.4', schema=2)
         raw = json.loads((self.root / I.STATE).read_bytes())
@@ -662,7 +477,7 @@ class AnyVersionTests(unittest.TestCase):
         out, _ = self.run_cli('upgrade')
         config = F.read_manifest(self.root)['config']
         self.assertNotIn('task_tools', config)  # the old-profile rules do not apply
-        self.assertEqual({r: 'disabled' for r in ('investigator', 'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk')}, config['shell_profiles'])
+        self.assertEqual(PINNED, config['shell_profiles'])
         self.assertIn('set to disabled', out)
         front = (self.root / AGENT).read_text().split('---')[1]
         self.assertNotIn('Bash', front.split('tools:')[1].split('\n')[0])
@@ -683,12 +498,11 @@ class AnyVersionTests(unittest.TestCase):
 
     def test_migrate_treats_1575_like_the_other_current_profile_releases(self):
         config = {**F.CONFIG}
-        result, notes = U.migrate('1.5.7.5', config, ['task-clerk'])
-        self.assertEqual(config, result)
+        lenient = {'schema': 4, 'allowed': set(config), 'shell_roles': list(I.SHELL_ROLES)}
         # Only the backend notice: Task-Clerk now expects taskmaster unless the brief names Linear.
-        self.assertEqual([U.TASK_BACKEND_NOTE], notes)
-        result, notes = U.migrate('1.5.6-final', config, ['task-clerk'])
-        self.assertIn('task_tools', result)
+        self.assertEqual((config, [U.TASK_BACKEND_NOTE]), U.migrate('1.5.7.5', config, ['task-clerk'], I.VERSION, lenient))
+        result, _ = U.migrate('1.5.6', config, ['task-clerk'], I.VERSION, {**lenient, 'schema': 2})
+        self.assertEqual([], result['task_tools'])
 
     # ---- manifest shape refusals ------------------------------------------------------------
 
@@ -742,7 +556,7 @@ class AnyVersionTests(unittest.TestCase):
         self.refuse_both(contains='Foreign installation')
 
     def test_missing_manifest_and_foreign_product_are_refused_and_point_to_install(self):
-        err = self.refuse(contains='use install')
+        self.refuse(contains='use install')
         self.assertEqual({}, self.snapshot())
         self.refuse('--backup-dir', str(self.backup()), '--ignore-hashes', contains='use install')
 
@@ -847,65 +661,20 @@ class AnyVersionTests(unittest.TestCase):
                 self.assertEqual(['tasks'], I.mcp_selection(I.TASK_CLERK, config)['servers'])
                 self.root = root
 
-    def test_legitimate_knowledge_installs_of_every_snapshot_release_still_upgrade(self):
-        for renderer in sorted(U.RELEASES):
-            with self.subTest(renderer=renderer):
-                root = self.root
-                self.root = root / renderer
-                self.root.mkdir()
-                with U.renderer(BASE, renderer) as old:
-                    config = {**F.CONFIG, 'knowledge': True}
-                    old.apply(self.root, old.plan(self.root, 'install', config, None, None, False, ['all']))
-                obj = F.read_manifest(self.root)
-                self.assertTrue(set(I.KNOWLEDGE_FILES) <= set(obj['files']))
-                obj['version'] = '9.9-unknown'
-                F.write_manifest(self.root, obj)
-                self.run_cli('upgrade', '--backup-dir', str(self.backup(renderer)))
-                self.assertTrue(F.read_manifest(self.root)['config']['knowledge'])
-                self.assertTrue(set(I.KNOWLEDGE_FILES) <= set(F.read_manifest(self.root)['files']))
-                self.root = root
-
-    def test_the_required_knowledge_files_are_what_every_snapshot_release_rendered(self):
-        common = None
-        for label in U.RELEASES:
-            with U.renderer(BASE, label) as old:
-                rendered = {p for p in old.render({**F.CONFIG, 'knowledge': True}, False, ['all']) if p in I.KNOWLEDGE_FILES or 'tokenmiser-knowledge' in p}
-            common = rendered if common is None else common & rendered
-        self.assertEqual(common, set(I.KNOWLEDGE_REQUIRED))
-        self.assertTrue(set(I.KNOWLEDGE_REQUIRED) <= set(I.KNOWLEDGE_FILES))
+    def test_a_legitimate_knowledge_install_upgrades_and_keeps_the_knowledge_files(self):
+        self.installed('1.6-RC1', config={**F.CONFIG, 'knowledge': True})
+        self.assertTrue(set(I.KNOWLEDGE_FILES) <= set(F.read_manifest(self.root)['files']))
+        self.run_cli('upgrade')
+        self.assertTrue(F.read_manifest(self.root)['config']['knowledge'])
+        self.assertTrue(set(I.KNOWLEDGE_FILES) <= set(F.read_manifest(self.root)['files']))
+        self.run_cli('check')
 
     def test_task_selector_modes_in_an_unrecognised_release_are_not_mixed_with_exact_task_tools(self):
-        # A real install made with an explicit selection records a task selector mode; an unknown older release
-        # must not gain an exact tool list beside it.
-        self.real_install('1.5.8-RC6', '--native-only')
-        obj = F.read_manifest(self.root)
-        self.assertIn('task_mcp_mode', obj['config'])
-        obj['version'] = '9.9-unknown'
-        F.write_manifest(self.root, obj)
+        # A recorded task selector mode: an unknown older release must not gain an exact tool list beside it.
+        self.installed('9.9-unknown', schema=2, config={**F.CONFIG, 'task_mcp_mode': 'unconfigured'})
         self.run_cli('upgrade', '--backup-dir', str(self.backup('plain')))
         self.assertNotIn('task_tools', F.read_manifest(self.root)['config'])
         self.run_cli('check')
-
-    def test_relabelled_and_verified_upgrades_of_the_same_install_are_identical(self):
-        for label in ('1.5.7-final', '1.5.8-RC1', '1.5.8-RC6'):
-            for options in (('--native-only',), ('--mcp-tools', 'trace_path'), ('--agents', 'reviewer', 'task-clerk', '--native-only')):
-                with self.subTest(label=label, options=options):
-                    root = self.root
-                    results = {}
-                    for kind in ('verified', 'relabelled', 'flag'):
-                        self.root = root / f'{label}-{"-".join(options)}-{kind}'.replace('--', '')
-                        self.root.mkdir()
-                        self.real_install(label, *options)
-                        if kind != 'verified':
-                            obj = F.read_manifest(self.root)
-                            obj['version'] = '9.9-unknown'
-                            F.write_manifest(self.root, obj)
-                        extra = ('--ignore-hashes',) if kind == 'flag' else ()
-                        self.run_cli('upgrade', '--backup-dir', str(self.backup(f'b-{label}-{"-".join(options)}-{kind}'.replace('--', ''))), *extra)
-                        results[kind] = self.snapshot()
-                    self.root = root
-                    self.assertEqual(results['verified'], results['relabelled'])
-                    self.assertEqual(results['verified'], results['flag'])
 
     def test_a_retired_path_is_deleted_only_when_the_manifest_lists_it_and_is_otherwise_never_adopted(self):
         retired = '.claude/agents/retired-helper.md'
@@ -1042,7 +811,7 @@ class AnyVersionTests(unittest.TestCase):
         self.assertFalse(self.backup().exists())
 
     def test_the_flag_overwrites_edits_recreates_missing_files_reports_each_and_rolls_back(self):
-        self.installed('1.5.7.4', renderer='1.5.7.3', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
+        self.installed('1.5.7.4', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
         edited = self.root / AGENT
         edited.write_bytes(edited.read_bytes() + b'\nlocal edit')
         (self.root / I.ENGINEER).unlink()
@@ -1063,40 +832,8 @@ class AnyVersionTests(unittest.TestCase):
         self.assertEqual(modes, self.modes())
         self.assertIn(b'local edit', (self.root / AGENT).read_bytes())
 
-    def tampered_source(self):
-        """A source tree whose 1.5.7.5 snapshot has the wrong checksum and would write a marker if executed."""
-        src = Path(self.temp.name) / 'src'
-        shutil.copytree(BASE / 'templates', src / 'templates')
-        shutil.copytree(BASE / 'skills/tokenmiser-knowledge', src / 'skills/tokenmiser-knowledge')
-        (src / 'scripts').mkdir()
-        shutil.copy(BASE / 'scripts/upgrade.py', src / 'scripts/upgrade.py')
-        marker = Path(self.temp.name) / 'marker'
-        (src / 'compat').mkdir()
-        with zipfile.ZipFile(src / 'compat/1.5.7.5.zip', 'w') as z:
-            z.writestr('scripts/install.py', f"open({str(marker)!r}, 'w').write('ran')\nVERSION = '1.5.7.5'\nPRODUCT = 'TokenMiser'\n")
-        return src, marker
-
-    def test_the_flag_runs_no_snapshot_code_for_a_registered_version(self):
-        self.installed('1.5.7.5')
-        (self.root / AGENT).write_bytes(b'edited')
-        src, marker = self.tampered_source()
-        with patch.object(I, 'BASE', src):
-            self.run_cli('upgrade', '--backup-dir', str(self.backup()), '--ignore-hashes')
-        self.assertFalse(marker.exists())
-        self.assertEqual(I.VERSION, F.read_manifest(self.root)['version'])
-
-    def test_a_tampered_snapshot_is_refused_before_any_of_its_code_runs(self):
-        self.installed('1.5.7.5')
-        src, marker = self.tampered_source()
-        before = self.snapshot()
-        with patch.object(I, 'BASE', src):
-            _, err = self.run_cli('upgrade', expected=2)
-        self.assertIn('integrity failure', err)
-        self.assertFalse(marker.exists())
-        self.assertEqual(before, self.snapshot())
-
     def test_the_flag_also_covers_the_current_release_and_never_changes_unowned_files(self):
-        self.installed(I.VERSION, schema=4, renderer='1.5.7.5', edit=lambda o: o.update(release_id=I.RELEASE))
+        self.installed(I.VERSION)
         (self.root / AGENT).write_bytes(b'edited')
         self.write('.claude/agents/custom.md', 'custom')
         custom = self.snapshot()['.claude/agents/custom.md']
@@ -1119,7 +856,7 @@ class AnyVersionTests(unittest.TestCase):
                     self.installed('1.5.7.4')
                     before = self.snapshot()
                     options = ('--backup-dir', str(self.backup(f'b-{change.__name__}-{flag}')), *(('--ignore-hashes',) if flag else ()))
-                    def racing(root_, action, config, raw, owned, *args, **kwargs):
+                    def racing(root_, action, config, raw, owned, *args, change=change, **kwargs):
                         change(root_)
                         return original(root_, action, config, raw, owned, *args, **kwargs)
                     with patch.object(I, 'plan', side_effect=racing):
@@ -1142,32 +879,58 @@ class AnyVersionTests(unittest.TestCase):
         self.installed(version, agents_md=True)
         return original
 
-    def test_block_install_needs_a_backup_and_the_old_block_is_printed_then_replaced_as_a_whole(self):
+    def edit_block(self, line=b'A local note inside the block.'):
+        path = self.root / 'AGENTS.md'
+        path.write_bytes(path.read_bytes().replace(I.END, line + b'\n' + I.END, 1))
+
+    def test_an_untouched_block_upgrades_with_no_extra_requirement(self):
         original = self.block_install()
+        out, _ = self.run_cli('upgrade')
+        self.assertNotIn('Existing AGENTS.md block', out)
+        self.run_cli('check')
+        document = (self.root / 'AGENTS.md').read_bytes()
+        obj = F.read_manifest(self.root)
+        self.assertEqual(original, I.remove_block(document, obj['agents_md'], obj['roles']))
+
+    def test_a_differing_older_block_needs_a_backup_and_is_printed_replaced_and_recoverable(self):
+        original = self.block_install()
+        self.edit_block()
         before, modes = self.snapshot(), self.modes()
-        self.refuse(contains='--backup-dir is required')
+        for command in ('upgrade', 'install'):
+            with self.subTest(command=command):
+                _, err = self.run_cli(command, expected=2)
+                for text in ('AGENTS.md', 'cannot be told whether', '--backup-dir is required'):
+                    self.assertIn(text, err)
+                self.assertEqual(before, self.snapshot())
         backup = self.backup()
         out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
-        self.assertIn('Existing AGENTS.md block, replaced as a whole', out)
-        self.assertIn(I.BEGIN.decode(), out)
+        for text in ('Existing AGENTS.md block, replaced as a whole', 'cannot be told whether', 'A local note inside the block.'):
+            self.assertIn(text, out)
         self.run_cli('check')
         document = (self.root / 'AGENTS.md').read_bytes()
         self.assertTrue(document.startswith(original))
         self.assertEqual(1, document.count(I.BEGIN))
-        obj = F.read_manifest(self.root)
-        self.assertEqual(original, I.remove_block(document, obj['agents_md'], obj['roles']))
+        self.assertNotIn(b'A local note inside the block.', document)
         self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.snapshot())
         self.assertEqual(modes, self.modes())
 
-    def test_an_edit_between_the_markers_is_undetectable_so_it_is_printed_replaced_and_recoverable(self):
-        self.block_install()
-        path = self.root / 'AGENTS.md'
-        path.write_bytes(path.read_bytes().replace(I.END, b'A local note inside the block.\n' + I.END, 1))
-        before, backup = self.snapshot(), self.backup()
-        out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
+    def test_an_edited_block_of_the_current_release_is_refused_unless_hashes_are_ignored(self):
+        self.write('AGENTS.md', '# Project rules\n')
+        self.run_cli('install', '--update-agents-md')
+        self.edit_block()
+        before = self.snapshot()
+        for flag in ((), ('--claude-rule',), ('--backup-dir', str(self.backup('refused')))):
+            with self.subTest(flag=flag):
+                self.assertIn('AGENTS.md', self.refuse(*flag))
+        _, err = self.run_cli('install', expected=2)
+        self.assertIn('AGENTS.md', err)
+        self.assertEqual(before, self.snapshot())
+        backup = self.backup()
+        out, _ = self.run_cli('upgrade', '--ignore-hashes', '--backup-dir', str(backup))
         self.assertIn('A local note inside the block.', out)
-        self.assertNotIn(b'A local note inside the block.', path.read_bytes())
+        self.assertNotIn(b'A local note inside the block.', (self.root / 'AGENTS.md').read_bytes())
+        self.run_cli('check')
         self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.snapshot())
 
@@ -1191,7 +954,7 @@ class AnyVersionTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
 
     def test_rollback_removes_the_directories_the_upgrade_created_and_keeps_every_other_one(self):
-        for kind, version, flag in (('snapshot', '1.5.7.5', ()), ('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
+        for kind, version, flag in (('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
             with self.subTest(kind=kind):
                 root = self.root
                 self.root = root / kind
@@ -1255,7 +1018,7 @@ class AnyVersionTests(unittest.TestCase):
         for fail_at in range(1, 13):
             with self.subTest(fail_at=fail_at):
                 count = []
-                def failing(root_, rel, data, mode=None):
+                def failing(root_, rel, data, mode=None, count=count, fail_at=fail_at):
                     count.append(rel)
                     if len(count) == fail_at:
                         raise OSError('simulated write failure')
@@ -1337,9 +1100,8 @@ class AnyVersionTests(unittest.TestCase):
                 F.write_manifest(self.root, {**obj, 'agents_md': meta})
                 self.refuse_both()
 
-    def test_a_1574_install_from_a_fixture_manifest_upgrades_to_both_delegation_destinations(self):
-        # The snapshot loop cannot cover 1.5.7.4 (no snapshot exists), so this repeats every assertion of that loop
-        # on a fixture manifest. Adjusted for the manifest path: the block install needs --backup-dir, also for the dry run.
+    def test_an_older_install_upgrades_with_both_delegation_destinations(self):
+        # The block install needs --backup-dir, also for the dry run.
         options = ('--agents', 'reviewer', 'task-clerk', '--max-turns', '19', '--mcp-server', 'graph-local',
                    '--mcp-tools', 'trace_path', '--task-tools', 'mcp__tasks__read')
         for embedded in (False, True):
@@ -1350,13 +1112,13 @@ class AnyVersionTests(unittest.TestCase):
                 self.write('AGENTS.md', '# Unrelated\n')
                 self.write('.claude/settings.local.json', '{"hooks":{"custom":[]}}')
                 self.write('.claude/agents/custom.md', '---\nname: custom\n---\nKeep')
-                self.real_install('1.5.7.5', *options, '--update-agents-md' if embedded else '--claude-rule')
-                old = F.relabel(self.root, '1.5.7.4')
+                self.run_cli('install', *options, '--update-agents-md' if embedded else '--claude-rule')
+                old = F.as_release(self.root, '1.5.7.4')
                 if embedded:
                     path = self.root / 'AGENTS.md'
                     path.write_bytes(path.read_bytes() + b'\n# Added later\n')
                 before = self.snapshot()
-                backup = lambda name: ('--backup-dir', str(self.backup(f'{name}-{embedded}'))) if embedded else ()
+                backup = lambda name, embedded=embedded: ('--backup-dir', str(self.backup(f'{name}-{embedded}'))) if embedded else ()
                 out, _ = self.run_cli('upgrade', '--dry-run', *backup('dry'))
                 self.assertIn(f'1.5.7.4 -> {I.RELEASE}', out)
                 self.assertEqual(before, self.snapshot())
@@ -1379,24 +1141,24 @@ class AnyVersionTests(unittest.TestCase):
                 else:
                     self.assertEqual(before['AGENTS.md'], (self.root / 'AGENTS.md').read_bytes())
                 current = self.snapshot()
-                self.run_cli('upgrade')
+                self.run_cli('upgrade', *backup('again'))
                 self.assertEqual(current, self.snapshot())
                 self.root = root
 
-    def test_every_registered_snapshot_release_upgrades_and_rolls_back_byte_and_mode_exact(self):
-        options = ('--agents', 'reviewer', 'task-clerk', '--max-turns', '19', '--mcp-server', 'graph-local',
-                   '--mcp-tools', 'trace_path', '--task-tools', 'mcp__tasks__read')
-        for label in U.RELEASES:
+    def test_every_known_release_upgrades_and_rolls_back_byte_and_mode_exact(self):
+        for number, version in enumerate(sorted(U.KNOWN_RELEASES)):
             for embedded in (False, True):
-                with self.subTest(label=label, embedded=embedded):
+                with self.subTest(version=version, embedded=embedded):
                     root = self.root
-                    self.root = root / f'{label}-{embedded}'
+                    self.root = root / f'{number}-{embedded}'
                     self.root.mkdir()
                     self.write('AGENTS.md', '# Unrelated\n')
-                    self.real_install(label, *options, '--update-agents-md' if embedded else '--claude-rule')
+                    self.installed(version, agents_md=embedded, roles=('reviewer', 'task-clerk'),
+                                   schema=2 if number % 2 and not embedded else 4)
                     (self.root / I.TASK_CLERK).chmod(0o640)
-                    before, modes, backup = self.snapshot(), self.modes(), self.backup(f'{label}-{embedded}')
-                    self.run_cli('upgrade', '--backup-dir', str(backup))
+                    before, modes, backup = self.snapshot(), self.modes(), self.backup(f'{number}-{embedded}')
+                    out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
+                    self.assertNotIn('set to disabled', out)
                     self.run_cli('check')
                     self.assertEqual(I.VERSION, F.read_manifest(self.root)['version'])
                     self.run_cli('rollback', '--backup-dir', str(backup))
@@ -1501,44 +1263,33 @@ class AnyVersionTests(unittest.TestCase):
                     _, err = self.run_cli('upgrade', '--backup-dir', str(self.backup(f'e-{name}-{len(flag)}')), *flag, expected=2)
                     self.assertNotRegex(err, '[\x00-\x08\x0b-\x1f\x7f-\x9f]')
                     self.assertEqual(before, self.snapshot())
+                _, err = self.run_cli('check', expected=2)
+                self.assertNotRegex(err, '[\x00-\x08\x0b-\x1f\x7f-\x9f]')
 
     # ---- labels for unregistered versions ---------------------------------------------------
 
-    def test_an_unregistered_version_that_equals_a_registry_key_or_current_is_still_unrecognised(self):
-        for version in ('1.5.7-final', '1.5.8-RC1', 'current', '1.5.7-RC1', '1.5.7.1-RC1'):
+    def test_a_version_that_only_resembles_a_known_release_is_still_unrecognised(self):
+        for version in ('1.5.7-final', '1.5.8-RC1', 'current', '1.5.7-RC1', '1.5.7.1-RC1', '1.6-RC1a'):
             with self.subTest(version=version):
-                self.assertNotIn(version, {v for v, _, _ in U.RELEASES.values()} | {I.VERSION})
-                self.assertNotIn(U.lenient_label(version, I), set(U.RELEASES) | {'current', '1.5.7.4'})
+                self.assertNotIn(version, U.KNOWN_RELEASES | {I.VERSION})
                 root = self.root
                 self.root = root / version
                 self.root.mkdir()
                 self.installed(version, config={**F.CONFIG, 'inherit_mcp': False})
                 out, _ = self.run_cli('upgrade')
-                self.assertIn(f'source version {version} -> ', out)
-                config = F.read_manifest(self.root)['config']
-                self.assertEqual({r: 'disabled' for r in ('investigator', 'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk')},
-                                 config['shell_profiles'])
+                self.assertIn(f'Upgrade: {version} -> ', out)
+                self.assertEqual(PINNED, F.read_manifest(self.root)['config']['shell_profiles'])
                 self.root = root
-        # Registered versions and the one removed release keep their labels.
-        self.assertEqual('current', U.lenient_label(I.VERSION, I))
-        self.assertEqual('1.5.8-RC6', U.lenient_label('1.5.8', I))
-        self.assertEqual('1.5.7.5', U.lenient_label('1.5.7.5', I))
-        self.assertEqual('1.5.7.4', U.lenient_label('1.5.7.4', I))
 
     # ---- recovery bundles -------------------------------------------------------------------
 
-    def test_recovery_format_one_is_still_read_and_unknown_records_are_refused(self):
-        self.installed('1.5.7.5', renderer='1.5.7.5')
-        # A snapshot-path upgrade from a different release so that real files change.
-        root = self.root
-        self.root = root / 'legacy'
-        self.root.mkdir()
-        self.installed('1.5.7.3', renderer='1.5.7.3', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
+    def test_recovery_records_this_installer_did_not_write_are_refused(self):
+        self.installed('1.5.7.3', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
         before, backup = self.snapshot(), self.backup()
         self.run_cli('upgrade', '--backup-dir', str(backup))
         file = backup / 'recovery.json'
         obj = json.loads(file.read_bytes())
-        self.assertEqual(('snapshot', 2), (obj['record']['verification'], obj['record']['format']))
+        self.assertEqual(('manifest', 2), (obj['record']['verification'], obj['record']['format']))
 
         def rewrite(**changes):
             record = dict(obj['record'])
@@ -1549,32 +1300,24 @@ class AnyVersionTests(unittest.TestCase):
                     record[key] = value
             file.write_text(json.dumps({'record': record, 'sha256': U.plan_digest(record)}))
         after = self.snapshot()
-        for name, changes in (('format 3', {'format': 3}), ('unknown verification', {'verification': 'other'}),
-                              ('format 1 with a verification field', {'format': 1}),
-                              ('format 2 without a verification field', {'verification': None}),
-                              ('snapshot with a free-text source', {'source_release': '1.5.9'}),
-                              ('manifest with a malformed source', {'verification': 'manifest', 'source_release': 'a b'})):
+        for name, changes in (('format 3', {'format': 3}), ('format 1', {'format': 1, 'verification': None}),
+                              ('unknown verification', {'verification': 'other'}), ('snapshot verification', {'verification': 'snapshot'}),
+                              ('no verification', {'verification': None}), ('a malformed source', {'source_release': 'a b'})):
             with self.subTest(case=name):
                 rewrite(**changes)
                 self.run_cli('rollback', '--backup-dir', str(backup), expected=2)
                 self.assertEqual(after, self.snapshot())
-        # A real format 1 record has neither a verification kind nor a directory list.
-        rewrite(format=1, verification=None)
-        self.run_cli('rollback', '--backup-dir', str(backup), expected=2)
-        self.assertEqual(after, self.snapshot())
-        rewrite(format=1, verification=None, created_directories=None)
+        rewrite()
         self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.snapshot())
 
     def test_recovery_bundles_of_every_kind_keep_their_integrity_privacy_and_state_checks(self):
-        for kind in ('snapshot', 'manifest', 'ignore-hashes'):
+        for kind in ('manifest', 'ignore-hashes'):
             with self.subTest(kind=kind):
                 root = self.root
                 self.root = root / kind
                 self.root.mkdir()
-                version = '1.5.7.5' if kind == 'snapshot' else '1.5.7.4'
-                self.installed(version, renderer='1.5.7.3' if kind != 'snapshot' else '1.5.7.5',
-                               config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}} if kind != 'snapshot' else None)
+                self.installed('1.5.7.4', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
                 before, backup = self.snapshot(), self.backup(kind)
                 flag = ('--ignore-hashes',) if kind == 'ignore-hashes' else ()
                 self.run_cli('upgrade', '--backup-dir', str(backup), *flag)
@@ -1655,10 +1398,8 @@ class AnyVersionTests(unittest.TestCase):
                  ('directory list that is not a list', directories('.claude'), 'Invalid recovery directory list'),
                  ('non-string directory', directories([1]), 'Invalid recovery directory list'),
                  ('duplicate directory', directories(['.claude/rules', '.claude/rules']), 'Invalid recovery directory list'),
-                 ('forged destination bytes', forged_after, {'snapshot': 'does not reproduce exact trusted ownership transition',
-                                                             'manifest': 'Recovery refused modified or unexpected file: ' + AGENT,
-                                                             'flag': 'Recovery refused modified or unexpected file: ' + AGENT}))
-        for kind, version, flag in (('snapshot', '1.5.7.5', ()), ('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
+                 ('forged destination bytes', forged_after, 'Recovery refused modified or unexpected file: ' + AGENT))
+        for kind, version, flag in (('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
             root = self.root
             self.root = root / kind
             self.root.mkdir()
@@ -1672,7 +1413,7 @@ class AnyVersionTests(unittest.TestCase):
                 with self.subTest(kind=kind, case=name):
                     self.forge(backup, edit)
                     _, err = self.run_cli('rollback', '--backup-dir', str(backup), expected=2)
-                    self.assertIn(message[kind] if isinstance(message, dict) else message, err)
+                    self.assertIn(message, err)
                     self.assertEqual(after, self.snapshot())
                     self.assertEqual(after_folders, self.directories())
                     (backup / 'recovery.json').write_bytes(genuine)
@@ -1722,7 +1463,7 @@ class AnyVersionTests(unittest.TestCase):
                 self.assertIn('.claude', ancestors)
                 self.assertGreater(len(ancestors), 3)
                 listed = ['.claude'] if name == 'one non-empty ancestor' else ancestors
-                self.forge(backup, lambda r: r.__setitem__('created_directories', listed))
+                self.forge(backup, lambda r, listed=listed: r.__setitem__('created_directories', listed))
                 self.run_cli('rollback', '--backup-dir', str(backup))
                 self.assertEqual(before, self.snapshot())
                 for directory in ancestors:
@@ -1757,10 +1498,10 @@ class AnyVersionTests(unittest.TestCase):
                 root = self.root
                 self.root = root / f'flag-{flag}'
                 self.root.mkdir()
-                self.installed('1.5.7.4', renderer='1.5.7.3', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
+                self.installed('1.5.7.4', config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
                 before, modes, backup = self.snapshot(), self.modes(), self.backup(f'b{flag}')
                 original, writes = I.put, []
-                def crash(root_, rel, data, mode=None):
+                def crash(root_, rel, data, mode=None, original=original, writes=writes):
                     original(root_, rel, data, mode)
                     writes.append(rel)
                     if len(writes) == 3:
@@ -1775,13 +1516,12 @@ class AnyVersionTests(unittest.TestCase):
                 self.root = root
 
     def test_dry_run_writes_nothing_on_any_path(self):
-        for name, version, flag in (('snapshot', '1.5.7.5', ()), ('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
+        for name, version, flag in (('manifest', '1.5.7.4', ()), ('flag', '1.5.7.4', ('--ignore-hashes',))):
             with self.subTest(path=name):
                 root = self.root
                 self.root = root / name
                 self.root.mkdir()
-                self.installed(version, renderer='1.5.7.5' if name == 'snapshot' else '1.5.7.3',
-                               config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}} if name != 'snapshot' else None)
+                self.installed(version, config={**F.CONFIG, 'shell_profiles': {'reviewer': 'disabled'}})
                 before, modes = self.snapshot(), self.modes()
                 backup = self.backup(name)
                 out, _ = self.run_cli('upgrade', '--dry-run', '--backup-dir', str(backup), *flag)

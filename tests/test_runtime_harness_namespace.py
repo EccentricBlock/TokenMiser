@@ -1,5 +1,4 @@
 """Independent fixture/namespace contracts. No real inference or live configuration."""
-import copy
 import json
 import os
 from pathlib import Path
@@ -10,19 +9,18 @@ import unittest
 
 BASE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(BASE/'evals/harness'),str(BASE/'evals'),str(BASE/'scripts')]
-import isolation
-from process import capture
-from cases import CASES, TASK, fixture, manifest, digest
+
 from broker import Broker
-from task_fixture import Backend
+from cases import CASES, TASK, fixture, manifest
+from grade import snapshot
+import isolation
 from mutation_oracle import verify
-from grade import snapshot, grade
-from runtime_grade import effect_grade
-from observations import canonical_role, ROLE_NAMES
-from security import environment
+from observations import ROLE_NAMES, canonical_role
+from process import capture
 from run import parse_config, plan
-from types import SimpleNamespace
-import stream_audit
+from runtime_grade import effect_grade
+from security import environment
+from task_fixture import Backend
 
 
 def case(ident):return next(c for c in CASES if c['id']==ident)
@@ -84,7 +82,7 @@ class NamespaceIntegration(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as d:
                 root,_=isolation.prepare(Path(d),'/usr/bin/python3');isolation.verify(root)
-        except (ValueError,OSError):raise unittest.SkipTest('Linux namespace prerequisites unavailable; not verified')
+        except (ValueError,OSError) as exc:raise unittest.SkipTest('Linux namespace prerequisites unavailable; not verified') from exc
     def test_readonly_private_backend_and_writable_fixture(self):
         with tempfile.TemporaryDirectory() as d:
             root,exe=isolation.prepare(Path(d),'/usr/bin/python3');(root/'fixture'/'sample').write_text('original');(root/'fixture'/'.claude').mkdir()

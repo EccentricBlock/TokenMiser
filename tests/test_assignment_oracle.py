@@ -3,6 +3,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
+
 from assignment_oracle import Invalid, judge, retries
 
 FIX=Path(__file__).parent/'fixtures/engineer-reviewer-v150/assignment'

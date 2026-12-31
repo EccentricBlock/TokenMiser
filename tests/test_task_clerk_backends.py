@@ -3,12 +3,12 @@
 Every assertion reads the rendered agent definition (every shell profile and MCP mode), the installer
 messages, the upgrade notice or the routing cases, never only the template source.
 """
-import io
 import json
 import re
 import sys
 import unittest
 
+import no_taskmaster  # noqa: F401
 import test_install as helpers
 import test_upgrade_any_version as anyver
 import upgrade_fixtures as F
@@ -519,9 +519,14 @@ class InstallOutputTests(unittest.TestCase):
         self.assertNotIn('Task-Clerk shell profile is disabled', out)
 
 
-# Both states of 1.6-Beta1 already shipped every change the upgrade notices announce, so an upgrade from them prints none.
-BETA1 = ('1.6-Beta1', '1.6-Beta1-db637f2')
+# Both states of 1.6-Beta1, and 1.6-RC1 after them, already shipped every change the upgrade notices announce, so an
+# upgrade from them prints none.
+SHIPPED = ('1.6-Beta1', '1.6-RC1')
 ALL_NOTES = (U.TASK_BACKEND_NOTE, U.MODEL_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE)
+
+
+def migrate(version, config, roles, schema=4, shell_roles=()):
+    return U.migrate(version, config, roles, I.VERSION, {'schema': schema, 'allowed': I.CONFIG_KEYS, 'shell_roles': list(shell_roles)})
 
 
 class UpgradeNoticeTests(unittest.TestCase):
@@ -533,39 +538,37 @@ class UpgradeNoticeTests(unittest.TestCase):
 
     def test_migrate_adds_the_notice_for_every_earlier_release_with_task_clerk(self):
         config = {**F.CONFIG}
-        for label in (*U.RELEASES, '1.5.7.4', 'unregistered 1.5.9', '1.6-Alpha1'):
+        for label in (*sorted(U.KNOWN_RELEASES), '1.5.9', '1.6-Alpha1'):
             with self.subTest(label=label):
-                _, notes = U.migrate(label, config, ['task-clerk'])
-                self.assertEqual(0 if label in BETA1 else 1, notes.count(U.TASK_BACKEND_NOTE))
-                _, notes = U.migrate(label, config, ['investigator', 'reviewer'])
+                _, notes = migrate(label, config, ['task-clerk'])
+                self.assertEqual(0 if label in SHIPPED else 1, notes.count(U.TASK_BACKEND_NOTE))
+                _, notes = migrate(label, config, ['investigator', 'reviewer'])
                 self.assertNotIn(U.TASK_BACKEND_NOTE, notes)
 
-    def test_migrate_prints_no_upgrade_notice_for_either_beta1_state_and_leaves_other_notices_alone(self):
-        for label in BETA1:
+    def test_migrate_prints_no_upgrade_notice_for_beta1_or_rc1_and_leaves_other_notices_alone(self):
+        for label in SHIPPED:
             with self.subTest(label=label):
-                self.assertEqual([], U.migrate(label, {**F.CONFIG}, list(I.ROLES))[1])
-                lenient = {'schema': 4, 'allowed': set(F.CONFIG), 'shell_roles': []}
-                _, notes = U.migrate(label, {**F.CONFIG, 'bogus': 1}, list(I.ROLES), lenient)
+                self.assertEqual([], migrate(label, {**F.CONFIG}, list(I.ROLES))[1])
+                _, notes = migrate(label, {**F.CONFIG, 'bogus': 1}, list(I.ROLES))
                 self.assertEqual(['Dropped unrecognised configuration keys: ' + ascii('bogus')], notes)
         # Every other source keeps all four notices, including releases next to Beta1.
-        for label in ('1.5.7.5', '1.5.8-RC6', 'unregistered 1.6-Beta2', 'unregistered 1.6', '1.6-Alpha1'):
+        for label in ('1.5.7.5', '1.5.8', '1.6-Beta2', '1.6', '1.6-Alpha1'):
             with self.subTest(label=label):
-                notes = U.migrate(label, {**F.CONFIG}, list(I.ROLES))[1]
+                notes = migrate(label, {**F.CONFIG}, list(I.ROLES))[1]
                 for note in ALL_NOTES:
                     self.assertEqual(1, notes.count(note))
 
     def test_migrate_adds_no_notice_when_the_release_is_the_current_one(self):
-        _, notes = U.migrate('current', {**F.CONFIG}, ['task-clerk'])
+        _, notes = migrate(I.VERSION, {**F.CONFIG}, ['task-clerk'])
         self.assertEqual([], notes)
 
-    def test_notice_also_on_the_lenient_current_shape_path(self):
-        lenient = {'schema': 4, 'allowed': set(F.CONFIG) | {'shell_profiles'}, 'shell_roles': ['task-clerk']}
-        _, notes = U.migrate('unregistered 2.0', {**F.CONFIG}, ['task-clerk'], lenient)
+    def test_notice_also_for_an_unknown_release_with_a_current_shape(self):
+        _, notes = migrate('2.0', {**F.CONFIG}, ['task-clerk'], shell_roles=['task-clerk'])
         self.assertEqual(1, notes.count(U.TASK_BACKEND_NOTE))
         self.assertTrue(any('set to disabled' in n for n in notes))
 
     def test_old_bash_note_no_longer_calls_the_shell_read_only(self):
-        _, notes = U.migrate('1.5.7.3', {**F.CONFIG, 'inherit_mcp': True}, ['task-clerk'])
+        _, notes = migrate('1.5.7.3', {**F.CONFIG, 'inherit_mcp': True}, ['task-clerk'])
         self.assertIn('Task-Clerk now defaults to inherited Bash; host permissions and backend authority are unchanged.', notes)
         self.assertFalse(any('read-only local computation' in n for n in notes))
 
@@ -574,7 +577,7 @@ class UpgradeRelevantNoticeTests(unittest.TestCase):
     NOTES = (U.MODEL_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE)
 
     def notes(self, label, roles):
-        return U.migrate(label, {**F.CONFIG}, roles)[1]
+        return migrate(label, {**F.CONFIG}, roles)[1]
 
     def test_notice_text(self):
         self.assertIn('Opus and Sonnet agents now use 5.6', U.MODEL_NOTE)
@@ -587,19 +590,19 @@ class UpgradeRelevantNoticeTests(unittest.TestCase):
     def test_each_notice_prints_only_for_the_roles_it_concerns(self):
         expected = {'engineer': set(self.NOTES), 'diagnostics': {U.MODEL_NOTE, U.COMMAND_LIST_NOTE}, 'reviewer': {U.MODEL_NOTE},
                     'documentarian': {U.SELF_REVIEW_NOTE}, 'tasks': {U.MODEL_NOTE}, 'investigator': set(), 'task-clerk': set()}
-        for label in (*U.RELEASES, 'unregistered 1.5.9'):
+        for label in (*sorted(U.KNOWN_RELEASES), '1.5.9'):
             for role, wanted in expected.items():
                 with self.subTest(label=label, role=role):
                     notes = self.notes(label, [role])
-                    if label in BETA1:
-                        # Asserted absent, not skipped: Beta1 already shipped what each notice announces.
+                    if label in SHIPPED:
+                        # Asserted absent, not skipped: these releases already shipped what each notice announces.
                         self.assertEqual(set(), {n for n in ALL_NOTES if n in notes})
                         continue
                     self.assertEqual(wanted, {n for n in self.NOTES if n in notes})
                     self.assertEqual(role == 'task-clerk', U.TASK_BACKEND_NOTE in notes)
 
     def test_no_notice_when_the_release_is_the_current_one(self):
-        self.assertEqual([], self.notes('current', ['engineer', 'diagnostics', 'reviewer', 'documentarian', 'task-clerk', 'tasks']))
+        self.assertEqual([], self.notes(I.VERSION, ['engineer', 'diagnostics', 'reviewer', 'documentarian', 'task-clerk', 'tasks']))
 
     def test_every_notice_prints_once_for_a_full_installation(self):
         notes = self.notes('1.5.7.5', list(I.ROLES))
@@ -614,26 +617,26 @@ class UpgradeCliNoticeTests(unittest.TestCase):
     snapshot = helpers.InstallerTests.snapshot
     backup = anyver.AnyVersionTests.backup
     installed = anyver.AnyVersionTests.installed
-    real_install = anyver.AnyVersionTests.real_install
 
-    def test_snapshot_verified_upgrade_prints_the_notice(self):
-        self.real_install('1.5.7.5')
+    def test_upgrade_prints_the_notice_on_a_dry_run_too(self):
+        self.installed('1.5.7.5')
         out, _ = self.run_cli('upgrade', '--dry-run')
-        self.assertIn(UpgradeNoticeTests.NOTICE, out)
+        for text in (U.TASK_BACKEND_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE):
+            self.assertIn(text, out)
         out, _ = self.run_cli('upgrade', '--backup-dir', str(self.backup()))
         self.assertIn(UpgradeNoticeTests.NOTICE, out)
         self.assertIn('BACKEND: linear', (self.root / I.TASK_CLERK).read_text())
 
-    def test_upgrade_from_either_beta1_state_prints_none_of_the_notices_on_every_path(self):
-        for label in BETA1:
+    def test_upgrade_from_beta1_or_rc1_prints_none_of_the_notices_on_every_path(self):
+        for label in SHIPPED:
             for flags in ((), ('--ignore-hashes',)):
                 with self.subTest(label=label, flags=flags):
                     self.root = self.root / f'{label}{len(flags)}'
                     self.root.mkdir()
-                    self.real_install(label)
+                    self.installed(label)
                     backup = ('--backup-dir', str(self.backup(f'{label}{len(flags)}')))
                     out, _ = self.run_cli('upgrade', '--dry-run', *backup, *flags)
-                    self.assertIn('1.6-Beta1', out)
+                    self.assertIn(label, out)
                     for text in ALL_NOTES:
                         self.assertNotIn(text, out)
                     out, _ = self.run_cli('upgrade', *backup, *flags)
@@ -641,19 +644,13 @@ class UpgradeCliNoticeTests(unittest.TestCase):
                         self.assertNotIn(text, out)
                     self.root = self.root.parent
 
-    def test_upgrade_from_1575_still_prints_all_four_notices_for_a_full_installation(self):
-        self.real_install('1.5.7.5')
-        out, _ = self.run_cli('upgrade', '--dry-run')
-        for text in (U.TASK_BACKEND_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE):
-            self.assertIn(text, out)
-
     def test_manifest_verified_upgrade_prints_the_notice(self):
         self.installed('1.5.9')
         out, _ = self.run_cli('upgrade')
         self.assertIn(UpgradeNoticeTests.NOTICE, out)
 
     def test_upgrade_without_task_clerk_prints_no_notice(self):
-        self.real_install('1.5.7.5', '--agents', 'investigator')
+        self.installed('1.5.7.5', roles=('investigator',))
         self.assertFalse((self.root / I.TASK_CLERK).exists())
         out, _ = self.run_cli('upgrade')
         self.assertNotIn('BACKEND: linear', out)

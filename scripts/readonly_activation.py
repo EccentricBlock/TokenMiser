@@ -26,13 +26,14 @@ def verify(run,root,base,roles=('investigator',)):
     # evidence itself cannot establish provenance of arbitrary executables.
     for p in (base/'scripts',base/'evals',base/'evals/harness'):
         if str(p) not in sys.path:sys.path.insert(0,str(p))
-    from capability_runtime import private
-    from run import report_data,package_fingerprint
-    from cases import CASES,digest
-    from install import guard_identity,RELEASE_ID
-    from readonly_shell import launch
     import tempfile
+
+    from capability_runtime import private
+    from cases import CASES, digest
     import install
+    from install import RELEASE_ID, guard_identity
+    from readonly_shell import launch
+    from run import package_fingerprint, report_data
     try:
         p=private(Path(run),True)
         if not re.fullmatch('[0-9a-f]{32}',p.name):raise ValueError('owned run ID required')

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """TokenMiser project-local agent suite installer. No external dependencies; global search approval is a separate explicit action."""
 import argparse
-import hashlib
+from contextlib import contextmanager
 import fcntl
-from contextlib import contextmanager, ExitStack
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,8 +14,8 @@ import tempfile
 import unicodedata
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.6-RC1'
-DISPLAY_RELEASE = '1.6-RC1'
+VERSION = '1.6-RC2'
+DISPLAY_RELEASE = '1.6-RC2'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -60,12 +60,12 @@ KNOWLEDGE_FILES = {'.claude/skills/tokenmiser-knowledge/'+name: 'skills/tokenmis
 TASK_SKILL_FILES = {'.claude/skills/tokenmiser-tasks/'+name: 'skills/tokenmiser-tasks/'+name
                     for name in ('SKILL.md','references/planning.md','references/plan-review.md','references/execution.md')}
 ALL_FILES = set(FILES) | set(KNOWLEDGE_FILES) | set(TASK_SKILL_FILES)
-# Knowledge files that every release offering the knowledge option rendered (a test recomputes this from the
-# snapshots). An installation that records the option must own all of them; do not grow this set for new files.
+# Knowledge files that every release offering the knowledge option rendered. An installation that records the
+# option must own all of them; do not grow this set for new files.
 KNOWLEDGE_REQUIRED = frozenset(KNOWLEDGE_FILES)
-# Managed paths that an earlier release shipped and a later one dropped: the union of FILES and
-# KNOWLEDGE_FILES over every compat snapshot, minus ALL_FILES (a test recomputes it). Empty today.
-# An upgrade may delete such a path when the old manifest lists it; it is never otherwise adopted.
+# Managed paths that an earlier release shipped and a later one dropped: add a path here when you remove it
+# from the managed set. Empty today. An upgrade may delete such a path when the old manifest lists it; it is
+# never otherwise adopted.
 RETIRED_FILES = frozenset()
 CONFIG_KEYS = frozenset({'server', 'turns', 'tools', 'task_tools', 'inherit_mcp', 'knowledge', 'permission_mode', 'legacy_inherit',
                          'mcp_servers', 'global_mcp', 'task_mcp_servers', 'task_mcp_mode', 'shell_profiles', 'shell_guard'})
@@ -225,7 +225,7 @@ def managed_selection(roles, agents_md, config):
 
 
 def check_listed(owned):
-    """An unverified manifest may list only paths its own selection owns, or retired paths.
+    """A manifest read for upgrade may list only paths its own selection owns, or retired paths.
 
     Never bypassed: a forged manifest must not be able to name (and so delete) a user's file.
     """
@@ -250,6 +250,14 @@ def delegation_text(roles=None):
                                                     for prefix, role in prefixes.items()))
 
 
+class OtherRelease(ValueError):
+    """The ownership manifest is TokenMiser's, but another release wrote it."""
+
+    def __init__(self, version, embedded):
+        super().__init__(f'TokenMiser {version} is installed; upgrade it first')
+        self.version, self.embedded = version, embedded
+
+
 def state(root):
     if any(read(root, path) is not None for path in ('.claude/investigator-install.json', '.claude/rules/investigator-delegation.md')):
         raise ValueError('Foreign installation present; uninstall it with its own installer first')
@@ -257,10 +265,12 @@ def state(root):
     if raw is None:
         return None, None
     obj = json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
-    if (not isinstance(obj, dict) or type(obj.get('schema')) is not int
-            or obj.get('product') != PRODUCT or obj.get('version') != VERSION
-            or obj['schema'] != 4 or obj.get('release_id') != RELEASE_ID):
-        raise ValueError('Unsupported TokenMiser manifest; use upgrade for a supported predecessor or its original installer for removal')
+    if not isinstance(obj, dict) or obj.get('product') != PRODUCT or not isinstance(obj.get('version'), str):
+        raise ValueError('Unsupported TokenMiser manifest')
+    if obj['version'] != VERSION:
+        raise OtherRelease(obj['version'], obj.get('agents_md') is not None)
+    if type(obj.get('schema')) is not int or obj['schema'] != 4 or obj.get('release_id') != RELEASE_ID:
+        raise ValueError('Unsupported TokenMiser manifest; run upgrade')
     fields = {'product', 'schema', 'version', 'release_id', 'config', 'files', 'layout', 'roles', 'agents_md'}
     if set(obj) != fields or not isinstance(obj['files'], dict):
         raise ValueError('Invalid ownership manifest')
@@ -691,8 +701,8 @@ def render(config, agents_md=False, roles=None):
             if opening or len(re.findall(r'^tools: @(?:TOOLS|REVIEWER_TOOLS|WORKER_TOOLS|TASK_TOOLS)@$', front, re.M)) != 1 or len(re.findall(r'^permissionMode: .*$', front, re.M)) != 1:
                 raise ValueError('Invalid agent front matter tool policy markers')
             key = 'tools' if 'tools' in policy else 'disallowedTools'
-            front = re.sub(r'^tools: .*$', lambda m: key + ': ' + ', '.join(policy[key]), front, count=1, flags=re.M)
-            front = re.sub(r'^permissionMode: .*$', lambda m: 'permissionMode: ' + policy['permissionMode'], front, count=1, flags=re.M)
+            front = re.sub(r'^tools: .*$', lambda m, key=key, policy=policy: key + ': ' + ', '.join(policy[key]), front, count=1, flags=re.M)
+            front = re.sub(r'^permissionMode: .*$', lambda m, policy=policy: 'permissionMode: ' + policy['permissionMode'], front, count=1, flags=re.M)
             if key == 'tools' and 'disallowedTools' in policy:
                 front = front.rstrip('\n') + '\ndisallowedTools: ' + ', '.join(policy['disallowedTools']) + '\n'
             profile = shell_profile(rel, config)
@@ -881,12 +891,11 @@ def conflicts(root, roles=None):
             raise ValueError(f'Competing manual command: {command}')
 
 
-def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=None, unverified=None):
-    """Plan a change set. ``unverified`` is None for a fresh install or a snapshot-verified predecessor;
-    otherwise {'ignore_hashes': bool, 'differing': [], 'old_block': None}, for a manifest read without a snapshot."""
+def plan(root, action, config, raw, owned, agents_md=None, roles=None, unverified=None):
+    """Plan a change set. ``unverified`` is None except for an upgrade, where the old text is known only by the
+    manifest's checksums: {'ignore_hashes': bool, 'differing': [], 'old_block': None}. ``old_block`` is set only when the
+    AGENTS.md block differs from what this release renders for the installed roles."""
     old_block = owned.get('agents_md') if owned else None
-    prior_block = previous.block_bytes if previous is not None else block_bytes
-    prior_remove = previous.remove_block if previous is not None else remove_block
     previous_roles = owned_roles(owned)
     roles = resolve_roles(previous_roles if roles is None else roles)
     use_agents_md = old_block is not None if agents_md is None else agents_md
@@ -899,12 +908,13 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
                 raise ValueError('Unowned destination file exists; refusing removal')
             return []
         before = {p: read(root, p) for p in sorted(owned['files'])}
-        if any(data is not None and digest(data) != owned['files'][p] for p, data in before.items()):
-            raise ValueError('Modified managed file; reconcile manually')
+        modified = [p for p, data in before.items() if data is not None and digest(data) != owned['files'][p]]
+        if modified:
+            raise ValueError(f'Modified managed file: {", ".join(modified)}; reconcile manually')
         changes = [(p, data, None) for p, data in before.items()]
         if old_block is not None:
             original = read(root, AGENTS_MD)
-            changes.append((AGENTS_MD, original, prior_remove(original, old_block, previous_roles)))
+            changes.append((AGENTS_MD, original, remove_block(original, old_block, previous_roles)))
         hook_change=guard_settings_change(root,owned['config'],None)
         if hook_change:changes.append(hook_change)
         return changes + [(STATE, raw, None)]
@@ -940,9 +950,10 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
     if use_agents_md or old_block is not None:
         original = read(root, AGENTS_MD)
         if old_block is not None and unverified is not None:
-            # The old text is unknown: replace the structurally located region as a whole.
+            # The manifest does not record the old text: replace the structurally located region as a whole.
             first, last = structural_region(original, old_block)
-            unverified['old_block'] = original[first:last]
+            if original[first:last] != block_bytes(old_block, previous_roles):
+                unverified['old_block'] = original[first:last]
             outside = original[:first] + original[last:]
             if old_block['created'] and not outside:
                 outside = None
@@ -953,11 +964,11 @@ def plan(root, action, config, raw, owned, agents_md=None, roles=None, previous=
             else:
                 updated = outside
         elif old_block is not None:
-            outside = prior_remove(original, old_block, previous_roles)
+            outside = remove_block(original, old_block, previous_roles)
             reject_duplicate(outside or b'', roles)
             if use_agents_md:
                 # Ensure the block has not been enclosed by later edits above it.
-                old_bytes = prior_block(old_block, previous_roles)
+                old_bytes = block_bytes(old_block, previous_roles)
                 check_append_context(original[:original.index(old_bytes)])
                 updated, meta = original.replace(old_bytes, block_bytes(old_block, roles=roles), 1), old_block
             else:
@@ -1125,7 +1136,17 @@ def main(argv=None):
                            help='Install restricted knowledge skill only for an explicitly enabled registered harness')
     knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
                            help='Remove owned knowledge skill files; retain global knowledge')
-    parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
+    parser.add_argument('--no-taskmaster', action='store_true',
+                        help='Leave the taskmaster skill and command alone: no submodule clone, skill copy, removal or command install '
+                             '(TOKENMISER_NO_TASKMASTER=1 does the same)')
+    parser.add_argument('--no-git-workflow', action='store_true',
+                        help='Leave the git-workflows skill alone: no submodule clone, skill copy or removal '
+                             '(TOKENMISER_NO_GIT_WORKFLOW=1 does the same)')
+    parser.add_argument('--install-cbm', action='store_true',
+                        help='install/check only: download the pinned CBM release (network), verify its SHA-256, install it to '
+                             '~/.local/bin and add it to the target .mcp.json if absent; check and --dry-run download nothing')
+    parser.add_argument('--backup-dir', type=Path,
+                        help='Private new directory for the recovery bundle (upgrade, or install over an older release), or existing directory for rollback')
     parser.add_argument('--ignore-hashes', action='store_true',
                         help='Upgrade only, needs --backup-dir: skip checksum comparison and overwrite edited or missing managed files; path, ownership and layout checks remain')
     parser.add_argument('--allow-global-search', action='store_true', help='With global-search only: add exact Glob/Grep to user-scope permissions.allow (does not restore omitted tools)')
@@ -1138,16 +1159,27 @@ def main(argv=None):
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--version', action='version', version=RELEASE_ID)
     args = parser.parse_args(argv)
+    # Some actions are rewritten to 'install' below; the skill steps follow what was asked for.
+    requested_action = args.action
     try:
         if args.ignore_hashes and args.action != 'upgrade':
             raise ValueError('--ignore-hashes is valid only with the upgrade action')
         if args.ignore_hashes and args.backup_dir is None:
             raise ValueError('--ignore-hashes requires --backup-dir: the recovery bundle is the only way to get local edits back')
+        cbm_setup = None
+        if args.install_cbm:
+            if args.action not in ('install', 'check'):
+                raise ValueError('--install-cbm is valid only with the install or check action')
+            from importlib.util import module_from_spec, spec_from_file_location
+            spec = spec_from_file_location('tokenmiser_cbm_setup', BASE / 'scripts/cbm_setup.py')
+            cbm_setup = module_from_spec(spec)
+            spec.loader.exec_module(cbm_setup)
+            cbm_setup.preflight()
         if args.action == 'global-search':
             if any(v is not None and v is not False for k, v in vars(args).items()
                    if k not in ('action', 'allow_global_search', 'dry_run')):
                 raise ValueError('global-search accepts only --allow-global-search and --dry-run; it is independent of harness installation')
-            from importlib.util import spec_from_file_location, module_from_spec
+            from importlib.util import module_from_spec, spec_from_file_location
             spec = spec_from_file_location('tokenmiser_global_search', BASE / 'scripts/global_search.py')
             search = module_from_spec(spec)
             spec.loader.exec_module(search)
@@ -1181,37 +1213,50 @@ def main(argv=None):
             raise ValueError(f'Target is inside a skill/provider directory: {root}; specify --target /absolute/harness-root')
         if not root.is_dir() or root in (Path.home().resolve(), Path(root.anchor)):
             raise ValueError('Target must be an existing harness directory, not home or filesystem root')
-        if args.backup_dir is not None and args.action not in ('upgrade', 'rollback'):
-            raise ValueError('--backup-dir is valid only for upgrade or rollback')
+        if args.backup_dir is not None and args.action not in ('install', 'upgrade', 'rollback'):
+            raise ValueError('--backup-dir is valid only for upgrade, rollback, or an install over an older release')
         if args.action == 'rollback':
             if args.backup_dir is None or any(v is not None and v is not False for k, v in vars(args).items() if k not in ('action','target','backup_dir','dry_run')):
                 raise ValueError('Rollback requires --backup-dir and accepts only target/dry-run')
-        with workspace_lock(root), ExitStack() as stack:
+        with workspace_lock(root):
             current_layout = layout(root)
             upgrading = args.action == 'upgrade'
-            previous = None
             unverified = None
             chosen = None
-            verification = 'snapshot'
-            if upgrading or args.action == 'rollback':
-                # Local import keeps normal install/check independent of the upgrade snapshots.
-                from types import SimpleNamespace
-                # Tests and direct library callers may load install.py without adding scripts/ to sys.path.
-                from importlib.util import spec_from_file_location, module_from_spec
+            # Local import keeps a plain install independent of the upgrade code.
+            # Tests and direct library callers may load install.py without adding scripts/ to sys.path.
+            def upgrade_module():
+                from importlib.util import module_from_spec, spec_from_file_location
                 spec = spec_from_file_location('tokenmiser_upgrade', BASE / 'scripts/upgrade.py')
-                upgrade = module_from_spec(spec)
-                spec.loader.exec_module(upgrade)
-                api = SimpleNamespace(state=state, read=read, digest=digest, plan=plan, STATE=STATE,
-                                      PRODUCT=PRODUCT, VERSION=VERSION, RELEASE=RELEASE, ALL_FILES=ALL_FILES,
-                                      AGENTS_MD=AGENTS_MD, unique=unique, reject_constant=reject_constant,
-                                      block_bytes=block_bytes, remove_block=remove_block, safe=safe, layout=layout,
-                                      conflicts=conflicts, valid_document=valid_document, reject_duplicate=reject_duplicate,
-                                      RETIRED_FILES=RETIRED_FILES, CONFIG_KEYS=CONFIG_KEYS, SHELL_ROLES=SHELL_ROLES,
-                                      check_listed=check_listed, resolve_roles=resolve_roles,
-                                      validate_block_metadata=validate_block_metadata,
-                                      selected_agent_names=selected_agent_names)
+                module = module_from_spec(spec)
+                spec.loader.exec_module(module)
+                return module
+            def upgrade_api():
+                from types import SimpleNamespace
+                return SimpleNamespace(read=read, digest=digest, STATE=STATE, BASE=BASE,
+                                       PRODUCT=PRODUCT, VERSION=VERSION, RELEASE=RELEASE, ALL_FILES=ALL_FILES,
+                                       AGENTS_MD=AGENTS_MD, unique=unique, reject_constant=reject_constant,
+                                       safe=safe, layout=layout,
+                                       conflicts=conflicts, valid_document=valid_document, reject_duplicate=reject_duplicate,
+                                       RETIRED_FILES=RETIRED_FILES, check_listed=check_listed, resolve_roles=resolve_roles,
+                                       validate_block_metadata=validate_block_metadata)
+            if args.action not in ('upgrade', 'rollback'):
+                try:
+                    raw, owned = state(root)
+                except OtherRelease as other:
+                    # install upgrades an older installation itself; nothing else touches another release's files.
+                    upgrade = upgrade_module()
+                    if args.action != 'install' or upgrade.direction(other.version, VERSION) != 'older':
+                        raise ValueError(upgrade.other_release(upgrade_api(), root, other.version, other.embedded)) from other
+                    upgrading = True
+                else:
+                    if args.backup_dir is not None:
+                        raise ValueError('--backup-dir applies only to an upgrade; there is no older installation here to back up')
+            if upgrading or args.action == 'rollback':
+                upgrade = upgrade_module()
+                api = upgrade_api()
                 if args.action == 'rollback':
-                    changes, modes, label, created = upgrade.rollback_plan(args.backup_dir, root, BASE, api, stack)
+                    changes, modes, source, created = upgrade.rollback_plan(args.backup_dir, root, BASE, api)
                     for rel, before, after in changes:
                         print(f'{"OK" if before == after else "RESTORE"}: {rel}')
                     if args.dry_run:
@@ -1223,41 +1268,32 @@ def main(argv=None):
                     count = apply(root, changes, current_layout, desired_modes=modes)
                     for rel in remove_empty_directories(root, created):
                         print(f'REMOVE: {rel}/ (empty directory the upgrade created)')
-                    print(f'Rollback to {label}: {count} file(s) changed. Recovery bundle retained. Use the restored owning release.')
+                    print(f'Rollback to {source}: {count} file(s) changed. Recovery bundle retained. Use the restored owning release.')
                     return 0
                 if args.backup_dir is not None:
                     upgrade.backup_path(args.backup_dir, root, BASE)
                 raw = read(root, STATE)
-                chosen = upgrade.select(BASE, root, raw, api, stack, ignore_hashes=args.ignore_hashes, requested=args.agents)
-                label, previous, owned, verification = chosen.label, chosen.previous, chosen.owned, chosen.verification
+                chosen = upgrade.select(root, raw, api, ignore_hashes=args.ignore_hashes, requested=args.agents)
+                owned, verification = chosen.owned, chosen.verification
                 if owned['config'].get('shell_guard'):raise ValueError('Deactivate guarded shell before upgrade/rollback')
-                lenient = None
-                if verification != 'snapshot':
-                    if owned['agents_md'] is not None and args.backup_dir is None:
-                        raise ValueError('This installation uses the AGENTS.md block and its text cannot be verified without a release snapshot; '
-                                         'edits inside the block cannot be detected, so --backup-dir is required')
-                    unverified = {'ignore_hashes': verification == 'ignore-hashes', 'differing': [], 'old_block': None}
-                    lenient = {'schema': chosen.schema, 'allowed': CONFIG_KEYS,
-                               'shell_roles': [r for r in SHELL_ROLES if r in selected_agent_names(owned['roles'])]}
-                config, notes = upgrade.migrate(label, owned['config'], owned['roles'], lenient)
+                unverified = {'ignore_hashes': verification == 'ignore-hashes', 'differing': [], 'old_block': None}
+                lenient = {'schema': chosen.schema, 'allowed': CONFIG_KEYS,
+                           'shell_roles': [r for r in SHELL_ROLES if r in selected_agent_names(owned['roles'])]}
+                config, notes = upgrade.migrate(chosen.version, owned['config'], owned['roles'], VERSION, lenient)
                 order = upgrade.direction(chosen.version, VERSION)
-                if verification == 'snapshot':
-                    print(f'Upgrade: {label} -> {RELEASE}; prior ownership and bytes verified.')
+                print(f'Upgrade: {display(chosen.version)} -> {RELEASE}.')
+                if verification == 'manifest':
+                    print('NOTICE: every managed file matches the checksum in the installation\'s own manifest. This detects accidental edits '
+                          'only: it shows the files are unchanged since installation, not that they are genuine.')
                 else:
-                    print(f'Upgrade: source version {display(chosen.version)} -> {RELEASE}.')
-                    if verification == 'manifest':
-                        print('NOTICE: no release snapshot exists for this version; release verification was not possible. '
-                              'Every managed file matches the checksum in its own manifest, which shows it is unchanged since installation, not that it is genuine.')
-                    else:
-                        print('WARNING: --ignore-hashes: no checksum comparison was made. Edited or missing managed files are replaced; the recovery bundle holds the old bytes.')
-                if verification != 'snapshot' and args.backup_dir is None:
-                    print('NOTICE: no recovery bundle: --backup-dir was not given and, without a release snapshot, the old release cannot be re-rendered, '
-                          'so this upgrade cannot be undone with rollback. Pass --backup-dir to keep one.')
+                    print('WARNING: --ignore-hashes: no checksum comparison was made. Edited or missing managed files are replaced; the recovery bundle holds the old bytes.')
+                if args.backup_dir is None:
+                    print('NOTICE: no recovery bundle: --backup-dir was not given, so no backup is made and this upgrade cannot be undone with rollback.')
                 if order == 'newer':
                     print(f'NOTICE: this is a downgrade: installed {display(chosen.version)} is newer than {RELEASE}.')
-                elif order == 'same' and verification != 'snapshot':
+                elif order == 'same':
                     print(f'NOTICE: installed version is already {RELEASE}.')
-                elif order is None and verification != 'snapshot':
+                elif order is None:
                     print(f'NOTICE: {display(chosen.version)} and {RELEASE} cannot be ordered, so this is not described as an upgrade or a downgrade.')
                 for note in notes:
                     print('NOTICE: ' + note)
@@ -1265,7 +1301,6 @@ def main(argv=None):
                 # Reuse exactly the normal install configuration and plan machinery.
                 args.action = 'install'
             else:
-                raw, owned = state(root)
                 config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(MCP), 'inherit_mcp': True, 'legacy_inherit': True}
             if args.action == 'shell-profile':
                 if not owned or not args.role or not args.profile:
@@ -1280,7 +1315,7 @@ def main(argv=None):
                 if args.activate:
                     if args.profile!='read-only' or not args.canary_run or not args.ack_skill_hook or not args.ack_runtime_equivalence:
                         raise ValueError('Guard activation requires read-only, verified CLI canary run and both explicit acknowledgements')
-                    from importlib.util import spec_from_file_location,module_from_spec
+                    from importlib.util import module_from_spec, spec_from_file_location
                     spec=spec_from_file_location('tm_guard_activation',BASE/'scripts/readonly_activation.py');activation=module_from_spec(spec);spec.loader.exec_module(activation)
                     prior=config.get('shell_guard',{})
                     binding=activation.verify(args.canary_run,root,BASE,sorted(set(prior.get('roles',[]))|{args.role}))
@@ -1443,10 +1478,11 @@ def main(argv=None):
             if args.action == 'install' and config.get('knowledge') and not (upgrading and owned['config'].get('knowledge') and args.knowledge is None):
                 # Stdlib-only on default install. Explicit opt-in reads, never creates,
                 # the separate global metadata store; native validation is optional at runtime.
-                from knowledge import roots
-                from knowledge_registry import OperatorStore
-                from knowledge_native import available
                 import warnings
+
+                from knowledge import roots
+                from knowledge_native import available
+                from knowledge_registry import OperatorStore
                 from knowledge_state import KnowledgePermissionWarning, warn_umask
                 try:
                     with warnings.catch_warnings(record=True) as notices:
@@ -1476,7 +1512,15 @@ def main(argv=None):
                 # Never recommend session-wide task mutation approvals or wildcard grants.
                 print(json.dumps({'permissions': {'allow': [] if config.get('inherit_mcp') else names(config)}}, indent=2))
                 return 0
-            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles, previous=previous, unverified=unverified)
+            changes = plan(root, args.action, config, raw, owned, args.agents_md, roles, unverified=unverified)
+            if unverified is not None and unverified['old_block'] is not None and not args.ignore_hashes:
+                if chosen.version == VERSION:
+                    raise ValueError(f'The managed block in {AGENTS_MD} differs from what {RELEASE} renders, so it was edited; nothing was changed. '
+                                     'Restore it, or overwrite it with --ignore-hashes and --backup-dir: '
+                                     + upgrade.command(api, root, 'upgrade', '--ignore-hashes', '--backup-dir', '/absolute/new-directory'))
+                if args.backup_dir is None:
+                    raise ValueError(f'The managed block in {AGENTS_MD} differs from what this release renders, and the manifest does not record what '
+                                     f'{display(chosen.version)} wrote, so it cannot be told whether it was edited; --backup-dir is required')
             if upgrading and not args.ignore_hashes:
                 planned_before = {rel: before for rel, before, _ in changes}
                 for rel, expected in owned['files'].items():
@@ -1487,7 +1531,9 @@ def main(argv=None):
                 for p, kind in unverified['differing']:
                     print(f'IGNORED HASH: {p} ({kind}); {"local edits are overwritten" if kind == "modified" else "the file is recreated"}, old bytes kept in the recovery bundle')
                 if unverified['old_block'] is not None:
-                    print('Existing AGENTS.md block, replaced as a whole (also kept in the recovery bundle):')
+                    edited = ('it was edited' if chosen.version == VERSION
+                              else 'it cannot be told whether it was edited or only written by another release')
+                    print(f'Existing AGENTS.md block, replaced as a whole (also kept in the recovery bundle); it differs from this release\'s, and {edited}:')
                     print(display(unverified['old_block'].decode('utf-8', 'replace')).rstrip('\n'))
             for p, old, new in changes:
                 print(f'{"OK" if old == new else "REMOVE" if new is None else "CREATE" if old is None else "UPDATE"}: {p}')
@@ -1523,21 +1569,126 @@ def main(argv=None):
                     print(f'ALIAS: {logical} -> {physical} (shared with other consumers)')
                     if args.action != 'check' and any(p.startswith(logical + '/') and old != new for p, old, new in changes):
                         print(f'WARNING: planned changes affect shared physical directory {root / physical}; other harnesses and nested Git repositories/submodules may see these changes. Review their Git status and the ownership manifest; uninstall or --no-knowledge removes only applicable owned files.', file=sys.stderr)
+            def skill_step(module):
+                """Load a skill set-up module; return it, its file operations and the counts of files they changed."""
+                from importlib.util import module_from_spec, spec_from_file_location
+                from types import SimpleNamespace
+                spec = spec_from_file_location('tokenmiser_' + module, BASE / f'scripts/{module}.py')
+                loaded = module_from_spec(spec)
+                spec.loader.exec_module(loaded)
+                written = []
+
+                def counted(*change):
+                    written.append(apply(*change))
+                api = SimpleNamespace(read=read, safe=safe, apply=counted, digest=digest, unique=unique, display=display,
+                                      reject_constant=reject_constant, remove_empty_directories=remove_empty_directories)
+                return loaded, api, written
+
+            def taskmaster_step():
+                """The Task-Clerk group's taskmaster skill and command.
+
+                Return (status, its installer's exit status or None, files of the target changed).
+                """
+                selected = 'task-clerk' in roles
+                skipped = args.no_taskmaster or os.environ.get('TOKENMISER_NO_TASKMASTER') == '1'
+                # add and remove of other groups leave it alone: only newly selecting or deselecting Task-Clerk counts.
+                unchanged = requested_action in ('add', 'remove') and selected and 'task-clerk' in (owned_roles(owned) or [])
+                if requested_action == 'shell-profile' or unchanged:
+                    return 'ok', None, 0
+                if skipped:
+                    if selected:
+                        print('Taskmaster: skill and command step skipped (--no-taskmaster or TOKENMISER_NO_TASKMASTER).')
+                    return 'ok', None, 0
+                if requested_action == 'upgrade':
+                    if selected:
+                        print('NOTICE: upgrade does not set up the taskmaster skill or command; run install to add or refresh them.')
+                    return 'ok', None, 0
+                taskmaster, api, written = skill_step('taskmaster_setup')
+                status, code = taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout)
+                return status, code, sum(written)
+
+            def git_workflow_step():
+                """The git-workflows skill, which no agent group selects. Return (status, files of the target changed)."""
+                # add and remove change the groups of an existing installation; an add that creates one is an install.
+                if requested_action == 'shell-profile' or (requested_action in ('add', 'remove') and owned):
+                    return 'ok', 0
+                if args.no_git_workflow or os.environ.get('TOKENMISER_NO_GIT_WORKFLOW') == '1':
+                    print('Git workflow: the git-workflows skill is left alone (--no-git-workflow or TOKENMISER_NO_GIT_WORKFLOW).')
+                    return 'ok', 0
+                if requested_action == 'upgrade':
+                    print('NOTICE: upgrade does not set up the git-workflows skill; run install to add or refresh it.')
+                    return 'ok', 0
+                git_workflow, api, written = skill_step('git_workflow_setup')
+                status = git_workflow.run(api, BASE, root, args.action, args.dry_run, current_layout)
+                return status, sum(written)
+
+            def cbm_step():
+                """The opt-in CBM executable and .mcp.json entry.
+
+                Return (True when nothing is unfinished, files of the target changed, paths written outside it).
+                """
+                if cbm_setup is None:
+                    return True, 0, []
+                from types import SimpleNamespace
+                api = SimpleNamespace(read=read, apply=apply, unique=unique, display=display, reject_constant=reject_constant)
+                return cbm_setup.run(api, root, args.action, args.dry_run, config['server'], current_layout)
+
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
-                return int(any(a != b for _, a, b in changes))
+                status = taskmaster_step()[0]
+                git_status = git_workflow_step()[0]
+                cbm_ready = cbm_step()[0]
+                return int(any(a != b for _, a, b in changes) or status != 'ok' or git_status != 'ok' or not cbm_ready)
             if args.dry_run:
                 if args.backup_dir is not None:
                     print(f'Recovery bundle will be created at {args.backup_dir} before writes.')
+                taskmaster_step()
+                git_workflow_step()
+                cbm_ready = cbm_step()[0]
                 print('Dry run: no files changed.')
-                return 0
+                return int(not cbm_ready)
             if upgrading and args.backup_dir is not None:
-                modes = upgrade.create_backup(args.backup_dir, root, BASE, api, label if verification == 'snapshot' else chosen.version, changes, verification)
+                modes = upgrade.create_backup(args.backup_dir, root, BASE, api, chosen.version, changes, chosen.verification)
                 print(f'Private recovery bundle saved: {args.backup_dir}')
                 count = apply(root, changes, current_layout, desired_modes=modes)
             else:
                 count = apply(root, changes, current_layout)
-            print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. Global files untouched. Restart harness session.')
+            status, installer_exit, skill_count = taskmaster_step()
+            count += skill_count
+            git_status, git_count = git_workflow_step()
+            count += git_count
+            # Before the summary, which has to cover what this step writes.
+            cbm_ready, cbm_count, cbm_paths = cbm_step()
+            count += cbm_count
+            wrote = f'Outside the target, --install-cbm wrote {display(", ".join(cbm_paths))}.' if cbm_paths else ''
+            if installer_exit is None:
+                outside = wrote or 'Global files untouched.'
+            elif installer_exit == 0:
+                outside = (f"Global files were changed by taskmaster's own installer. {wrote}" if wrote else
+                           "Global files were changed only by taskmaster's own installer.")
+            else:    # it may have refused without writing anything
+                ran = "taskmaster's installer ran" if wrote else "Outside the target only taskmaster's installer ran"
+                outside = (f'{wrote} {ran}; it exited {installer_exit}, so see its messages for what, if anything, '
+                           'it changed.').lstrip()
+            print(f'{"upgrade" if requested_action == "upgrade" else args.action}: {count} file(s) changed. {outside} Restart harness session.')
+            if status != 'ok':
+                # Exit status stays 0: TokenMiser itself is installed, and a host without access to taskmaster is supported.
+                if args.action == 'uninstall' or 'task-clerk' not in roles:
+                    print('WARNING: the taskmaster skill copy was not removed (see the Taskmaster lines above).', file=sys.stderr)
+                else:
+                    print('WARNING: the taskmaster step is incomplete (see the Taskmaster lines above). Task-Clerk\'s default backend '
+                          'needs the taskmaster skill and command; unless you provide both yourself, fix this and run install again.',
+                          file=sys.stderr)
+            if git_status != 'ok':
+                if args.action == 'uninstall':
+                    print('WARNING: the git-workflows skill copy was not removed (see the Git workflow lines above).', file=sys.stderr)
+                else:
+                    print('WARNING: the git-workflows step is incomplete (see the Git workflow lines above). Fix the cause and run '
+                          'install again, or pass --no-git-workflow.', file=sys.stderr)
+            if not cbm_ready:
+                print('WARNING: TokenMiser is installed, but the CBM step is incomplete (see the CBM lines above). Fix the cause '
+                      'and run install --install-cbm again.', file=sys.stderr)
+                return 1
             return 0
     except KeyboardInterrupt:
         print('ERROR: interrupted; inspect installation state', file=sys.stderr)

@@ -903,7 +903,7 @@ def build_batch(plan, mapped):
     front_n = MANIFEST_HEAD_ENTRIES
     size = len(render_manifest(plan, {'entry_lines': []}))
     order = emit_order(plan, mapped)
-    for position, item in enumerate(order):
+    for _position, item in enumerate(order):
         if isinstance(item, Task) and (item.epic not in refs or any(d not in refs for d in item.deps)):
             break
         document = render_document(plan, item)

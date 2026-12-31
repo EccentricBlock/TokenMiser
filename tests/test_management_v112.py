@@ -1,14 +1,16 @@
 """Management and Task Clerk regression contracts, no live backend operations."""
 import json
 import re
+import subprocess
 import unittest
 from unittest.mock import patch
-from pathlib import Path
-import subprocess
-import test_install as install_tests
-from test_install import I, BASE
+
+import no_taskmaster  # noqa: F401
 import test_cbm as cbm_tests
 from test_cbm import C, S
+import test_install as install_tests
+from test_install import BASE, I
+
 
 class TaskClerkTests(unittest.TestCase):
     setUp=install_tests.InstallerTests.setUp

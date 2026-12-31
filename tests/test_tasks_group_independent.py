@@ -17,13 +17,14 @@ import importlib.util
 import io
 import itertools
 import json
-import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+
+import no_taskmaster  # noqa: F401
 
 BASE = Path(__file__).resolve().parents[1]
 for sub in ('scripts', 'evals', 'evals/harness', 'tests'):
@@ -32,14 +33,14 @@ for sub in ('scripts', 'evals', 'evals/harness', 'tests'):
 _spec = importlib.util.spec_from_file_location('independent_installer', BASE / 'scripts/install.py')
 I = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(I)
-import delegation_graph as G
-import operation_routing as audit
 import cbm_utilisation as U
+import delegation_graph as G
+import observability as OBS
+import operation_routing as audit
 import readonly_policy as P
 import recorder as R
-import observability as OBS
-import routing_policy as RP
 import routing_enforcement as RE
+import routing_policy as RP
 
 BASELINE = '03f5346'
 
@@ -465,7 +466,7 @@ class LifecycleTests(Lab):
                 with self.subTest(version=version, flags=flags):
                     root = self.top / ('rel-' + version + str(len(flags)))
                     root.mkdir()
-                    F.install_as(root, version, renderer=version if version in ('1.5.7.2', '1.5.7.3') else '1.5.7.5')  # the six groups every earlier release offered ('all' then)
+                    F.install_as(root, version, roles=SIX)  # the six groups every earlier release offered ('all' then)
                     six_files = set(self.snapshot(root))
                     self.assertFalse(any('tokenmiser-tasks' in p or p == PLAN_TOOL for p in six_files))
                     bk = self.top / ('relbk-' + version + str(len(flags)))
@@ -707,7 +708,7 @@ class AdversarialManifestTests(Lab):
                     root.mkdir()
                     self.root = root
                     digest = self.six_with_user_file_at(rel)
-                    self.tamper(lambda o: o['files'].__setitem__(rel, digest))
+                    self.tamper(lambda o, rel=rel, digest=digest: o['files'].__setitem__(rel, digest))
                     snap = self.snapshot()
                     out = self.refused('upgrade', *flags, '--backup-dir', str(self.top / ('bk-' + root.name)))
                     self.assertEqual(snap, self.snapshot())  # the user's file is neither replaced nor deleted
@@ -921,8 +922,8 @@ def display(role):
 
 def scored(version, caller, tool, target=None):
     """Forbidden flags the real scoring path records for one observed request by `caller` (an agent_type label)."""
-    from test_cbm_utilisation import export, native
     import capability_audit as CA
+    from test_cbm_utilisation import export, native
     kw = {'agent_type': caller}
     if target is not None:
         kw['tool_input'] = {'subagent_type': target}
@@ -988,7 +989,7 @@ class RoleListTests(unittest.TestCase):
                         self.assertEqual('deny', P.decision(ide, project, profile)[0])
                         self.assertEqual('defer', P.decision(skill, project, profile)[0])
         # The nine existing roles are unchanged.
-        for role, expected in (('engineer', 'defer'), ('Diagnostics-Advanced', 'defer'), ('investigator', 'deny'), ('Task-Clerk', 'deny'), (None, 'deny')):
+        for role, _expected in (('engineer', 'defer'), ('Diagnostics-Advanced', 'defer'), ('investigator', 'deny'), ('Task-Clerk', 'deny'), (None, 'deny')):
             ide = {'hook_event_name': 'PreToolUse', 'tool_name': P.NOTEBOOK, 'agent_type': role}
             self.assertEqual('deny' if role in (None, 'investigator', 'Task-Clerk') else 'defer', P.decision(ide, project, 'read-only')[0], role)
 

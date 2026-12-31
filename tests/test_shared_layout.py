@@ -4,8 +4,9 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from test_install import I, AGENT, RULE, SKILL
+import no_taskmaster  # noqa: F401
 import test_install as original
+from test_install import AGENT, RULE, SKILL, I
 
 
 class SharedLayoutTests(unittest.TestCase):

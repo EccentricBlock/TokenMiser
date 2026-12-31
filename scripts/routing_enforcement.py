@@ -5,15 +5,15 @@ The authority is a separately owned read-only file reviewed by an operator,
 not an exception minted by a candidate. The client and hook installation remain
 trusted; this is not a sandbox or a replacement for host permissions.
 """
-from datetime import datetime,timezone
+from datetime import datetime, timezone
 import hashlib
 import os
 from pathlib import Path
 import re
 import stat
 
-import cbm_state as fs
 from cbm_protocol import strict_json
+import cbm_state as fs
 
 ID=re.compile(r'[A-Za-z0-9_.:-]{1,160}\Z',re.ASCII)
 TOOL=re.compile(r'mcp__[A-Za-z0-9_-]{1,100}__[A-Za-z0-9_-]{1,100}\Z',re.ASCII)

@@ -7,11 +7,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+
+import no_taskmaster  # noqa: F401
+from test_cbm_utilisation import U, event, export, labels, native, success
 import test_install as helpers
-from test_cbm_utilisation import U, native, export, event, success, labels
-import capability_audit as A
+
+# Keep this order: the import above puts evals/ and scripts/ on sys.path for those below.
+# isort: split
+
 import capabilities as C
+import capability_audit as A
 
 I, BASE = helpers.I, helpers.BASE
 FIX = BASE / 'tests/fixtures/capability-probes'

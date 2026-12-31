@@ -2,3 +2,6 @@
 	path = skills/taskmaster
 	url = git@github.com:EccentricBlock/TaskMaster.git
 	branch = main
+[submodule "skills/git-workflow"]
+	path = skills/git-workflow
+	url = git@github.com:EccentricBlock/git-workflow.git

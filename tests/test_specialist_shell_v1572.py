@@ -6,11 +6,13 @@ import sys
 import tempfile
 import unittest
 
+import no_taskmaster  # noqa: F401
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import install as I
-import upgrade
-import readonly_policy as P
 import readonly_activation as A
+import readonly_policy as P
+import upgrade_fixtures as F
 
 CFG={'server':'codebase-memory-mcp','turns':None,'tools':list(I.MCP),'inherit_mcp':True,'legacy_inherit':True}
 ROLES=('investigator','reviewer','reviewer-advanced','documentarian','diagnostics','diagnostics-advanced','engineer','engineer-advanced','task-clerk')
@@ -38,19 +40,16 @@ class SpecialistShellTests(unittest.TestCase):
                         I.validate(guarded);self.assertEqual('disabled',I.shell_profile(role+'.md',guarded)['effective'])
         for profile in ({'task-clerk':'read-only'},{'reviewer':'bogus'},{'reviewer':[]},None):
             with self.assertRaises((ValueError,TypeError)):I.validate({**CFG,'shell_profiles':profile})
-    def test_exact_predecessor_upgrade_and_rollback(self):
+    def test_older_upgrade_and_rollback_keep_disabled_profiles(self):
         with tempfile.TemporaryDirectory() as d:
             top=Path(d);root=top/'project';root.mkdir();backup=top/'backup'
-            with upgrade.renderer(I.BASE,'1.5.7.1') as old:
-                self.assertEqual(0,old.main(['install','--target',str(root),'--agents','all']))
-                for role in ('investigator','reviewer'):
-                    self.assertEqual(0,old.main(['shell-profile','--target',str(root),'--role',role,'--profile','disabled']))
-                before={p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mode) for p in root.rglob('*') if p.is_file()}
-                self.assertEqual(0,I.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))
-                cfg=I.state(root)[1]['config'];self.assertEqual({'investigator':'disabled','reviewer':'disabled'},cfg['shell_profiles'])
-                self.assertEqual('inherited',I.shell_profile('reviewer-advanced.md',cfg)['effective']);self.assertEqual('inherited',I.shell_profile('documentarian.md',cfg)['effective'])
-                self.assertEqual(0,I.main(['rollback','--target',str(root),'--backup-dir',str(backup)]))
-                self.assertEqual(before,{p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mode) for p in root.rglob('*') if p.is_file()})
+            F.install_as(root,'1.5.7.1',{**CFG,'shell_profiles':{'investigator':'disabled','reviewer':'disabled'}})
+            before={p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mode) for p in root.rglob('*') if p.is_file()}
+            self.assertEqual(0,I.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))
+            cfg=I.state(root)[1]['config'];self.assertEqual({'investigator':'disabled','reviewer':'disabled'},cfg['shell_profiles'])
+            self.assertEqual('inherited',I.shell_profile('reviewer-advanced.md',cfg)['effective']);self.assertEqual('inherited',I.shell_profile('documentarian.md',cfg)['effective'])
+            self.assertEqual(0,I.main(['rollback','--target',str(root),'--backup-dir',str(backup)]))
+            self.assertEqual(before,{p.relative_to(root).as_posix():(p.read_bytes(),p.stat().st_mode) for p in root.rglob('*') if p.is_file()})
     def test_mixed_guard_global_skill_scope(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d).resolve();I.apply(root,I.plan(root,'install',CFG,None,None,False,['all']))

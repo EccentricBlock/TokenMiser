@@ -3,15 +3,14 @@
 No client launch, environment expansion, trust decisions or credential output.
 Managed/plugin/connector discovery and installed-version validation remain separate.
 """
-import hashlib
 import os
 from pathlib import Path
 import re
 import shutil
 import stat
 
-from cbm_state import checked, read
 from cbm_protocol import strict_json
+from cbm_state import checked, read
 
 NAME = re.compile(r'[A-Za-z0-9_-]{1,128}\Z', re.ASCII)
 CBM = 'codebase-memory-mcp'

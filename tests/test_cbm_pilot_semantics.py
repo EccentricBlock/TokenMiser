@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+
+import no_taskmaster  # noqa: F401
 from test_install import BASE
 
 PILOT=BASE/'evals/cbm-pilot'

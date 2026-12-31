@@ -1,8 +1,11 @@
 """Case-scoped evaluation treatments and disposable-only model rendering."""
-import re
 from copy import deepcopy
-from pathlib import Path
+import re
+
 from observations import ROLES
+
+# Keep this order: the import above puts scripts/ on sys.path for those below.
+# isort: split
 from cases import manifest
 import install
 
@@ -59,7 +62,7 @@ def render(root,models,efforts):
         header=parts[1]
         for field,settings in [('model',models),('effort',efforts)]:
             if role in settings:
-                header,count=re.subn(r'^'+field+r': [^\n]+$',lambda m:field+': '+settings[role],header,flags=re.M)
+                header,count=re.subn(r'^'+field+r': [^\n]+$',lambda m,field=field,settings=settings,role=role:field+': '+settings[role],header,flags=re.M)
                 if count!=1:raise ValueError('missing or duplicate rendered field')
         changed=(parts[0]+'---'+header+'---'+parts[2]).encode()
         if changed!=raw:install.put(root,rel,changed)
