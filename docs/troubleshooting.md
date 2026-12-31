@@ -58,6 +58,16 @@ Use [CBM operations and recovery](cbm-operations.md) for trusted status, native 
 
 Use [management](management.md) for command mapping. For a container use `discover` or an explicit `register`/`index` request; trusted mode accepts non-Git roots and linked worktrees where the native build supports them. Discovery does not index. If a collection name conflicts, explicitly remove the old advisory record. If a Task-Clerk brief naming Linear lacks tools, inspect [MCP configuration and diagnosis](extensions.md#diagnose-and-correct-task-backend-access), explicitly required server selection, effective host permissions and a fresh-session read-only backend invocation. For the default `taskmaster` backend, see [Task-Clerk blocked on taskmaster](#task-clerk-blocked-on-taskmaster). Never grant wildcard tools to make CBM work.
 
+## bd and Dolt download
+
+The taskmaster step of `install` [downloads a missing `bd` or `dolt`](operator-setup.md#bd-and-dolt).
+
+- **`ERROR: ... was not installed`.** The line gives the cause, such as no network or a checksum that differs from the pin. That tool was not installed and the rest of the installation is in place. Fix the cause and run `install` again. The download needs about 250 MB free in `$TMPDIR` or `/tmp`.
+- **Installed, but not found on PATH.** Add `~/.local/bin` to PATH, also for the Bash that Task-Clerk uses, and run `install` again.
+- **`is not the pinned ...; it was not overwritten`.** Another file is at `~/.local/bin/bd` or `dolt` and is not found on PATH. Put the directory on PATH to use it, or move it away and run `install` again.
+- **`bd` fails to start.** bd 1.5.1 needs glibc 2.34 or later. Install a `bd` that runs on the host and put it on PATH ahead of this one.
+- **Leftover temporary files.** A killed run can leave `~/.local/bin/.tokenmiser-bd-*` or `.tokenmiser-dolt-*` and a `tokenmiser-bd-*` or `tokenmiser-dolt-*` directory in `$TMPDIR` or `/tmp`. Nothing reads them. Delete them once no installer is running, after checking that they are yours.
+
 ## Task-Clerk blocked on taskmaster
 
 A brief with the default backend returns `Status: blocked` when the `taskmaster` command cannot be used. Read the reason in the result, then check the cause against this list. Do not switch to Linear unless the brief names it.

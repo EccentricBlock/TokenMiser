@@ -1137,7 +1137,7 @@ def main(argv=None):
     knowledge.add_argument('--no-knowledge', dest='knowledge', action='store_false',
                            help='Remove owned knowledge skill files; retain global knowledge')
     parser.add_argument('--no-taskmaster', action='store_true',
-                        help='Leave the taskmaster skill and command alone: no submodule clone, skill copy, removal or command install '
+                        help='Leave the taskmaster skill and command alone: no bd or Dolt download, submodule clone, skill copy, removal or command install '
                              '(TOKENMISER_NO_TASKMASTER=1 does the same)')
     parser.add_argument('--no-git-workflow', action='store_true',
                         help='Leave the git-workflows skill alone: no submodule clone, skill copy or removal '
@@ -1584,6 +1584,8 @@ def main(argv=None):
                                       reject_constant=reject_constant, remove_empty_directories=remove_empty_directories)
                 return loaded, api, written
 
+            tool_paths = []    # bd and dolt the taskmaster step installed outside the target
+
             def taskmaster_step():
                 """The Task-Clerk group's taskmaster skill and command.
 
@@ -1604,7 +1606,7 @@ def main(argv=None):
                         print('NOTICE: upgrade does not set up the taskmaster skill or command; run install to add or refresh them.')
                     return 'ok', None, 0
                 taskmaster, api, written = skill_step('taskmaster_setup')
-                status, code = taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout)
+                status, code = taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout, tool_paths)
                 return status, code, sum(written)
 
             def git_workflow_step():
@@ -1660,7 +1662,9 @@ def main(argv=None):
             # Before the summary, which has to cover what this step writes.
             cbm_ready, cbm_count, cbm_paths = cbm_step()
             count += cbm_count
-            wrote = f'Outside the target, --install-cbm wrote {display(", ".join(cbm_paths))}.' if cbm_paths else ''
+            wrote = ' '.join(f'Outside the target, {who} {display(", ".join(paths))}.'
+                             for who, paths in (('the taskmaster step installed', tool_paths), ('--install-cbm wrote', cbm_paths))
+                             if paths)
             if installer_exit is None:
                 outside = wrote or 'Global files untouched.'
             elif installer_exit == 0:

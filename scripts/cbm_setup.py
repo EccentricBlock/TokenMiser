@@ -4,6 +4,8 @@ It fetches one pinned archive over HTTPS, checks its size and SHA-256 before ope
 executable from it. It never runs the upstream install.sh. The one thing it runs is that verified executable, as
 `config set ui_enabled false`, to turn CBM's web UI off. None of the results is recorded as TokenMiser's, so
 uninstall leaves them.
+
+taskmaster_setup.py uses the same download, checks and publication (install_release) for bd and Dolt.
 """
 import contextlib
 import hashlib
@@ -62,19 +64,24 @@ def say(api, text):
     print('CBM: ' + api.display(text))
 
 
+def linux_arch():
+    """'amd64' or 'arm64' on a Linux machine with a pinned release, else None."""
+    return MACHINES.get(platform.machine().lower()) if sys.platform == 'linux' else None
+
+
 def architecture():
-    machine = platform.machine()
-    if sys.platform != 'linux' or machine.lower() not in MACHINES:
-        raise ValueError(f'--install-cbm supports Linux on x86_64 or arm64 only, not {sys.platform} on {machine or "unknown"}; '
-                         'install CBM yourself and leave the option out')
-    return MACHINES[machine.lower()]
+    arch = linux_arch()
+    if arch is None:
+        raise ValueError(f'--install-cbm supports Linux on x86_64 or arm64 only, not {sys.platform} on '
+                         f'{platform.machine() or "unknown"}; install CBM yourself and leave the option out')
+    return arch
 
 
-def destination():
+def destination(name=NAME):
     home = Path.home()
     if not home.is_absolute():
         raise ValueError('HOME must be an absolute path')
-    return home / '.local/bin' / NAME
+    return home / '.local/bin' / name
 
 
 def preflight():
@@ -135,9 +142,9 @@ def binary_state(path, sha256):
     return 'same' if stat.S_ISREG(info.st_mode) and file_sha256(path) == sha256 else 'different'
 
 
-def publish(source, target, sha256):
+def publish(source, target, sha256, tag='cbm'):
     """Put a mode 0755 copy of source at target in one step, never replacing anything."""
-    fd, temp = tempfile.mkstemp(prefix='.tokenmiser-cbm-', dir=target.parent)
+    fd, temp = tempfile.mkstemp(prefix=f'.tokenmiser-{tag}-', dir=target.parent)
     try:
         with os.fdopen(fd, 'wb') as out, open(source, 'rb') as stream:
             shutil.copyfileobj(stream, out)
@@ -164,25 +171,30 @@ def no_group_write():
         os.umask(previous)
 
 
-def install_binary(arch, target):
+def install_release(url, target, size, archive_sha, binary_sha, tag):
+    """Install as target the one executable of that name in a pinned release archive. tag names temporary files."""
     scripts = str(Path(__file__).resolve().parent)
     if scripts not in sys.path:
         sys.path.append(scripts)
     from cbm import extract_binary  # the archive member rules of the CBM control plane
 
-    archive_sha, size, binary_sha = PINS[arch]
     with no_group_write():    # cbm_trusted refuses a binary below a group-writable directory
         target.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     info = target.parent.stat()
     if info.st_uid != os.getuid() or info.st_mode & 0o002:
         raise ValueError(f'{target.parent} is not owned by this user or is world-writable; nothing installed')
-    with tempfile.TemporaryDirectory(prefix='tokenmiser-cbm-') as temp:
+    with tempfile.TemporaryDirectory(prefix=f'tokenmiser-{tag}-') as temp:
         work = Path(temp).resolve()
-        download(URL.format(arch=arch), work / 'archive.tar.gz', size, archive_sha)
-        extract_binary(work / 'archive.tar.gz', work / NAME)
-        if file_sha256(work / NAME) != binary_sha:
+        download(url, work / 'archive.tar.gz', size, archive_sha)
+        extract_binary(work / 'archive.tar.gz', work / target.name, target.name)
+        if file_sha256(work / target.name) != binary_sha:
             raise ValueError('the extracted executable differs from the pinned one; nothing installed')
-        publish(work / NAME, target, binary_sha)
+        publish(work / target.name, target, binary_sha, tag)
+
+
+def install_binary(arch, target):
+    archive_sha, size, binary_sha = PINS[arch]
+    install_release(URL.format(arch=arch), target, size, archive_sha, binary_sha, 'cbm')
 
 
 def shown(entry):

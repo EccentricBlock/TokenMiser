@@ -2,9 +2,11 @@
 
 Every installer run uses a copy of the TokenMiser sources whose skills/taskmaster submodule points at a local
 repository with a fake taskmaster installer, a temporary HOME, fake bd and dolt, and git limited to file transport.
-The real submodule, HOME and network are never used.
+The real submodule, HOME and network are never used: the copied sources' only way to download bd or Dolt is
+replaced by FIXTURE_RELEASES, and without it every download fails as if offline.
 """
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -16,6 +18,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from types import SimpleNamespace
@@ -45,6 +48,40 @@ GIT_ENV = {'GIT_ALLOW_PROTOCOL': 'file', 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_AUTHOR
 SYSTEM_PATH = '/usr/bin:/bin'
 
 
+# Appended to the copied sources before they are committed, so that clones of them have it too. Every run of the copy
+# goes through this "network"; the pins are those of the fixture archives.
+NETWORK_OVERRIDE = """
+
+def open_url(url):
+    with open(os.path.join(os.environ['HOME'], 'download-calls'), 'a') as log:
+        log.write(url + chr(10))
+    folder = os.environ.get('FIXTURE_RELEASES')
+    if not folder:
+        raise OSError('fixture network: offline')
+    return open(os.path.join(folder, url.rsplit('/', 1)[1]), 'rb')
+"""
+PIN_OVERRIDE = """
+
+if os.environ.get('FIXTURE_MACHINE'):
+    import platform
+    platform.machine = lambda: os.environ['FIXTURE_MACHINE']
+TOOLS = {name: (version, url, {arch: %r[name] for arch in ('amd64', 'arm64')})
+         for name, (version, url, _) in globals().get('TOOLS', {}).items()}
+"""
+TOOL_BINARY = {name: f'#!/bin/sh\n# fixture release of {name}\nexit 0\n'.encode() for name in ('bd', 'dolt')}
+ARCHIVES = {'bd': ('beads_1.5.1_linux_{}.tar.gz', 'bd'), 'dolt': ('dolt-linux-{}.tar.gz', 'dolt-linux-amd64/bin/dolt')}
+
+
+def release_archive(name):
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode='w:gz') as tar:
+        for member, data in (('LICENSE', b'licence\n'), (ARCHIVES[name][1], TOOL_BINARY[name])):
+            info = tarfile.TarInfo(member)
+            info.size, info.mode = len(data), 0o755
+            tar.addfile(info, io.BytesIO(data))
+    return out.getvalue()
+
+
 def git(folder, *args):
     subprocess.run(['git', '-C', str(folder), *args], check=True, capture_output=True,
                    env={**GIT_ENV, 'HOME': str(folder), 'PATH': os.environ['PATH']})
@@ -71,6 +108,17 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.src.mkdir()
         for part in ('scripts', 'templates', 'skills/tokenmiser-knowledge', 'skills/tokenmiser-tasks'):
             shutil.copytree(BASE / part, self.src / part, ignore=shutil.ignore_patterns('__pycache__'))
+        self.releases = self.temp / 'releases'
+        self.releases.mkdir()
+        pins = {}
+        for name, (archive_name, _) in ARCHIVES.items():
+            data = release_archive(name)
+            pins[name] = (hashlib.sha256(data).hexdigest(), len(data), hashlib.sha256(TOOL_BINARY[name]).hexdigest())
+            for arch in ('amd64', 'arm64'):
+                (self.releases / archive_name.format(arch)).write_bytes(data)
+        for script, text in (('cbm_setup.py', NETWORK_OVERRIDE), ('taskmaster_setup.py', PIN_OVERRIDE % pins)):
+            with open(self.src / 'scripts' / script, 'a') as stream:
+                stream.write(text)
         git(self.src, 'init', '-q')
         git(self.src, 'submodule', 'add', '-q', str(self.origin), 'skills/taskmaster')
         git(self.src, 'add', '-A')
@@ -109,6 +157,21 @@ class TaskmasterSetupTests(unittest.TestCase):
     def calls(self):
         log = self.home / 'installer-calls'
         return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+    def downloads(self):
+        log = self.home / 'download-calls'
+        return [line.rsplit('/', 1)[1] for line in log.read_text().splitlines()] if log.exists() else []
+
+    def local(self, name):
+        return self.home / '.local/bin' / name
+
+    def remove_tools(self, *names):
+        for name in names or ('bd', 'dolt'):
+            (self.bin / name).unlink()
+
+    def path(self, local=True):
+        """PATH with the fake tools and git only, and ~/.local/bin first or not at all."""
+        return os.pathsep.join([str(self.local('x').parent)] * local + [str(self.bin), str(self.git_only())])
 
     def unpopulated(self):
         """A checkout cloned without its submodules: skills/taskmaster is an empty directory."""
@@ -432,7 +495,7 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.assertIn("taskmaster's installer was not run", out)
         self.assertNotIn('command not installed', out)
         self.assertIn(reason, out)
-        self.assertIn('TokenMiser does not install these', out)
+        self.assertIn('TokenMiser does not change permissions', out)
         self.assertIn('WARNING: the taskmaster step is incomplete', out)
         self.assertEqual(SKILL, self.installed())
         self.assertEqual([], self.calls())
@@ -568,6 +631,161 @@ class TaskmasterSetupTests(unittest.TestCase):
     def test_a_separate_git_directory_is_warned_about(self):
         git(self.target, 'init', '-q', f'--separate-git-dir={self.temp / "elsewhere.git"}')
         self.assertIn('is not named .git', self.cli('install'))
+
+    # ------------------------------------------------------------------ installing bd and Dolt
+
+    def test_missing_bd_and_dolt_are_installed_and_the_command_follows(self):
+        self.remove_tools()
+        previous = os.umask(0o002)
+        try:
+            out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        finally:
+            os.umask(previous)
+        self.assertEqual(['beads_1.5.1_linux_amd64.tar.gz', 'dolt-linux-amd64.tar.gz'], self.downloads())
+        for name in ('bd', 'dolt'):
+            self.assertEqual(TOOL_BINARY[name], self.local(name).read_bytes())
+            self.assertEqual(0o755, self.local(name).stat().st_mode & 0o7777)
+        self.assertEqual(['bd', 'dolt'], sorted(p.name for p in self.local('x').parent.iterdir()))
+        for folder in (self.home / '.local', self.home / '.local/bin'):
+            self.assertEqual(0o755, folder.stat().st_mode & 0o7777, folder)
+        self.assertEqual([['--global']], self.calls())
+        self.assertLess(out.index('installed bd 1.5.1'), out.index('running `'))
+        self.assertNotIn('unmet prerequisites', out)
+        self.assertNotIn('WARNING: the taskmaster step', out)
+        self.assertNotIn('Global files untouched', out)
+        self.assertIn(f'the taskmaster step installed {self.local("bd")}, {self.local("dolt")}.', out)
+        out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual(2, len(self.downloads()))
+        self.assertNotIn('the taskmaster step installed', out)
+
+    def test_a_tool_on_path_is_never_replaced(self):
+        self.tool('bd', 0o775)    # untrusted, but present
+        out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual([], self.downloads())
+        self.assertFalse(self.local('bd').exists())
+        self.assertIn(f'{self.bin / "bd"} is group- or world-writable', out)
+
+    def test_only_the_missing_tool_is_installed(self):
+        self.remove_tools('dolt')
+        self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual(['dolt-linux-amd64.tar.gz'], self.downloads())
+        self.assertEqual([['--global']], self.calls())
+
+    def test_local_bin_written_differently_in_path_is_still_on_path(self):
+        self.remove_tools()
+        path = f'{self.home}//.local/bin/{os.pathsep}{self.path(local=False)}'
+        for action in (('install', '--dry-run'), ('install',)):
+            with self.subTest(action=action):
+                out = self.cli(*action, PATH=path, FIXTURE_RELEASES=str(self.releases))
+                self.assertNotIn('is not on PATH, so', out)
+                self.assertNotIn('unmet prerequisites', out)
+                self.assertIn('would run `' if '--dry-run' in action else 'running `', out)
+        self.assertEqual([['--global']], self.calls())
+
+    def test_installed_outside_path_is_said_and_not_downloaded_again(self):
+        self.remove_tools()
+        out = self.cli('install', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        self.assertIn(f'{self.local("x").parent} is not on PATH', out)
+        self.assertIn('`bd` not found on PATH', out)
+        self.assertIn('WARNING: the taskmaster step is incomplete', out)
+        self.assertEqual([], self.calls())
+        out = self.cli('install', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        self.assertIn(f'{self.local("bd")} is already the pinned bd 1.5.1', out)
+        self.assertIn(f'{self.local("dolt")} is already the pinned dolt 2.9.1', out)
+        self.assertEqual(2, len(self.downloads()))
+        self.local('bd').chmod(0o644)
+        self.assertIn(f'chmod 755 {self.local("bd")}', self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases)))
+        self.assertEqual(2, len(self.downloads()))
+
+    def test_another_file_in_local_bin_is_never_overwritten(self):
+        self.remove_tools()
+        self.local('bd').parent.mkdir(parents=True)
+        self.local('bd').write_bytes(b'mine\n')
+        self.local('dolt').symlink_to(self.temp / 'nowhere')
+        out = self.cli('install', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual(([], b'mine\n'), (self.downloads(), self.local('bd').read_bytes()))
+        self.assertTrue(self.local('dolt').is_symlink())
+        self.assertFalse((self.temp / 'nowhere').exists())
+        for name in ('bd', 'dolt'):
+            self.assertIn(f'{self.local(name)} is not the pinned {name}', out)
+
+    def test_a_failed_download_leaves_the_rest_installed(self):
+        self.remove_tools()
+        archive = self.releases / 'beads_1.5.1_linux_amd64.tar.gz'
+        data = archive.read_bytes()
+        for label, served, message in (('offline', None, 'download failed'), ('digest', bytes(len(data)), 'SHA-256'),
+                                       ('truncated', data[:-1], 'truncated')):
+            with self.subTest(label):
+                archive.unlink(missing_ok=True)
+                if served is not None:
+                    archive.write_bytes(served)
+                self.local('dolt').unlink(missing_ok=True)
+                out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+                self.assertIn('ERROR: bd 1.5.1 was not installed', out)
+                self.assertIn(message, out)
+                self.assertIn('`bd` not found on PATH', out)
+                self.assertIn('WARNING: the taskmaster step is incomplete', out)
+                self.assertFalse(self.local('bd').exists())
+                self.assertEqual(TOOL_BINARY['dolt'], self.local('dolt').read_bytes())    # the other is unaffected
+                self.assertEqual((SKILL, []), (self.installed(), self.calls()))
+                self.assert_core_installed()
+
+    def test_dry_run_and_check_download_nothing(self):
+        self.remove_tools()
+        out = self.cli('install', '--dry-run', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        for name in ('bd', 'dolt'):
+            self.assertIn('would download https://github.com/', out)
+            self.assertIn(f'install it as {self.local(name)}', out)
+        self.assertNotIn('`bd` not found', out)
+        self.assertIn('would run `', out)
+        self.cli('check', expected=1, PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual([], self.downloads())
+        self.assertEqual([], list(self.home.iterdir()))
+        # Where the real run could not find them, the preview does not claim the command would be installed.
+        out = self.cli('install', '--dry-run', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        self.assertIn('`bd` not found on PATH', out)
+        self.assertNotIn('would run `', out)
+
+    def test_uninstall_leaves_bd_and_dolt_and_says_so(self):
+        self.remove_tools()
+        self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        out = self.cli('uninstall', PATH=self.path())
+        self.assertIn(f'left in place: {self.local("bd")}, {self.local("dolt")}', out)
+        for name in ('bd', 'dolt'):
+            self.assertTrue(self.local(name).is_file())
+        self.assertEqual(2, len(self.downloads()))
+
+    def test_no_download_when_the_step_does_not_run(self):
+        self.remove_tools()
+        for args, env in ((('--no-taskmaster',), {}), ((), {'TOKENMISER_NO_TASKMASTER': '1'}), (('--agents', 'reviewer'), {})):
+            with self.subTest(args=args, env=env):
+                self.cli('install', *args, PATH=self.path(), FIXTURE_RELEASES=str(self.releases), **env)
+                self.assertEqual([], self.downloads())
+                self.assertFalse((self.home / '.local').exists())
+
+    def test_an_unsupported_machine_is_told_and_the_rest_proceeds(self):
+        self.remove_tools()
+        out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases), FIXTURE_MACHINE='riscv64')
+        self.assertIn('only for Linux on x86_64 or arm64', out)
+        self.assertIn('riscv64', out)
+        self.assertEqual([], self.downloads())
+        self.assertEqual(SKILL, self.installed())
+        self.assert_core_installed()
+
+    def test_the_release_pins_are_complete(self):
+        spec = importlib.util.spec_from_file_location('taskmaster_setup_pins', BASE / 'scripts/taskmaster_setup.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual({'bd': '1.5.1', 'dolt': '2.9.1'}, {name: tool[0] for name, tool in module.TOOLS.items()})
+        repositories = {'bd': 'gastownhall/beads', 'dolt': 'dolthub/dolt'}
+        for name, (version, url, pins) in module.TOOLS.items():
+            self.assertEqual({'amd64', 'arm64'}, set(pins))
+            for arch, (archive_sha, size, binary_sha) in pins.items():
+                self.assertEqual(f'https://github.com/{repositories[name]}/releases/download/v{version}/'
+                                 + ARCHIVES[name][0].format(arch), url.format(arch=arch))
+                self.assertRegex(archive_sha, r'\A[a-f0-9]{64}\Z')
+                self.assertRegex(binary_sha, r'\A[a-f0-9]{64}\Z')
+                self.assertGreater(size, 10 ** 7)
 
     # ------------------------------------------------------------------ truthful output
 

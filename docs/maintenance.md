@@ -7,7 +7,7 @@
 | Location | Responsibility |
 | --- | --- |
 | `scripts/install.py` | Current-release product/version, dependency closure, rendering, layout checks, manifest validation, plan/apply/rollback, CLI |
-| `scripts/taskmaster_setup.py` | The Task-Clerk group's `taskmaster` step: submodule clone, skill copy and its ownership record, and taskmaster's own installer; loaded by `install.py` for the actions that run that step |
+| `scripts/taskmaster_setup.py` | The Task-Clerk group's `taskmaster` step: the pinned `bd` and Dolt releases (versions, sizes and SHA-256) installed when not on PATH, submodule clone, skill copy and its ownership record, and taskmaster's own installer; loaded by `install.py` for the actions that run that step. To move a `bd` or Dolt pin, take the digests from the GitHub asset digests (and beads' `checksums.txt`), hash the extracted executables, check their library requirements and repeat the check recorded in [operator setup](operator-setup.md#bd-and-dolt) |
 | `scripts/git_workflow_setup.py` | The `git-workflows` skill step of `install`, `check` and `uninstall`, from the `skills/git-workflow` submodule; runs nothing from it |
 | `scripts/skill_setup.py` | Shared by the two steps above: submodule clone, skill copy, ownership record, removal and check |
 | `templates/investigator.md` | Read-only source/KB investigation, exact evidence and coverage |
@@ -21,7 +21,7 @@
 | `skills/tokenmiser-tasks/` | Main-thread workflow skill and its three references; rendered only with the `tasks` group, from the skills directory rather than `templates/` |
 | `SKILL.md`, `references/` | Explicit chat management and progressive command references |
 | `scripts/cbm.py` | Public CBM dispatch and retained hardened control plane |
-| `scripts/cbm_setup.py` | `install.py --install-cbm` only: the pinned CBM version, sizes and SHA-256, the download, binary publication, the `.mcp.json` entry, the `.codebase-memory` set-up files and the web UI setting; loaded by `install.py` only for that option. To move the pin, take the digests from both the GitHub asset digests and `checksums.txt`, hash the extracted executables, and recheck the entry, the web UI setting, the start-up limits and the socket path limit against the new release ([last observations](runtime-validation.md#2026-12-31-cbm-0130-observations---install-cbm)) |
+| `scripts/cbm_setup.py` | `install.py --install-cbm`: the pinned CBM version, sizes and SHA-256, the download, binary publication, the `.mcp.json` entry, the `.codebase-memory` set-up files and the web UI setting; loaded by `install.py` for that option. Its download, checksum and publication code (`install_release`, with `extract_binary` from `scripts/cbm.py`) also installs `bd` and Dolt for `scripts/taskmaster_setup.py`, which loads it. To move the pin, take the digests from both the GitHub asset digests and `checksums.txt`, hash the extracted executables, and recheck the entry, the web UI setting, the start-up limits and the socket path limit against the new release ([last observations](runtime-validation.md#2026-12-31-cbm-0130-observations---install-cbm)) |
 | `scripts/cbm_trusted.py` | Trusted/external native integration, advisory inventory, client merge, startup and staged transition |
 | `templates/delegation.md` | Shared role routing (including unavailable-role map), handoff and incident policy |
 | `templates/runtime-skill.md` | Both explicit investigation commands |

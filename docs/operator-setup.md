@@ -48,9 +48,10 @@ Task-Clerk writes through the `taskmaster` command by default, run through Bash,
 
 When the selection includes Task-Clerk (`task-clerk`, `tasks` or a default install), `install` also does the following, after TokenMiser's own files are written. `add` does it only when it newly selects Task-Clerk; adding or removing other groups leaves the skill and command alone.
 
-1. **Submodule.** If `skills/taskmaster` in the TokenMiser checkout is missing or empty, run `git submodule update --init skills/taskmaster` there. This fetches the pinned commit over SSH from the private repository; it never follows the branch head. A release archive has no `.git` and no submodule, so it cannot clone. SSH cannot prompt during this step, so load a passphrase-protected key into an SSH agent first. Only a missing or empty directory is cloned, and the installer never forces a checkout. Any other incomplete checkout is left as it is: move it aside and run `install` again. Your files stay in the moved copy and local commits stay in the module data under TokenMiser's git directory, but changes staged in the submodule are reset. Stopping the installer during the clone also stops git and SSH. When the checkout is not at the pinned commit, or has local changes, the installer prints a `NOTICE` and uses it as it is.
-2. **Skill.** Copy `SKILL.md` and `references/` into the target's `.claude/skills/taskmaster` (through the `.agents/skills` alias where the harness has it). TokenMiser records the copied files in `.claude/tokenmiser-taskmaster.json`, apart from its release manifest.
-3. **Command.** Run `python3 -I -B skills/taskmaster/install.py --global`, taskmaster's own per-user installer. It writes `$XDG_DATA_HOME/taskmaster/install/` (default `~/.local/share`), `~/.local/bin/taskmaster` and the `uv` cache, and may download packages. It needs Python 3.12 or later, `uv`, `bd` and Dolt. Put `~/.local/bin` on the PATH that Task-Clerk's Bash uses. Its closing "Register it with ..." advice does not apply: skip it, because a user-level copy (`--harness claude`) would shadow the project's skill.
+1. **bd and Dolt.** A `bd` or `dolt` that is not on PATH is downloaded and installed first; see [bd and Dolt](#bd-and-dolt).
+2. **Submodule.** If `skills/taskmaster` in the TokenMiser checkout is missing or empty, run `git submodule update --init skills/taskmaster` there. This fetches the pinned commit over SSH from the private repository; it never follows the branch head. A release archive has no `.git` and no submodule, so it cannot clone. SSH cannot prompt during this step, so load a passphrase-protected key into an SSH agent first. Only a missing or empty directory is cloned, and the installer never forces a checkout. Any other incomplete checkout is left as it is: move it aside and run `install` again. Your files stay in the moved copy and local commits stay in the module data under TokenMiser's git directory, but changes staged in the submodule are reset. Stopping the installer during the clone also stops git and SSH. When the checkout is not at the pinned commit, or has local changes, the installer prints a `NOTICE` and uses it as it is.
+3. **Skill.** Copy `SKILL.md` and `references/` into the target's `.claude/skills/taskmaster` (through the `.agents/skills` alias where the harness has it). TokenMiser records the copied files in `.claude/tokenmiser-taskmaster.json`, apart from its release manifest.
+4. **Command.** Run `python3 -I -B skills/taskmaster/install.py --global`, taskmaster's own per-user installer. It writes `$XDG_DATA_HOME/taskmaster/install/` (default `~/.local/share`), `~/.local/bin/taskmaster` and the `uv` cache, and may download packages. It needs Python 3.12 or later, `uv`, `bd` and Dolt. Put `~/.local/bin` on the PATH that Task-Clerk's Bash uses. Its closing "Register it with ..." advice does not apply: skip it, because a user-level copy (`--harness claude`) would shadow the project's skill.
 
 **Prerequisites.** Before running that installer, and in `--dry-run`, TokenMiser lists together every unmet check it makes and does not run the installer until the list is empty. These are not all of the installer's own checks: it may still refuse, for example for an old `uv`, a `~/.local/bin/taskmaster` it does not manage or a leftover install directory.
 
@@ -58,9 +59,9 @@ When the selection includes Task-Clerk (`task-clerk`, `tasks` or a default insta
 - For `bd` only, the directories that hold it, and every directory above them, must pass the same rule, because `taskmaster` enforces it when it runs. Any `bd` on PATH that passes is enough.
 - `$XDG_DATA_HOME/taskmaster/install/`, `~/.local/bin` and every directory above them must pass the same rule and not be symbolic links. A umask of `0002` often leaves `~/.local` group-writable.
 
-TokenMiser prints the `chmod go-w` command for you to run; it never changes permissions, and never installs `bd` or Dolt. It also warns, without stopping, when `taskmaster` would refuse board commands in the target itself: a writable project or `.git` directory (or one above it), or a git directory not named `.git` (see [Taskmaster refuses a document](troubleshooting.md#taskmaster-refuses-a-document)).
+TokenMiser prints the `chmod go-w` command for you to run; it never changes permissions, never replaces a tool that is on PATH, and installs neither Python nor `uv`. It also warns, without stopping, when `taskmaster` would refuse board commands in the target itself: a writable project or `.git` directory (or one above it), or a git directory not named `.git` (see [Taskmaster refuses a document](troubleshooting.md#taskmaster-refuses-a-document)).
 
-`--dry-run` previews these steps without cloning, writing or running anything, and `check` reports their state. `check` exits 1 when Task-Clerk is selected and there is no `taskmaster` skill (in the target or `~/.claude/skills`) or no `taskmaster` command on PATH; ones you provide yourself count. `--no-taskmaster`, or `TOKENMISER_NO_TASKMASTER=1` (no other value), leaves all of it alone, including a copy installed earlier.
+`--dry-run` previews these steps without downloading, cloning, writing or running anything, and `check`, which never downloads, reports the state of the skill and command. `check` exits 1 when Task-Clerk is selected and there is no `taskmaster` skill (in the target or `~/.claude/skills`) or no `taskmaster` command on PATH; ones you provide yourself count. `--no-taskmaster`, or `TOKENMISER_NO_TASKMASTER=1` (no other value), leaves all of it alone, including a copy installed earlier.
 
 If a step cannot run (no access to the private repository, a missing prerequisite, or a failed installer), TokenMiser's own installation still completes with exit status 0 and prints a `WARNING` that the taskmaster step is incomplete. Fix the reported cause and run `install` again.
 
@@ -68,8 +69,25 @@ Ownership of the skill copy:
 
 - A `.claude/skills/taskmaster` that TokenMiser did not write is never overwritten, adopted or removed. A file you edited in TokenMiser's copy stops the update of that copy, as does a file of yours where a new version needs a file or a directory.
 - `uninstall`, or removing Task-Clerk from the selection, removes only the recorded files that are unchanged. It does not remove the command or runtime, which all your projects share; if a runtime is installed, use `python3 -B ~/.local/share/taskmaster/install/install.py --uninstall` for that.
+- `uninstall` also leaves `bd` and `dolt` in `~/.local/bin` and names those it finds there. TokenMiser keeps no record of having installed them.
 - `upgrade` and `rollback` do not touch the copy or the command. Run `install` after an upgrade.
 - A `taskmaster` skill at user level can shadow the project copy; which one loads is the client's choice.
+
+### bd and Dolt
+
+`install` looks for `bd` and `dolt` on PATH. It never replaces one that is there, however old or untrusted; the prerequisite check reports it as above. For each one that is missing, on Linux x86_64 or arm64, it downloads the pinned archive over HTTPS, checks its size and SHA-256, takes only the executable and installs it in `~/.local/bin` with mode `0755`:
+
+| Tool | Release | Installed as |
+| --- | --- | --- |
+| beads | [v1.5.1](https://github.com/gastownhall/beads/releases/tag/v1.5.1) | `~/.local/bin/bd` (about 170 MB; needs glibc 2.34 or later) |
+| Dolt | [v2.9.1](https://github.com/dolthub/dolt/releases/tag/v2.9.1) | `~/.local/bin/dolt` (about 130 MB, statically linked) |
+
+- `~/.local/bin` must be on PATH, for this command and for Task-Clerk's Bash. If it is not, the tools are installed but count as missing, so taskmaster's installer is not run: add the directory to PATH and run `install` again, which downloads nothing.
+- A file already at either path is never overwritten. If it is not the pinned executable, the installer says so and leaves it.
+- On another system or architecture, the installer says so, downloads nothing and carries on. Install the tools yourself.
+- A failed download leaves the rest of the installation in place, with the taskmaster `WARNING`; run `install` again.
+- These releases are newer than the builds `taskmaster` has qualification evidence for (bd 1.4.0-rc.4 and Dolt 2.8.0). Its version checks are advisory and do not refuse them. A check on x86_64 on 2026-12-31 installed both through `install` and ran taskmaster's installer; `taskmaster --version`, `backend info`, and in embedded mode `project create`, `ticket create` and `ticket list` succeeded. `backend info` reports `qualified: false`. Dolt server mode, other operations and arm64 were not run, so this is not a qualification.
+- To keep your own versions, put them on PATH before installing, or pass `--no-taskmaster`.
 
 ### Allow rules for taskmaster (operator action)
 
