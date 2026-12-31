@@ -18,7 +18,7 @@ python3 -B "$INSTALLER" install --target "$HARNESS" --agents all --claude-rule
 python3 -B "$INSTALLER" check --target "$HARNESS"
 ```
 
-`check` exits 1 while Task-Clerk is selected and the `taskmaster` skill or command is missing ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)); `check --no-taskmaster` checks TokenMiser's files only.
+`check` exits 1 while the `git-workflows` skill is missing or differs ([the git-workflows skill](operator-setup.md#git-workflows-skill)), or while Task-Clerk is selected and the `taskmaster` skill or command is missing ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)); `check --no-taskmaster --no-git-workflow` checks TokenMiser's files only.
 
 `--update-agents-md` is opt-in: it appends a marked block to a physical root `AGENTS.md` (creates it if absent). Claude Code does not automatically load every provider's `AGENTS.md`; check `/memory` and real nested agent behaviour. If your harness does not load it, prefer `--claude-rule` (default on a fresh installation). Do not duplicate the managed instructions in both locations; no automatic import or `CLAUDE.md` edits. Restart the session. `/agents` and `/tasks` show configured/active agents; `/mcp` checks server registration. The `/tokenmiser install ...` skill is explicit user invocation and should preview then apply only on authorisation. A folder outside skill discovery must be invoked by script, not slash command.
 
@@ -69,6 +69,7 @@ All harness operations accept `--target PATH` (an existing authorised harness di
 | `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Alias for `--inherit-task-mcp` / experimental global selector |
 | `install --dry-run` | Print exact file actions and resolved selection without writing |
 | `--no-taskmaster` | Leave the `taskmaster` skill and command alone: no submodule clone, skill copy, removal or command install. `TOKENMISER_NO_TASKMASTER=1` (no other value) does the same; see [what the installer sets up](operator-setup.md#what-the-installer-sets-up) |
+| `--no-git-workflow` | Leave the `git-workflows` skill alone: no submodule clone, skill copy or removal. `TOKENMISER_NO_GIT_WORKFLOW=1` (no other value) does the same; see [the git-workflows skill](operator-setup.md#git-workflows-skill) |
 | `--install-cbm` | `install` or `check` only. Download the pinned CBM release (network), verify it, install it to `~/.local/bin`, add an absent `.mcp.json` entry and the `.codebase-memory` set-up files, and turn CBM's web UI off; `check` and `--dry-run` download and write nothing; `uninstall` leaves all of it. See [pinned download](cbm-installation.md#optional-pinned-download-with-the-installer) |
 | `check` | Static integrity/desired-state comparison; optional install configuration flags select expected state |
 | `uninstall --dry-run` / `uninstall` | Preview/remove unchanged owned files and marked block; leave unrelated files/settings and empty directories |
@@ -96,6 +97,7 @@ harness/
     ├── skills/                       # physical or supported alias
     │   ├── investigate/SKILL.md
     │   ├── investigate-codebase/SKILL.md
+    │   ├── git-workflows/              # copied from the submodule, with its own record
     │   └── tokenmiser-tasks/SKILL.md  # tasks group only, with its references
     ├── rules/tokenmiser-delegation.md # only if not using AGENTS.md
     ├── tokenmiser/
@@ -105,7 +107,7 @@ harness/
     └── tokenmiser-install.json
 ```
 
-Installer source and existing unit-of-work agents are not managed outputs. Harness lifecycle never changes global configuration, `.mcp.json`, settings, hooks, indexes, dependencies or Beads state, with two exceptions. When Task-Clerk is selected it may clone the `taskmaster` submodule and run taskmaster's own per-user installer, and it keeps a separate record of the skill copy ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)). With the explicit `--install-cbm` option it installs CBM in `~/.local/bin`, adds an absent entry to the target's `.mcp.json`, creates absent files in `.codebase-memory` and sets CBM's `ui_enabled` to false ([pinned download](cbm-installation.md#optional-pinned-download-with-the-installer)). Separate explicit `global-search --allow-global-search` can merge user-global search approval; see [extension policy](extensions.md#optional-user-global-search-approval). The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. Use explicit `upgrade` for earlier installations (see [in-place upgrade](#in-place-upgrade-preferred)); otherwise the exact owning installer and clean replacement are required. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
+Installer source and existing unit-of-work agents are not managed outputs. Harness lifecycle never changes global configuration, `.mcp.json`, settings, hooks, indexes, dependencies or Beads state, with these exceptions. `install` may clone the `git-workflow` submodule, and it keeps a separate record of that skill copy ([the git-workflows skill](operator-setup.md#git-workflows-skill)). When Task-Clerk is selected it may clone the `taskmaster` submodule and run taskmaster's own per-user installer, and it keeps a separate record of the skill copy ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)). With the explicit `--install-cbm` option it installs CBM in `~/.local/bin`, adds an absent entry to the target's `.mcp.json`, creates absent files in `.codebase-memory` and sets CBM's `ui_enabled` to false ([pinned download](cbm-installation.md#optional-pinned-download-with-the-installer)). Separate explicit `global-search --allow-global-search` can merge user-global search approval; see [extension policy](extensions.md#optional-user-global-search-approval). The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. Use explicit `upgrade` for earlier installations (see [in-place upgrade](#in-place-upgrade-preferred)); otherwise the exact owning installer and clean replacement are required. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
 
 ## MCP and LSP
 

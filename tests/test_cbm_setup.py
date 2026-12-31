@@ -268,7 +268,7 @@ class CommandTests(Temp):
         self.mcp = self.target / '.mcp.json'
 
     def cli(self, *args, expected=0, **env):
-        env = {'HOME': str(self.home), 'PATH': '/usr/bin:/bin', 'TOKENMISER_NO_TASKMASTER': '1',
+        env = {'HOME': str(self.home), 'PATH': '/usr/bin:/bin', 'TOKENMISER_NO_TASKMASTER': '1', 'TOKENMISER_NO_GIT_WORKFLOW': '1',
                'FIXTURE_ARCHIVE': str(self.fixture), **env}
         done = subprocess.run([sys.executable, '-B', str(self.source / 'scripts/install.py'), *args,
                                '--target', str(self.target)], env=env, capture_output=True, text=True, timeout=120)
@@ -316,7 +316,7 @@ class CommandTests(Temp):
 
     def test_the_same_command_upgrades_a_1_6_rc1_installation_and_then_installs_cbm(self):
         release = F.release_source(self, '2715e89', self.temp / 'rc1')
-        env = {'HOME': str(self.home), 'PATH': '/usr/bin:/bin', 'TOKENMISER_NO_TASKMASTER': '1'}
+        env = {'HOME': str(self.home), 'PATH': '/usr/bin:/bin', 'TOKENMISER_NO_TASKMASTER': '1', 'TOKENMISER_NO_GIT_WORKFLOW': '1'}
         done = subprocess.run([sys.executable, '-B', str(release / 'scripts/install.py'), 'install', '--target', str(self.target)],
                               env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)

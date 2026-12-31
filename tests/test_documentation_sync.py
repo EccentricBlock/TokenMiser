@@ -21,7 +21,7 @@ A pass is not proof that every statement is right. These claims are enforced onl
   "release ID" statements, the README title and the newest CHANGELOG heading. A version in other prose is not read.
 - flags: only after install.py, upgrade.py, plan_tool.py or $INSTALLER, in code fences and inline code, and the
   first column of the CLI table. Installed paths: only `.claude/...` and `.agents/skills/tokenmiser/...` spellings.
-Exempt as history: PRUNED_PATHS (specifications, tests, the taskmaster submodule and similar, by tree path
+Exempt as history: PRUNED_PATHS (specifications, tests, the submodules and similar, by tree path
 only), past CHANGELOG entries for every check, and, for the stale-model scan only, sections under a dated-result
 heading or the HISTORICAL marker.
 """
@@ -52,7 +52,8 @@ DOC_TOP = ('README.md', 'SKILL.md', 'agent-start-here.md', 'CHANGELOG.md')
 DOC_DIRS = ('docs', 'references', 'templates', 'skills/tokenmiser-tasks', 'skills/tokenmiser-knowledge', 'evals')
 # Paths (relative to the tree root, never matched by directory name at any depth) whose contents are history,
 # evidence, test material or a separately owned product: not current statements about TokenMiser.
-PRUNED_PATHS = ('.git', 'scratchpad', 'tests', '.codebase-memory', 'docs/specifications', 'skills/taskmaster')
+PRUNED_PATHS = ('.git', 'scratchpad', 'tests', '.codebase-memory', 'docs/specifications', 'skills/taskmaster',
+                'skills/git-workflow')
 SCAN_SUFFIXES = frozenset(('.md', '.py', '.json', '.txt', '.yml', '.yaml', '.toml', '.sh', '.cfg'))
 SCAN_LIMIT = 1_000_000
 # Stale model identities that must not appear outside historical records.
@@ -135,9 +136,11 @@ class Facts:
         for stem in sorted(self.agents):
             if base_role(stem) not in self.native:
                 self.problems.append(f'NATIVE has no entry for {base_role(stem)} (agent {stem})')
-        # The taskmaster step installs outside the release manifest; its directory comes from the step's own code.
-        setup = load_module('doc_sync_taskmaster', BASE / 'scripts/taskmaster_setup.py')
-        self.all_files = set(I.ALL_FILES) | {setup.DEST + '/SKILL.md', setup.RECORD}
+        # The skill steps install outside the release manifest; their directories come from the steps' own code.
+        self.all_files = set(I.ALL_FILES)
+        for name in ('taskmaster_setup', 'git_workflow_setup'):
+            setup = load_module('doc_sync_' + name, BASE / f'scripts/{name}.py')
+            self.all_files |= {setup.DEST + '/SKILL.md', setup.RECORD}
         self.names = {stem: f['name'] for stem, f in self.agents.items()}
         self.by_name = {name: stem for stem, name in self.names.items()}
         self._flags = self._actions = None

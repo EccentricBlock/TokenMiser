@@ -179,7 +179,8 @@ class CleanReleaseTests(unittest.TestCase):
         self.assertFalse((self.root/I.STATE).exists())
 
 
-PRIVATE_PATHS = ('skills/taskmaster', 'scratchpad')
+# The private paths, and the other submodule: an archive cannot hold its files, only an empty directory entry.
+PRIVATE_PATHS = ('skills/taskmaster', 'scratchpad', 'skills/git-workflow')
 ARCHIVE_PREFIX = 'tokenmiser/'
 
 
@@ -199,7 +200,7 @@ def missing_exclusions(pathspecs):
 
 
 class ArchiveBoundaryTests(unittest.TestCase):
-    """The private `skills/taskmaster` and `scratchpad/` must never reach a release archive."""
+    """The private `skills/taskmaster` and `scratchpad/`, and the `skills/git-workflow` submodule, stay out of a release archive."""
 
     @staticmethod
     def checklist():
@@ -260,5 +261,5 @@ class ArchiveBoundaryTests(unittest.TestCase):
             names = archive.getnames()
             self.assertIn('SKILL.md', names)
             files = [m.name for m in archive if not m.isdir()
-                     and (m.name.split('/')[0] == 'scratchpad' or m.name.startswith('skills/taskmaster/'))]
+                     and (m.name.split('/')[0] == 'scratchpad' or m.name.startswith(('skills/taskmaster/', 'skills/git-workflow/')))]
         self.assertEqual([], files)

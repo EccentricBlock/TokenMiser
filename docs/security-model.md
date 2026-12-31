@@ -76,6 +76,16 @@ When Task-Clerk is selected (`task-clerk`, `tasks` or a default install), `insta
 
 Review the submodule before installing if you do not trust whoever can write the TokenMiser checkout.
 
+## git-workflows skill set-up
+
+Every `install` copies the `git-workflows` skill into the target unless `--no-git-workflow`, or `TOKENMISER_NO_GIT_WORKFLOW=1`, is given.
+
+- **Network fetch.** A missing or empty `skills/git-workflow` is fetched from the repository named in `.gitmodules`, over SSH with the operator's own keys or agent, under the same rules as the [taskmaster fetch](#taskmaster-set-up): the pinned commit, no credentials passed, no forced checkout or repair.
+- **Content.** The installer runs nothing from the submodule. It does place instructions and helper scripts in the project, which agents can load and run later with the host's permissions. What is copied is the content of the submodule's working tree, which is the pinned commit only when the installer cloned it; otherwise the installer prints a `NOTICE` when it can see a difference, and copies it anyway.
+- **Ownership record.** `.claude/tokenmiser-git-workflow.json` lists the copied files and their SHA-256. It is unsigned, like the taskmaster record. It can name only `SKILL.md`, `LICENSE` and files under `references/`, `scripts/`, `template/` and `assets/` in `.claude/skills/git-workflows`. Removing a recorded script also removes, without a checksum, the files in the neighbouring `__pycache__` that carry Python's bytecode names for it (`<script>.<interpreter tag>[.opt-N].pyc`); other files there are kept.
+
+Review the submodule before installing if you do not trust whoever can write the TokenMiser checkout.
+
 ## CBM download (`--install-cbm`)
 
 Off by default. `install --install-cbm` downloads one pinned upstream archive over HTTPS (redirects must stay on HTTPS), and installs its executable only when the archive size, archive SHA-256 and executable SHA-256 match the pins in `scripts/cbm_setup.py`. `--dry-run` and `check` download, write and run nothing. The archive is opened after the checksum matches, only the one executable is taken, and its `install.sh` is never run. It never replaces a different file at `~/.local/bin/codebase-memory-mcp`, a different `.mcp.json` entry or a file in `.codebase-memory`. It writes outside the target, and `uninstall` removes none of the results.

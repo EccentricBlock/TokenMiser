@@ -10,6 +10,7 @@ line-length = 320
 extend-exclude = [
     "vendor",             # third-party code, not edited here
     "skills/taskmaster",  # private submodule with its own repository and settings
+    "skills/git-workflow",  # submodule with its own repository and settings
 ]
 
 [lint]

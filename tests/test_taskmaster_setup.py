@@ -98,7 +98,7 @@ class TaskmasterSetupTests(unittest.TestCase):
         path.chmod(mode)
 
     def env(self, **extra):
-        return {'HOME': str(self.home), 'PATH': f'{self.bin}{os.pathsep}{SYSTEM_PATH}', **GIT_ENV, **extra}
+        return {'HOME': str(self.home), 'PATH': f'{self.bin}{os.pathsep}{SYSTEM_PATH}', 'TOKENMISER_NO_GIT_WORKFLOW': '1', **GIT_ENV, **extra}
 
     def cli(self, *args, src=None, expected=0, **env):
         done = subprocess.run([sys.executable, '-B', str((src or self.src) / 'scripts/install.py'), *args, '--target', str(self.target)],

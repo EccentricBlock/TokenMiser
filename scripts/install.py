@@ -1139,6 +1139,9 @@ def main(argv=None):
     parser.add_argument('--no-taskmaster', action='store_true',
                         help='Leave the taskmaster skill and command alone: no submodule clone, skill copy, removal or command install '
                              '(TOKENMISER_NO_TASKMASTER=1 does the same)')
+    parser.add_argument('--no-git-workflow', action='store_true',
+                        help='Leave the git-workflows skill alone: no submodule clone, skill copy or removal '
+                             '(TOKENMISER_NO_GIT_WORKFLOW=1 does the same)')
     parser.add_argument('--install-cbm', action='store_true',
                         help='install/check only: download the pinned CBM release (network), verify its SHA-256, install it to '
                              '~/.local/bin and add it to the target .mcp.json if absent; check and --dry-run download nothing')
@@ -1156,7 +1159,7 @@ def main(argv=None):
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--version', action='version', version=RELEASE_ID)
     args = parser.parse_args(argv)
-    # Some actions are rewritten to 'install' below; the taskmaster step follows what was asked for.
+    # Some actions are rewritten to 'install' below; the skill steps follow what was asked for.
     requested_action = args.action
     try:
         if args.ignore_hashes and args.action != 'upgrade':
@@ -1566,6 +1569,21 @@ def main(argv=None):
                     print(f'ALIAS: {logical} -> {physical} (shared with other consumers)')
                     if args.action != 'check' and any(p.startswith(logical + '/') and old != new for p, old, new in changes):
                         print(f'WARNING: planned changes affect shared physical directory {root / physical}; other harnesses and nested Git repositories/submodules may see these changes. Review their Git status and the ownership manifest; uninstall or --no-knowledge removes only applicable owned files.', file=sys.stderr)
+            def skill_step(module):
+                """Load a skill set-up module; return it, its file operations and the counts of files they changed."""
+                from importlib.util import module_from_spec, spec_from_file_location
+                from types import SimpleNamespace
+                spec = spec_from_file_location('tokenmiser_' + module, BASE / f'scripts/{module}.py')
+                loaded = module_from_spec(spec)
+                spec.loader.exec_module(loaded)
+                written = []
+
+                def counted(*change):
+                    written.append(apply(*change))
+                api = SimpleNamespace(read=read, safe=safe, apply=counted, digest=digest, unique=unique, display=display,
+                                      reject_constant=reject_constant, remove_empty_directories=remove_empty_directories)
+                return loaded, api, written
+
             def taskmaster_step():
                 """The Task-Clerk group's taskmaster skill and command.
 
@@ -1585,19 +1603,24 @@ def main(argv=None):
                     if selected:
                         print('NOTICE: upgrade does not set up the taskmaster skill or command; run install to add or refresh them.')
                     return 'ok', None, 0
-                from importlib.util import module_from_spec, spec_from_file_location
-                from types import SimpleNamespace
-                spec = spec_from_file_location('tokenmiser_taskmaster', BASE / 'scripts/taskmaster_setup.py')
-                taskmaster = module_from_spec(spec)
-                spec.loader.exec_module(taskmaster)
-                written = []
-
-                def counted(*change):
-                    written.append(apply(*change))
-                api = SimpleNamespace(read=read, safe=safe, apply=counted, digest=digest, unique=unique, display=display,
-                                      reject_constant=reject_constant, remove_empty_directories=remove_empty_directories)
+                taskmaster, api, written = skill_step('taskmaster_setup')
                 status, code = taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout)
                 return status, code, sum(written)
+
+            def git_workflow_step():
+                """The git-workflows skill, which no agent group selects. Return (status, files of the target changed)."""
+                # add and remove change the groups of an existing installation; an add that creates one is an install.
+                if requested_action == 'shell-profile' or (requested_action in ('add', 'remove') and owned):
+                    return 'ok', 0
+                if args.no_git_workflow or os.environ.get('TOKENMISER_NO_GIT_WORKFLOW') == '1':
+                    print('Git workflow: the git-workflows skill is left alone (--no-git-workflow or TOKENMISER_NO_GIT_WORKFLOW).')
+                    return 'ok', 0
+                if requested_action == 'upgrade':
+                    print('NOTICE: upgrade does not set up the git-workflows skill; run install to add or refresh it.')
+                    return 'ok', 0
+                git_workflow, api, written = skill_step('git_workflow_setup')
+                status = git_workflow.run(api, BASE, root, args.action, args.dry_run, current_layout)
+                return status, sum(written)
 
             def cbm_step():
                 """The opt-in CBM executable and .mcp.json entry.
@@ -1613,12 +1636,14 @@ def main(argv=None):
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
                 status = taskmaster_step()[0]
+                git_status = git_workflow_step()[0]
                 cbm_ready = cbm_step()[0]
-                return int(any(a != b for _, a, b in changes) or status != 'ok' or not cbm_ready)
+                return int(any(a != b for _, a, b in changes) or status != 'ok' or git_status != 'ok' or not cbm_ready)
             if args.dry_run:
                 if args.backup_dir is not None:
                     print(f'Recovery bundle will be created at {args.backup_dir} before writes.')
                 taskmaster_step()
+                git_workflow_step()
                 cbm_ready = cbm_step()[0]
                 print('Dry run: no files changed.')
                 return int(not cbm_ready)
@@ -1630,6 +1655,8 @@ def main(argv=None):
                 count = apply(root, changes, current_layout)
             status, installer_exit, skill_count = taskmaster_step()
             count += skill_count
+            git_status, git_count = git_workflow_step()
+            count += git_count
             # Before the summary, which has to cover what this step writes.
             cbm_ready, cbm_count, cbm_paths = cbm_step()
             count += cbm_count
@@ -1652,6 +1679,12 @@ def main(argv=None):
                     print('WARNING: the taskmaster step is incomplete (see the Taskmaster lines above). Task-Clerk\'s default backend '
                           'needs the taskmaster skill and command; unless you provide both yourself, fix this and run install again.',
                           file=sys.stderr)
+            if git_status != 'ok':
+                if args.action == 'uninstall':
+                    print('WARNING: the git-workflows skill copy was not removed (see the Git workflow lines above).', file=sys.stderr)
+                else:
+                    print('WARNING: the git-workflows step is incomplete (see the Git workflow lines above). Fix the cause and run '
+                          'install again, or pass --no-git-workflow.', file=sys.stderr)
             if not cbm_ready:
                 print('WARNING: TokenMiser is installed, but the CBM step is incomplete (see the CBM lines above). Fix the cause '
                       'and run install --install-cbm again.', file=sys.stderr)

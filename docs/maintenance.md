@@ -8,6 +8,8 @@
 | --- | --- |
 | `scripts/install.py` | Current-release product/version, dependency closure, rendering, layout checks, manifest validation, plan/apply/rollback, CLI |
 | `scripts/taskmaster_setup.py` | The Task-Clerk group's `taskmaster` step: submodule clone, skill copy and its ownership record, and taskmaster's own installer; loaded by `install.py` for the actions that run that step |
+| `scripts/git_workflow_setup.py` | The `git-workflows` skill step of `install`, `check` and `uninstall`, from the `skills/git-workflow` submodule; runs nothing from it |
+| `scripts/skill_setup.py` | Shared by the two steps above: submodule clone, skill copy, ownership record, removal and check |
 | `templates/investigator.md` | Read-only source/KB investigation, exact evidence and coverage |
 | `templates/engineer.md` | Secure scoped implementation, handoff, tests and acceptance |
 | `templates/diagnostics.md` | Shared Sonnet/Opus independent test engineering and escalation contract |
@@ -41,6 +43,7 @@ A documentation change ships in the same commit as the source change it describe
 | --- | --- |
 | `scripts/install.py` (selection, rendering, ownership, CLI, native tools, models) | `README.md` (selection and model tables), the model and effort statements on each role page, `docs/user-guide.md`, `docs/operator-setup.md`, `docs/extensions.md` (native table), `docs/specialist-routing.md` (spawn matrix), `docs/security-model.md`, `CHANGELOG.md` |
 | `scripts/taskmaster_setup.py` | `docs/operator-setup.md` (what the installer sets up), `docs/security-model.md` (taskmaster set-up), `docs/troubleshooting.md`, `docs/task-clerk.md`, `README.md`, `references/agent-management.md`, `CHANGELOG.md` |
+| `scripts/git_workflow_setup.py`, `scripts/skill_setup.py` | `docs/operator-setup.md` (the git-workflows skill, and what the installer sets up), `docs/security-model.md`, `docs/troubleshooting.md`, `docs/user-guide.md`, `README.md`, `references/agent-management.md`, `CHANGELOG.md` |
 | `scripts/upgrade.py` | `docs/user-guide.md` (upgrade and configuration rules), `README.md` (upgrading), `docs/security-model.md` (upgrade verification), `docs/troubleshooting.md`, `CHANGELOG.md` |
 | `templates/investigator.md`, `templates/engineer.md`, `templates/diagnostics.md`, `templates/reviewer.md` | The role page of each tier: `docs/investigator.md`, `docs/engineering.md`, `docs/engineer-advanced.md`, `docs/diagnostics.md`, `docs/diagnostics-advanced.md`, `docs/reviewer.md`, `docs/reviewer-advanced.md`; `README.md` when a name, model or effort changes; `docs/specialist-routing.md` (spawn table) when a spawn right changes |
 | `templates/documentarian.md` | `docs/documentarian.md`, `docs/security-model.md` |
@@ -161,16 +164,16 @@ Some tests need unprivileged Linux user namespaces. Where the host does not allo
 - Change `VERSION` only when authorised, and update release identity consistently (installer `1.6-RC2`, release ID `1.6-RC2`, ownership schema 4; recorder independently `1.5.2`, config schema 1 and session export schema 2). Release candidates can share installer version but have distinct release identities and ownership hashes. Ordinary operations reject previous ownership even when version numbers match. For `upgrade` and `install` over an older release, verify installations of released versions from git history, a manifest that has no agent groups, a manifest of an older shape, the `--ignore-hashes` override with and without the AGENTS.md block, both rule destinations, alias layout, recovery bundles (format 2, with rollback for each verification kind; a bundle restores only with the release that wrote it, so older releases' bundles are not promised to restore), interrupted application and drift refusal. Retain previous archives for unsupported releases and recovery. Explain all migration decisions.
 - Documentation sync: `tests/test_documentation_sync.py` and `tests/test_release_documentation.py` pass, and each document named in [Documentation with code](#documentation-with-code) for a changed source file is updated in the same commit.
 - Run full regression discovery and record exit status, test identities, count, command and environment in the current release evidence bundle. Historical logs are not current evidence. If interrupted, report that and separately identify checks actually observed. Validate YAML and local link targets where available. Run representative installation and removal against a temporary linked and physical harness. Live runtime checks are separate; document unrun or failed checks.
-- Build the archive as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`, with `git archive` from a committed release revision. `git archive` cannot include uncommitted changes and omits untracked files, so first confirm that the revision holds what you mean to ship. Exclude historical templates, installed harness snapshots and original release archives. The private submodule `skills/taskmaster` and `scratchpad/` must never be in an archive. Without the pathspec exclusions below, `git archive` still writes an empty `tokenmiser/skills/taskmaster/` entry:
+- Build the archive as `tokenmiser-v<version>.zip`, top-level `tokenmiser/`, with `git archive` from a committed release revision. `git archive` cannot include uncommitted changes and omits untracked files, so first confirm that the revision holds what you mean to ship. Exclude historical templates, installed harness snapshots and original release archives. The private submodule `skills/taskmaster` and `scratchpad/` must never be in an archive. `git archive` holds no file of either submodule, so an archive cannot install the `taskmaster` or `git-workflows` skill: say so with the release (`--no-taskmaster --no-git-workflow`, or a git clone). Without the pathspec exclusions below, `git archive` still writes an empty entry for each submodule:
 
   ```bash
   TM=/absolute/path/to/tokenmiser
   COMMIT=<committed release revision>
   ARCHIVE=/absolute/path/outside/the/repository/tokenmiser-v<version>.zip
-  git -C "$TM" archive --format=zip --prefix=tokenmiser/ -o "$ARCHIVE" "$COMMIT" -- . ':(exclude)skills/taskmaster' ':(exclude)scratchpad'
+  git -C "$TM" archive --format=zip --prefix=tokenmiser/ -o "$ARCHIVE" "$COMMIT" -- . ':(exclude)skills/taskmaster' ':(exclude)skills/git-workflow' ':(exclude)scratchpad'
   ```
 
-  Verify the built archive's file list. The check exits 0 only when it is readable, no entry lies under `tokenmiser/skills/taskmaster` or `tokenmiser/scratchpad`, and every entry is below `tokenmiser/`. Run it with `-I` because the archive is untrusted data:
+  Verify the built archive's file list. The check exits 0 only when it is readable, no entry lies under `tokenmiser/skills/taskmaster`, `tokenmiser/skills/git-workflow` or `tokenmiser/scratchpad`, and every entry is below `tokenmiser/`. Run it with `-I` because the archive is untrusted data:
 
   ```bash
   python3 -I -B -c '
@@ -179,7 +182,7 @@ Some tests need unprivileged Linux user namespaces. Where the host does not allo
   if z.testzip() is not None:
       sys.exit("corrupt archive member")
   names = z.namelist()
-  forbidden = ("tokenmiser/skills/taskmaster", "tokenmiser/scratchpad")
+  forbidden = ("tokenmiser/skills/taskmaster", "tokenmiser/skills/git-workflow", "tokenmiser/scratchpad")
   bad = [n for n in names if any(n.rstrip("/") == f or n.startswith(f + "/") for f in forbidden)]
   roots = {n.split("/")[0] for n in names}
   print(len(names), "entries; top-level:", sorted(roots))

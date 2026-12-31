@@ -54,15 +54,15 @@ def run(name):
             def cli(module,*args):
                 with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):return module.main([*args,'--target',str(root)])
             # An older installation as an upgrade sees one: files matching a manifest that names an earlier release.
-            check('older-install',cli(install,'install','--update-agents-md','--agents','all','--no-taskmaster')==0)
+            check('older-install',cli(install,'install','--update-agents-md','--agents','all','--no-taskmaster','--no-git-workflow')==0)
             manifest=json.loads((root/install.STATE).read_bytes());manifest.update(version='1.5.8',release_id='1.5.8')
             (root/install.STATE).write_text(json.dumps(manifest))
             prior=inventory()
-            check('older-refused',cli(install,'check','--no-taskmaster')==2)
+            check('older-refused',cli(install,'check','--no-taskmaster','--no-git-workflow')==2)
             check('upgrade-preview',cli(install,'upgrade','--backup-dir',str(recovery),'--dry-run')==0 and inventory()==prior)
             check('upgrade',cli(install,'upgrade','--backup-dir',str(recovery))==0)
             check('schema-4',install.state(root)[1]['release_id']==install.RELEASE_ID)
-            check('current-check',cli(install,'check','--no-taskmaster')==0)
+            check('current-check',cli(install,'check','--no-taskmaster','--no-git-workflow')==0)
             check('rollback',cli(install,'rollback','--backup-dir',str(recovery))==0)
             check('exact-bytes-modes',inventory()==prior)
         elif name=='worktree-identity':
