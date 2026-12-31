@@ -4,7 +4,6 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import re
 import stat
 import subprocess
 import sys
@@ -183,28 +182,11 @@ class RC4UpgradeTests(unittest.TestCase):
     def test_rc4_inherited_upgrade_rollback_and_no_settings_change(self):
         self.shared(); self.write('AGENTS.md','# Outside\n')
         self.write('.claude/settings.local.json','{"permissions":{"deny":["Grep"]},"hooks":{"custom":[]}}')
-        self.old_install('1.5.8-RC4','--update-agents-md')
+        self.old_install('1.5.8','--update-agents-md')
         before=self.snapshot(); modes=self.modes(); cfg=self.manifest()['config']; backup=self.backup()
         out,_=self.run_cli('upgrade','--backup-dir',str(backup),'--dry-run')
-        self.assertIn('1.5.8-RC4 -> '+I.RELEASE,out); self.assertEqual(before,self.snapshot())
+        self.assertIn('1.5.8 -> '+I.RELEASE,out); self.assertEqual(before,self.snapshot())
         self.run_cli('upgrade','--backup-dir',str(backup)); self.run_cli('check')
         self.assertEqual(cfg,self.manifest()['config'])
         self.assertEqual(before['.claude/settings.local.json'],self.snapshot()['.claude/settings.local.json'])
-        for rel in self.manifest()['files']:
-            if rel.startswith('.claude/agents/'):
-                old_front=before[rel.replace('.claude/agents/', '.agents/agents/',1)].split(b'---',2)[1]
-                new_front=(self.root/rel).read_bytes().split(b'---',2)[1]
-                if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk'):
-                    self.assertEqual(1,new_front.count(b'mcp__ide__executeCode'))
-                    new_front=new_front.replace(b', mcp__ide__executeCode',b'')
-                if I.role_name(rel) in ('investigator','reviewer','documentarian','task-clerk'):
-                    self.assertNotIn(b', Bash',new_front)
-                    self.assertEqual(1,old_front.count(b', Bash'))
-                    old_front=old_front.replace(b', Bash',b'')
-                if I.role_name(rel)=='documentarian':
-                    # The release before these rights denied Documentarian the Agent tool; it now holds it.
-                    self.assertEqual(1,old_front.count(b', Agent, Task'))
-                    self.assertTrue({b'Agent',b'Task'}.isdisjoint(re.search(rb'(?m)^disallowedTools: (.*)$',new_front)[1].split(b', ')))
-                    old_front=old_front.replace(b', Agent, Task',b'')
-                self.assertEqual(re.sub(rb"(?m)^description:.*$", b"",old_front).replace(b"claude-opus-5-5",b"claude-opus-5-6").replace(b"claude-sonnet-5-5",b"claude-sonnet-5-6"),re.sub(rb"(?m)^description:.*$", b"",new_front))
         self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot()); self.assertEqual(modes,self.modes())

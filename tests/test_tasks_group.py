@@ -725,7 +725,6 @@ ALLOWED = (
     ('\u00a7', 'docs/knowledge-traceability.md', None), ('\u00a7', 'docs/runtime-validation.md', None),
     (SCRATCH, '.gitignore', None), (SCRATCH, 'docs/maintenance.md', None), (SCRATCH, 'docs/operator-setup.md', None),  # generic or excluded-from-archive uses
     (SCRATCH, 'examples/cbm_index_evidence.py', None), (SCRATCH, 'tests/test_clean_release.py', None), (SCRATCH, 'tests/test_documentation_sync.py', None),
-    (SCRATCH, 'tests/test_upgrade_any_version.py', ':(exclude)' + SCRATCH),  # the archive pathspec that keeps it out of a rebuilt release revision
     (HOME_DIR, 'docs/specifications/', None), (HOME_DIR, 'evals/harness/isolation.py', HOME_DIR + 'worker'),  # example paths and a fake sandbox home
     (HOME_DIR, 'docs/cbm-project-management.md', 'collection-add'),  # an existing personal path in a public document
     *((r'[Ii]mport-[Pp]lan', path, "'Import-Plan'") for path in ('tests/test_spawn_rights.py', 'tests/test_spawn_rights_independent.py',
@@ -734,7 +733,7 @@ ALLOWED = (
 
 
 def tracked_text_files(top=BASE):
-    """Every tracked (or new and not ignored) text file as {path: text}, without compat/ and the private submodule.
+    """Every tracked (or new and not ignored) text file as {path: text}, without the private submodule.
 
     Files with a NUL byte are binary and skipped. Outside a git work tree, every file below the top is read except
     the paths that a release archive never holds.
@@ -750,7 +749,7 @@ def tracked_text_files(top=BASE):
         names = sorted(p.relative_to(top).as_posix() for p in Path(top).rglob('*') if p.is_file() and '.git' not in p.relative_to(top).parts)
     texts = {}
     for name in names:
-        if name.startswith(('compat/', 'skills/taskmaster/', SCRATCH + '/')) or name in ('skills/taskmaster', SCRATCH):
+        if name.startswith(('skills/taskmaster/', SCRATCH + '/')) or name in ('skills/taskmaster', SCRATCH):
             continue
         path = Path(top) / name
         if not path.is_file() or path.is_symlink():
@@ -865,7 +864,7 @@ class WorkflowTextTests(unittest.TestCase):
                      'skills/tokenmiser-tasks/SKILL.md', 'docs/maintenance.md', '.gitignore'):
             self.assertIn(path, texts)
         self.assertGreater(len(texts), 300)
-        self.assertEqual([], [p for p in texts if p.startswith(('compat/', 'skills/taskmaster'))])
+        self.assertEqual([], [p for p in texts if p.startswith('skills/taskmaster')])
         hits, unused = private_hits(texts)
         self.assertEqual([], hits)
         in_git = subprocess.run(['git', '-C', str(BASE), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
@@ -900,8 +899,6 @@ class WorkflowTextTests(unittest.TestCase):
             top = Path(folder)
             (top / 'deep/er').mkdir(parents=True)
             (top / 'deep/er/new.txt').write_text(samples['finding'])
-            (top / 'compat').mkdir()
-            (top / 'compat/old.txt').write_text(samples['finding'])
             (top / 'blob.bin').write_bytes(b'\0' + samples['finding'].encode())
             self.assertEqual({'deep/er/new.txt': samples['finding']}, tracked_text_files(top))
 

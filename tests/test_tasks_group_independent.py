@@ -466,7 +466,7 @@ class LifecycleTests(Lab):
                 with self.subTest(version=version, flags=flags):
                     root = self.top / ('rel-' + version + str(len(flags)))
                     root.mkdir()
-                    F.install_as(root, version, renderer=version if version in ('1.5.7.2', '1.5.7.3') else '1.5.7.5')  # the six groups every earlier release offered ('all' then)
+                    F.install_as(root, version, roles=SIX)  # the six groups every earlier release offered ('all' then)
                     six_files = set(self.snapshot(root))
                     self.assertFalse(any('tokenmiser-tasks' in p or p == PLAN_TOOL for p in six_files))
                     bk = self.top / ('relbk-' + version + str(len(flags)))

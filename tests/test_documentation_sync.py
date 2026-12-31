@@ -21,7 +21,7 @@ A pass is not proof that every statement is right. These claims are enforced onl
   "release ID" statements, the README title and the newest CHANGELOG heading. A version in other prose is not read.
 - flags: only after install.py, upgrade.py, plan_tool.py or $INSTALLER, in code fences and inline code, and the
   first column of the CLI table. Installed paths: only `.claude/...` and `.agents/skills/tokenmiser/...` spellings.
-Exempt as history: PRUNED_PATHS (compat, specifications, tests, the taskmaster submodule and similar, by tree path
+Exempt as history: PRUNED_PATHS (specifications, tests, the taskmaster submodule and similar, by tree path
 only), past CHANGELOG entries for every check, and, for the stale-model scan only, sections under a dated-result
 heading or the HISTORICAL marker.
 """
@@ -52,7 +52,7 @@ DOC_TOP = ('README.md', 'SKILL.md', 'agent-start-here.md', 'CHANGELOG.md')
 DOC_DIRS = ('docs', 'references', 'templates', 'skills/tokenmiser-tasks', 'skills/tokenmiser-knowledge', 'evals')
 # Paths (relative to the tree root, never matched by directory name at any depth) whose contents are history,
 # evidence, test material or a separately owned product: not current statements about TokenMiser.
-PRUNED_PATHS = ('.git', 'compat', 'scratchpad', 'tests', '.codebase-memory', 'docs/specifications', 'skills/taskmaster')
+PRUNED_PATHS = ('.git', 'scratchpad', 'tests', '.codebase-memory', 'docs/specifications', 'skills/taskmaster')
 SCAN_SUFFIXES = frozenset(('.md', '.py', '.json', '.txt', '.yml', '.yaml', '.toml', '.sh', '.cfg'))
 SCAN_LIMIT = 1_000_000
 # Stale model identities that must not appear outside historical records.
@@ -1213,8 +1213,8 @@ class FixtureTests(unittest.TestCase):
 
     # command-line flags
     def test_installer_flag_in_a_command(self):
-        found = self.damaged('docs/user-guide.md', 'upgrade --target "$HARNESS" --backup-dir "$BACKUP" --dry-run',
-                             'upgrade --target "$HARNESS" --backup-folder "$BACKUP" --dry-run')
+        found = self.damaged('docs/user-guide.md', 'install --target "$HARNESS" --backup-dir "$BACKUP" --dry-run',
+                             'install --target "$HARNESS" --backup-folder "$BACKUP" --dry-run')
         self.assertDetected(found, 'flags', '--backup-folder')
 
     def test_upgrade_script_flag(self):
@@ -1334,7 +1334,7 @@ class FixtureTests(unittest.TestCase):
 
     # which directories are pruned
     def test_pruning_applies_only_to_the_named_top_level_paths(self):
-        for nested in ('docs/guides/tests/x.md', 'docs/compat/x.md', 'references/specifications/x.md', 'docs/artifacts/x.md',
+        for nested in ('docs/guides/tests/x.md', 'references/specifications/x.md', 'docs/artifacts/x.md',
                        'templates/scratchpad/x.md', 'docs/.git/x.md'):
             with self.subTest(nested=nested):
                 files = dict(self.files)
@@ -1343,7 +1343,7 @@ class FixtureTests(unittest.TestCase):
                 self.assertTrue(set(found['stale']) - set(self.baseline['stale']), nested)
 
     def test_the_named_top_level_paths_are_pruned(self):
-        for top in ('docs/specifications/x.md', 'compat/x.md', 'tests/x.md', 'scratchpad/x.md', 'skills/taskmaster/docs/x.md',
+        for top in ('docs/specifications/x.md', 'tests/x.md', 'scratchpad/x.md', 'skills/taskmaster/docs/x.md',
                     'skills/taskmaster/artifacts/x.md', 'skills/taskmaster/tests/x.py'):
             with self.subTest(top=top):
                 files = dict(self.files)

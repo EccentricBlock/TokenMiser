@@ -17,6 +17,10 @@ import capabilities as C
 I, BASE = helpers.I, helpers.BASE
 
 
+# The selection 1.5.8-RC2 recorded by default: named CBM registration only, for code roles and Task-Clerk alike.
+RC2_DEFAULT = ('--mcp-servers', 'codebase-memory-mcp', '--task-mcp-servers', 'codebase-memory-mcp')
+
+
 class MCPConfigurationTests(unittest.TestCase):
     setUp = helpers.InstallerTests.setUp
     run_cli = helpers.InstallerTests.run_cli
@@ -53,24 +57,24 @@ class MCPConfigurationTests(unittest.TestCase):
         self.shared()
         self.write('AGENTS.md', '# user instructions\n')
         self.write('.claude/settings.local.json', '{"hooks":{"custom":[]}}')
-        self.old_install('1.5.8-RC2', '--update-agents-md')
+        self.old_install('1.5.8', *RC2_DEFAULT, '--update-agents-md')
         self.assertIn('mcp__codebase-memory-mcp__*', self.front())
         self.assertNotIn('mcp__linear__*', self.front())
         before = self.snapshot(); modes = self.modes(); backup = self.backup()
         out, _ = self.run_cli('upgrade', '--task-mcp-servers', 'linear', '--backup-dir', str(backup), '--dry-run')
-        self.assertIn('1.5.8-RC2 -> '+I.RELEASE, out)
+        self.assertIn('1.5.8 -> '+I.RELEASE, out)
         self.assertIn('mcp__linear__*', out)
         self.assertNotIn('Task-Clerk selects only known CBM', out)
         self.assertFalse(backup.exists()); self.assertEqual(before, self.snapshot())
         self.run_cli('upgrade', '--task-mcp-servers', 'linear', '--backup-dir', str(backup))
         self.assertIn('mcp__linear__*', self.front()); self.assertNotIn('mcp__codebase-memory-mcp__*', self.front())
-        self.assertEqual(re.sub(rb"(?m)^description:.*$", b"", before[".agents/agents/engineer.md"].split(b"---", 2)[1]).replace(b"claude-sonnet-5-5", b"claude-sonnet-5-6"), re.sub(rb"(?m)^description:.*$", b"", self.snapshot()[".agents/agents/engineer.md"].split(b"---", 2)[1]))
+        self.assertEqual(before[".agents/agents/engineer.md"].split(b"---", 2)[1], self.snapshot()[".agents/agents/engineer.md"].split(b"---", 2)[1])
         self.assertEqual(before['.claude/settings.local.json'], self.snapshot()['.claude/settings.local.json'])
         self.run_cli('check'); self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.snapshot()); self.assertEqual(modes, self.modes())
 
     def test_legacy_selection_is_preserved_but_warned_on_upgrade(self):
-        self.old_install('1.5.8-RC2')
+        self.old_install('1.5.8', *RC2_DEFAULT)
         out, _ = self.run_cli('upgrade')
         self.assertIn('Task-Clerk selects only known CBM registrations', out)
         self.assertIn('mcp__codebase-memory-mcp__*', self.front())
@@ -171,17 +175,17 @@ class MCPConfigurationTests(unittest.TestCase):
         self.assertEqual('missing-or-pending',task['file_status'])
 
     def test_rc2_task_only_upgrade_preserves_exact_profile(self):
-        self.old_install('1.5.8-RC2','--agents','task-clerk','--task-tools','mcp__linear__get_issue','--permission-mode','dontAsk')
+        self.old_install('1.5.8','--agents','task-clerk','--task-tools','mcp__linear__get_issue','--permission-mode','dontAsk')
         before=self.manifest()['config']; self.run_cli('upgrade'); self.assertEqual(before,self.manifest()['config']); self.run_cli('check')
         self.assertIn('mcp__linear__get_issue',self.front()); self.assertIn('permissionMode: dontAsk',self.front())
 
-    def test_v157_default_upgrade_adds_linear_without_replacing_cbm(self):
-        self.old_install('1.5.7-final')
+    def test_older_named_selection_upgrade_adds_linear_without_replacing_cbm(self):
+        self.old_install('1.5.7', *RC2_DEFAULT)
         self.assertIn('mcp__codebase-memory-mcp__*', self.front())
         before = self.front(I.ENGINEER)
         self.run_cli('upgrade', '--add-task-mcp-servers', 'linear')
         self.assertIn('mcp__linear__*', self.front())
         self.assertIn('mcp__codebase-memory-mcp__*', self.front())
-        # Prior release prompt changes are expected; exact native/MCP declarations remain.
-        self.assertEqual(re.sub(r"(?m)^description:.*$", "", before).replace("claude-sonnet-5-5", "claude-sonnet-5-6"), re.sub(r"(?m)^description:.*$", "", self.front(I.ENGINEER)))
+        # Exact native/MCP declarations of the code roles remain.
+        self.assertEqual(before, self.front(I.ENGINEER))
         self.run_cli('check')

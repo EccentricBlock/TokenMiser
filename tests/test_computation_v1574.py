@@ -18,7 +18,6 @@ import install
 import isolation
 from observations import ROLE_NAMES
 import stream_audit
-import upgrade
 
 
 def case(ident):
@@ -63,9 +62,7 @@ COMPUTE_FAKE = FAKE.replace("if 'Add test_limits.py' in prompt:", '''if 'supplie
 elif 'Add test_limits.py' in prompt:''').replace('import json,sys,os,subprocess','import json,sys,os,subprocess\nCOMPUTE_COMMAND='+repr(COMMAND),1).replace("post(actor,'Agent',args,tid,handback,child)", "post(actor,'Agent',args,tid,handback() if callable(handback) else handback,child)")
 
 
-# No 1.5.7.4 release snapshot exists, so there is no renderer to ask for what that release selected.
-# These are the selections it made, written out. Both neighbouring snapshots (1.5.7.3 and 1.5.7.5)
-# return exactly these values for the same configurations.
+# The selections that releases 1.5.7.1 to 1.5.7.5 made for these configurations, written out.
 CBM_QUERY_TOOLS = tuple('mcp__codebase-memory-mcp__' + name for name in (
     'list_projects', 'index_status', 'check_index_coverage', 'search_graph', 'search_code', 'trace_path', 'get_code_snippet',
     'get_file_outline', 'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'compare_graphs'))
@@ -90,19 +87,13 @@ class ComputationUnit(unittest.TestCase):
     def test_mixed_profiles_migrate_and_rollback(self):
         base={'server':'codebase-memory-mcp','turns':None,'tools':list(install.MCP),'inherit_mcp':False,'legacy_inherit':False}
         profiles=({'task_mcp_mode':'legacy'},{'task_mcp_mode':'global'},{'task_mcp_mode':'named','task_mcp_servers':['tasks']},{'task_tools':['mcp__tasks__get_issue']},{'task_mcp_mode':'unconfigured'})
-        for label in ('1.5.7.1-RC1','1.5.7.3','1.5.7.4'):
+        for label in ('1.5.7.1','1.5.7.3','1.5.7.4'):
             for index,task in enumerate(profiles):
                 cfg={**base,**task,'shell_profiles':{'reviewer':'disabled', **({'task-clerk':'disabled'} if label=='1.5.7.4' else {})}}
                 with tempfile.TemporaryDirectory() as d:
                     top=Path(d);root=top/'fixture';root.mkdir();backup=top/'backup'
-                    if label=='1.5.7.4':
-                        # No renderer exists for this release: install from a fixture manifest, expect literal selections.
-                        fixtures.install_as(root,'1.5.7.4',cfg)
-                        expected=TASK_SELECTIONS_1574[index]
-                    else:
-                        with upgrade.renderer(install.BASE,label) as old:
-                            old.apply(root,old.plan(root,'install',cfg,None,None,False,['all']))
-                            expected=old.mcp_selection(old.TASK_CLERK,cfg)
+                    fixtures.install_as(root,label,cfg)
+                    expected=TASK_SELECTIONS_1574[index]
                     before=snapshot(root)
                     self.assertEqual(0,install.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))
                     self.assertEqual(cfg,install.state(root)[1]['config'])
@@ -121,7 +112,6 @@ class ComputationUnit(unittest.TestCase):
             cfg={**base,**code,**task}
             with self.subTest(code=code,task=task), tempfile.TemporaryDirectory() as d:
                 top=Path(d);root=top/'fixture';root.mkdir();backup=top/'backup'
-                # No 1.5.7.4 renderer exists: install from a fixture manifest and expect literal selections.
                 fixtures.install_as(root,'1.5.7.4',cfg)
                 before=snapshot(root)
                 self.assertEqual(0,install.main(['upgrade','--target',str(root),'--backup-dir',str(backup)]))

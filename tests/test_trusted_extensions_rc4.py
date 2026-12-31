@@ -9,6 +9,7 @@ import no_taskmaster  # noqa: F401
 from test_cbm_utilisation import export, native
 import test_install as helpers
 import test_upgrade_v157 as upgrades
+import upgrade_fixtures as F
 
 # Keep this order: the import above puts evals/ and scripts/ on sys.path for those below.
 # isort: split
@@ -65,18 +66,20 @@ class TrustedExtensionsRC4Tests(unittest.TestCase):
 
     def test_upgrade_rc3_preserve_then_explicit_broad_and_rollback(self):
         self.shared(); self.write('AGENTS.md', '# Keep\n'); self.write('.claude/settings.local.json', '{"hooks":{"custom":[]}}')
-        self.old_install('1.5.8-RC3','--mcp-servers','codebase-memory-mcp','--task-mcp-servers','linear','--update-agents-md','--permission-mode','dontAsk')
+        self.old_install('1.5.8','--mcp-servers','codebase-memory-mcp','--task-mcp-servers','linear','--update-agents-md','--permission-mode','dontAsk')
         before = self.snapshot(); modes = self.modes(); backup = self.backup()
         out, _ = self.run_cli('upgrade','--backup-dir',str(backup),'--dry-run')
-        self.assertIn('1.5.8-RC3 -> '+I.RELEASE,out); self.assertEqual(before,self.snapshot())
+        self.assertIn('1.5.8 -> '+I.RELEASE,out); self.assertEqual(before,self.snapshot())
         self.run_cli('upgrade','--backup-dir',str(backup),'--inherit-mcp','--inherit-task-mcp')
         self.assert_inherited(); self.assertIn('permissionMode: dontAsk', self.front(I.TASK_CLERK)); self.run_cli('check')
         self.assertEqual(before['.claude/settings.local.json'],self.snapshot()['.claude/settings.local.json'])
         self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot()); self.assertEqual(modes,self.modes())
-        self.run_cli('upgrade'); self.assertIn('mcp__linear__*',self.front(I.TASK_CLERK)); self.assertIn('mcp__codebase-memory-mcp__*',self.front(I.ENGINEER)); self.run_cli('check')
+        self.run_cli('upgrade','--backup-dir',str(self.backup('again'))); self.assertIn('mcp__linear__*',self.front(I.TASK_CLERK)); self.assertIn('mcp__codebase-memory-mcp__*',self.front(I.ENGINEER)); self.run_cli('check')
 
     def test_predecessor_unconfigured_preserved_and_opt_in(self):
-        self.old_install('1.5.8-RC3'); self.run_cli('upgrade')
+        F.install_as(self.root, '1.5.8', {'server': 'codebase-memory-mcp', 'turns': None, 'tools': list(I.MCP), 'inherit_mcp': True,
+                                        'task_mcp_mode': 'unconfigured'})
+        self.run_cli('upgrade')
         self.assertEqual('unconfigured', self.manifest()['config']['task_mcp_mode'])
         self.run_cli('install','--inherit-mcp','--inherit-task-mcp'); self.assert_inherited(); self.run_cli('check')
 

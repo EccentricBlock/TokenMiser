@@ -151,20 +151,17 @@ Off by default. Inspect existing overrides and export policy before reconfigurin
 
 ## Upgrading and removal
 
-Upgrade an earlier installation in place using the new installer; no agent uninstall required. The upgrade verifies the installed files by a registered release snapshot, by the checksums in the installation's own manifest, or, only with the explicit `--ignore-hashes` flag and a recovery directory, not at all. Close active sessions and review the [upgrade guide](docs/user-guide.md#in-place-upgrade-preferred). From an extracted owning successor package, set `NEW` to its absolute root and `HARNESS` to the existing harness. Choose a new private recovery directory outside both trees:
+Upgrade an earlier installation in place using the new installer; no agent uninstall required. Running `install` over an older installation upgrades it first and then carries on with the flags you gave, including `--install-cbm` and the `taskmaster` set-up. The upgrade checks the installed files against the checksums in the installation's own manifest, so it detects accidental edits only. An edited or missing managed file is named and nothing changes. Close active sessions and review the [upgrade guide](docs/user-guide.md#in-place-upgrade-preferred). From an extracted owning successor package, set `NEW` to its absolute root and `HARNESS` to the existing harness. Choose a new private recovery directory outside both trees:
 
 ```bash
 mkdir -p -m 700 "$HOME/.local/state/tokenmiser-upgrades"
 BACKUP="$HOME/.local/state/tokenmiser-upgrades/$(date -u +%Y%m%dT%H%M%SZ)"
-python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP" --dry-run
-python3 -B "$NEW/scripts/install.py" upgrade --target "$HARNESS" --backup-dir "$BACKUP"
-python3 -B "$NEW/scripts/install.py" install --target "$HARNESS"
+python3 -B "$NEW/scripts/install.py" install --target "$HARNESS" --backup-dir "$BACKUP" --dry-run
+python3 -B "$NEW/scripts/install.py" install --target "$HARNESS" --backup-dir "$BACKUP"
 python3 -B "$NEW/scripts/install.py" check --target "$HARNESS"
 ```
 
-`upgrade` does not set up the `taskmaster` skill or command, so `install` comes before `check`. `check --no-taskmaster` checks TokenMiser's files only.
-
-Registered snapshots cover v1.5.5, v1.5.6 RC1 and Final, v1.5.7 RC1 and Final, the runtime-harness revision 5 predecessor, v1.5.7.1-RC1, v1.5.7.1, v1.5.7.2, v1.5.7.3, v1.5.7.5 and v1.5.8 RC1 to RC6, two 1.6-Beta1 states: 1.6-Beta1-db637f2 (the first) and 1.6-Beta1 (the final), and v1.6-RC1. Other installations, including 1.5.7.4, are checked against their own manifest checksums. An upgrade that cannot verify a file refuses and changes nothing. The optional backup supports explicit `rollback` and is required for `--ignore-hashes`. A bundle restores only with the release that wrote it, and rollback refuses it if a recorded file, such as `AGENTS.md`, was edited afterwards. Block-based installations of 1.0.1 and 1.1.0 have no AGENTS.md anchor and cannot be upgraded in place by this release. Retain previous source until verification passes, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
+`--backup-dir` is optional unless the installation's AGENTS.md block differs from this release's; without it no backup is made and the upgrade cannot be undone with `rollback`. `check --no-taskmaster` checks TokenMiser's files only. `upgrade` performs the same upgrade without the `taskmaster` step, and alone accepts `--ignore-hashes` (which needs `--backup-dir` and overwrites edited managed files) or replaces a newer installation. Other actions refuse an older installation and print the command to run. A bundle restores only with the release that wrote it, and rollback refuses it if a recorded file, such as `AGENTS.md`, was edited afterwards. Block-based installations of 1.0.1 and 1.1.0 have no AGENTS.md anchor and cannot be upgraded in place by this release. Retain previous source until verification passes, and keep recorder paths, CBM and knowledge state intact. Unsupported or modified installations require reconciliation or original owning-installer removal, not adoption. See [lifecycle and recovery](docs/user-guide.md#clean-replacement-and-recovery).
 
 ## Documentation and validation
 

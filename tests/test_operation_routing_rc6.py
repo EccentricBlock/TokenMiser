@@ -92,7 +92,7 @@ class RC5UpgradeTests(unittest.TestCase):
     modes=prior.RC4UpgradeTests.modes
     backup=prior.RC4UpgradeTests.backup
     def test_rc5_upgrade_rollback_preserves_profiles(self):
-        self.old_install('1.5.8-RC5','--task-mcp-servers','linear','codebase-memory-mcp')
+        self.old_install('1.5.8','--task-mcp-servers','linear','codebase-memory-mcp')
         before=self.snapshot();cfg=self.manifest()['config'];modes=self.modes();backup=self.backup()
         self.run_cli('upgrade','--backup-dir',str(backup),'--dry-run');self.assertEqual(before,self.snapshot())
         self.run_cli('upgrade','--backup-dir',str(backup));self.run_cli('check');self.assertEqual(cfg,self.manifest()['config'])

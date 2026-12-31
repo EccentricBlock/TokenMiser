@@ -1,6 +1,4 @@
 """Synthetic process integration, schema-4 ownership and security regressions."""
-import contextlib
-import io
 import json
 import os
 from pathlib import Path
@@ -13,7 +11,7 @@ import unittest
 import no_taskmaster  # noqa: F401
 import test_install as install_helpers
 from test_install import BASE, I
-from test_upgrade_v157 import U
+import upgrade_fixtures as F
 
 sys.path.insert(0,str(BASE/'evals/harness'))
 from process import capture
@@ -26,23 +24,17 @@ class ReleaseIdentityTests(unittest.TestCase):
     run_cli=install_helpers.InstallerTests.run_cli
     snapshot=install_helpers.InstallerTests.snapshot
 
-    def test_rc6_exact_rollback_and_old_installer_refusal(self):
+    def test_older_release_upgrade_and_exact_rollback(self):
         for embedded in (False,True):
             with self.subTest(embedded=embedded):
-                with U.renderer(BASE,'1.5.8-RC6') as old:
-                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                        self.assertEqual(0,old.main(['install','--target',str(self.root),'--update-agents-md' if embedded else '--claude-rule']))
-                    before=self.snapshot(); backup=Path(self.temp.name)/f'backup-{embedded}'
-                    self.run_cli('upgrade','--backup-dir',str(backup)); self.run_cli('check')
-                    manifest=json.loads((self.root/I.STATE).read_text())
-                    self.assertEqual(4,manifest['schema']); self.assertEqual(I.RELEASE,manifest['release_id']); self.assertEqual(embedded,manifest['agents_md'] is not None)
-                    changed=self.snapshot()
-                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                        for action in ('install','check','uninstall'):
-                            self.assertEqual(2,old.main([action,'--target',str(self.root)]))
-                    self.assertEqual(changed,self.snapshot()); self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot())
-                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                        self.assertEqual(0,old.main(['uninstall','--target',str(self.root)]))
+                self.run_cli('install','--update-agents-md' if embedded else '--claude-rule')
+                F.as_release(self.root,'1.5.8')
+                before=self.snapshot(); backup=Path(self.temp.name)/f'backup-{embedded}'
+                self.run_cli('upgrade','--backup-dir',str(backup)); self.run_cli('check')
+                manifest=json.loads((self.root/I.STATE).read_text())
+                self.assertEqual(4,manifest['schema']); self.assertEqual(I.RELEASE,manifest['release_id']); self.assertEqual(embedded,manifest['agents_md'] is not None)
+                self.run_cli('rollback','--backup-dir',str(backup)); self.assertEqual(before,self.snapshot())
+                self.run_cli('install','--backup-dir',str(Path(self.temp.name)/f'again-{embedded}')); self.run_cli('uninstall')
 
     def test_schema_four_rejects_wrong_identity_and_missing_presence(self):
         self.run_cli('install'); path=self.root/I.STATE; original=json.loads(path.read_text())

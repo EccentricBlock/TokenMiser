@@ -1,7 +1,7 @@
 """Taskmaster skill and command set-up for the Task-Clerk group; install.py calls run() after its own work.
 
 The skill copy in the target is TokenMiser's, recorded in its own file and never in the release manifest (release
-archives and renderer snapshots do not hold the private submodule). The command and its runtime belong to
+archives do not hold the private submodule). The command and its runtime belong to
 taskmaster's own per-user installer: TokenMiser runs it and never removes what it installed. bd and Dolt are never
 installed.
 """

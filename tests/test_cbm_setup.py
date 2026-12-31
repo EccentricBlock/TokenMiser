@@ -22,6 +22,7 @@ import urllib.error
 import urllib.request
 
 import no_taskmaster  # noqa: F401
+import upgrade_fixtures as F
 
 BASE = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('cbm_setup_under_test', BASE / 'scripts/cbm_setup.py')
@@ -312,6 +313,31 @@ class CommandTests(Temp):
         self.assertFalse(self.installed())
         self.assertEqual(before, (self.mcp.read_bytes(), self.dest.stat().st_ino, self.dest.stat().st_mtime_ns))
         self.assertEqual(1, len(self.requests()))
+
+    def test_the_same_command_upgrades_a_1_6_rc1_installation_and_then_installs_cbm(self):
+        release = F.release_source(self, '2715e89', self.temp / 'rc1')
+        env = {'HOME': str(self.home), 'PATH': '/usr/bin:/bin', 'TOKENMISER_NO_TASKMASTER': '1'}
+        done = subprocess.run([sys.executable, '-B', str(release / 'scripts/install.py'), 'install', '--target', str(self.target)],
+                              env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        state = self.target / '.claude/tokenmiser-install.json'
+        old = json.loads(state.read_bytes())
+        self.assertEqual('1.6-RC1', old['version'])
+        before = {p.relative_to(self.target).as_posix(): p.read_bytes() for p in self.target.rglob('*') if p.is_file()}
+        preview = self.cli('install', '--install-cbm', '--dry-run')
+        for text in ('Upgrade: 1.6-RC1 -> ', 'no backup is made', 'would download', 'Dry run: no files changed.'):
+            self.assertIn(text, preview)
+        self.assertEqual(before, {p.relative_to(self.target).as_posix(): p.read_bytes() for p in self.target.rglob('*') if p.is_file()})
+        self.assertEqual([], list(self.home.iterdir()))
+        output = self.cli('install', '--install-cbm')
+        self.assertIn('no backup is made', output)
+        new = json.loads(state.read_bytes())
+        self.assertNotEqual(old['version'], new['version'])
+        self.assertEqual(old['config'], new['config'])
+        self.assertEqual(old['roles'], new['roles'])
+        self.assertEqual(BINARY, self.dest.read_bytes())
+        self.assertEqual({NAME: ENTRY}, self.servers())
+        self.cli('check', '--install-cbm')
 
     def test_without_the_flag_nothing_of_cbm_is_touched(self):
         self.cli('install')
