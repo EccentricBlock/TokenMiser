@@ -76,6 +76,12 @@ When Task-Clerk is selected (`task-clerk`, `tasks` or a default install), `insta
 
 Review the submodule before installing if you do not trust whoever can write the TokenMiser checkout.
 
+## CBM download (`--install-cbm`)
+
+Off by default. `install --install-cbm` downloads one pinned upstream archive over HTTPS (redirects must stay on HTTPS), and installs its executable only when the archive size, archive SHA-256 and executable SHA-256 match the pins in `scripts/cbm_setup.py`. `--dry-run` and `check` download and write nothing. The archive is opened after the checksum matches, only the one executable is taken, and nothing in it is run. It never replaces a different file at `~/.local/bin/codebase-memory-mcp` or a different `.mcp.json` entry. It writes outside the target, and `uninstall` removes neither result.
+
+Residual risks: the pins fix the bytes, not their safety, and upstream signatures are not verified; anyone who can edit the TokenMiser checkout can change the pins. Proxy variables of the operator's environment apply to the download. The added entry, once a client loads it, runs third-party code with the user's rights. See [CBM installation](cbm-installation.md#optional-pinned-download-with-the-installer).
+
 ## Optional CBM host boundary
 
 [CBM security](cbm-security.md) details per-UID trusted sharing, separate host ownership, trusted native integration and optional hardened compatibility/effect gating; no hard project query ACL or daemon sandbox is claimed.

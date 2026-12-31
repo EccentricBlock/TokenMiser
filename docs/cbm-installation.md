@@ -3,9 +3,37 @@
 [Home](../README.md) · [Compatibility](cbm-compatibility.md) · [Operations](cbm-operations.md) · [Security](cbm-security.md) · [Validation](cbm-validation.md)
 
 
+## Optional pinned download with the installer
+
+`install.py --install-cbm` downloads CBM. It is off unless you pass it.
+
+```bash
+INSTALLER=.agents/skills/tokenmiser/scripts/install.py
+HARNESS=/absolute/path/to/harness
+python3 -B "$INSTALLER" install --target "$HARNESS" --install-cbm --dry-run   # no download, no writes
+python3 -B "$INSTALLER" install --target "$HARNESS" --install-cbm
+python3 -B "$INSTALLER" check --target "$HARNESS" --install-cbm               # no download, no writes
+```
+
+- **What is fetched.** Upstream [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) (MIT) v0.13.0, the static `linux-amd64-portable` or `linux-arm64-portable` archive. The static build was chosen because the other amd64 build of this release needs glibc 2.43. Other systems and architectures are refused before anything is written.
+- **Checks.** HTTPS only, including redirects; a 30-second timeout on each socket operation, and a 900-second limit that is checked only between reads, so the total time can exceed it; the archive must have the pinned size and SHA-256 before it is opened; only the `codebase-memory-mcp` member is extracted, and it must have its own pinned SHA-256. The pins are in `scripts/cbm_setup.py`. They show that the file is the one the pins were taken from, not that upstream is trustworthy; the upstream signature bundles are not verified. Nothing from the archive is executed, including its `install.sh`.
+- **Binary.** Installed as `~/.local/bin/codebase-memory-mcp`, mode 0755. A file already there with the pinned content counts as installed; anything else, including a link or another version, is never overwritten, and `.mcp.json` is then left alone too. A world-writable or foreign-owned `~/.local/bin` is refused.
+- **`.mcp.json`.** When the target has no entry under the configured registration name (`codebase-memory-mcp` unless `--mcp-server` says otherwise), this one is added and the other content is kept (indentation, line endings and the final newline too; other layout is normalised):
+
+  ```json
+  {"type": "stdio", "command": "${HOME}/.local/bin/codebase-memory-mcp", "args": []}
+  ```
+
+  `.mcp.json` is usually committed and shared, so the entry holds no account path and sets no CBM directory: CBM uses its own per-user cache and runtime locations, shared by all projects. Each person who uses the file needs the binary at that path. An identical entry is left as it is. A different one is never changed; the installer prints both, showing only the names of `env` and `headers` entries (other fields, such as `args` and `url`, are printed as written). An entry under another name that already runs `codebase-memory-mcp` gets no duplicate. A linked, invalid or unexpected `.mcp.json` is left unchanged and stops the step before any download.
+- **Existing entry with a runtime directory.** CBM 0.13.0 does not start when `CBM_RUNTIME_DIR` names a directory that does not exist, relative or absolute (a relative one resolves against the project directory). An existing directory works, as does an empty value. A very long path also fails, because of the Unix socket length limit. When a differing entry names a missing directory, the installer says so and gives the `mkdir -p -m 700` command. It does not create it: the path comes from an entry that is not TokenMiser's and can point anywhere. Values with variables other than `${HOME}` are not checked.
+- **PATH.** An entry or command that names only `codebase-memory-mcp` needs `~/.local/bin` on the `PATH` of the process that starts it; the installer says when it is not on its own.
+- **Result and removal.** If the step fails, the TokenMiser files stay installed, the command exits 1 and you can run it again. `uninstall` leaves the binary and the entry: the binary serves every project of the account and the entry is in a shared file. Remove them by hand. The step neither starts CBM nor indexes anything.
+
+The hardened control plane refuses a binary below a group- or world-writable directory, which `~/.local` is on some hosts with umask 0002.
+
 ## Trusted-host installation (default when enabled)
 
-This is the default **when explicitly enabled**. Run as the existing non-root Linux user. No `sudo`, disposable account, permission changes, exact-version pin, compatibility record, repository admission or binary copy. Obtain an operator-trusted native binary first; TokenMiser does not download or replace it. Any version can be selected; optional operations depend on its actual native capabilities. Agent installation alone does not enable CBM.
+This is the default **when explicitly enabled**. Run as the existing non-root Linux user. No `sudo`, disposable account, permission changes, exact-version pin, compatibility record, repository admission or binary copy. Obtain an operator-trusted native binary first, yourself or with the [pinned download](#optional-pinned-download-with-the-installer); `cbm.py` does not download or replace it. Any version can be selected; optional operations depend on its actual native capabilities. Agent installation alone does not enable CBM.
 
 ```bash
 CBM=.agents/skills/tokenmiser/scripts/cbm.py
@@ -60,7 +88,7 @@ Use a trusted local executable. No digest, fixed release catalogue or publisher-
 
 ## Clean binary installation
 
-Obtain a trusted native build yourself. The installer neither downloads nor authenticates upstream artifacts. The optional extractor copies only the unique `codebase-memory-mcp` executable from a local tar archive, rejecting unsafe entries; it does not verify publisher authenticity or content checksums.
+Obtain a trusted native build yourself, or use the [pinned download](#optional-pinned-download-with-the-installer) of `install.py`. `cbm.py` neither downloads nor authenticates upstream artifacts. The optional extractor copies only the unique `codebase-memory-mcp` executable from a local tar archive, rejecting unsafe entries; it does not verify publisher authenticity or content checksums.
 
 ```bash
 python3 -B "$CBM" --hardened extract --archive "$LOCAL_ARCHIVE" --output "$STAGED_BINARY"

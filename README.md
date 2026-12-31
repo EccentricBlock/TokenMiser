@@ -117,6 +117,8 @@ python3 -B "$TM/scripts/cbm.py" status
 python3 -B "$TM/scripts/cbm.py" client-config
 ```
 
+If CBM is not installed, `install.py install --target PATH --install-cbm` downloads the pinned v0.13.0 release (Linux x86_64 or arm64), verifies its SHA-256, installs it to `~/.local/bin` and adds a `.mcp.json` entry when the target has none. See [what it does and does not do](docs/cbm-installation.md#optional-pinned-download-with-the-installer).
+
 [CBM setup](docs/cbm-installation.md) · [Integration](docs/codebase-memory-mcp.md). Register the server in Claude Code; index only authorised projects. Use host inheritance (default) or `--all-mcp-tools` with the verified server name for explicit query selection. Neither registers nor starts CBM. Explicit CBM selection does not change Task-Clerk backend selection or skill access.
 
 ### Managed knowledge (OKF)

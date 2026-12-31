@@ -1128,6 +1128,9 @@ def main(argv=None):
     parser.add_argument('--no-taskmaster', action='store_true',
                         help='Leave the taskmaster skill and command alone: no submodule clone, skill copy, removal or command install '
                              '(TOKENMISER_NO_TASKMASTER=1 does the same)')
+    parser.add_argument('--install-cbm', action='store_true',
+                        help='install/check only: download the pinned CBM release (network), verify its SHA-256, install it to '
+                             '~/.local/bin and add it to the target .mcp.json if absent; check and --dry-run download nothing')
     parser.add_argument('--backup-dir', type=Path, help='Private new directory for upgrade recovery, or existing directory for rollback')
     parser.add_argument('--ignore-hashes', action='store_true',
                         help='Upgrade only, needs --backup-dir: skip checksum comparison and overwrite edited or missing managed files; path, ownership and layout checks remain')
@@ -1148,6 +1151,15 @@ def main(argv=None):
             raise ValueError('--ignore-hashes is valid only with the upgrade action')
         if args.ignore_hashes and args.backup_dir is None:
             raise ValueError('--ignore-hashes requires --backup-dir: the recovery bundle is the only way to get local edits back')
+        cbm_setup = None
+        if args.install_cbm:
+            if args.action not in ('install', 'check'):
+                raise ValueError('--install-cbm is valid only with the install or check action')
+            from importlib.util import module_from_spec, spec_from_file_location
+            spec = spec_from_file_location('tokenmiser_cbm_setup', BASE / 'scripts/cbm_setup.py')
+            cbm_setup = module_from_spec(spec)
+            spec.loader.exec_module(cbm_setup)
+            cbm_setup.preflight()
         if args.action == 'global-search':
             if any(v is not None and v is not False for k, v in vars(args).items()
                    if k not in ('action', 'allow_global_search', 'dry_run')):
@@ -1553,16 +1565,26 @@ def main(argv=None):
                                       reject_constant=reject_constant, remove_empty_directories=remove_empty_directories)
                 return taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout)
 
+            def cbm_step():
+                """The opt-in CBM executable and .mcp.json entry; True when there is nothing to report as unfinished."""
+                if cbm_setup is None:
+                    return True
+                from types import SimpleNamespace
+                api = SimpleNamespace(read=read, apply=apply, unique=unique, display=display, reject_constant=reject_constant)
+                return cbm_setup.run(api, root, args.action, args.dry_run, config['server'], current_layout)
+
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
                 status, _ = taskmaster_step()
-                return int(any(a != b for _, a, b in changes) or status != 'ok')
+                cbm_ready = cbm_step()
+                return int(any(a != b for _, a, b in changes) or status != 'ok' or not cbm_ready)
             if args.dry_run:
                 if args.backup_dir is not None:
                     print(f'Recovery bundle will be created at {args.backup_dir} before writes.')
                 taskmaster_step()
+                cbm_ready = cbm_step()
                 print('Dry run: no files changed.')
-                return 0
+                return int(not cbm_ready)
             if upgrading and args.backup_dir is not None:
                 modes = upgrade.create_backup(args.backup_dir, root, BASE, api, label if verification == 'snapshot' else chosen.version, changes, verification)
                 print(f'Private recovery bundle saved: {args.backup_dir}')
@@ -1580,6 +1602,10 @@ def main(argv=None):
                     print('WARNING: the taskmaster step is incomplete (see the Taskmaster lines above). Task-Clerk\'s default backend '
                           'needs the taskmaster skill and command; unless you provide both yourself, fix this and run install again.',
                           file=sys.stderr)
+            if not cbm_step():
+                print('WARNING: TokenMiser is installed, but the CBM step is incomplete (see the CBM lines above). Fix the cause '
+                      'and run install --install-cbm again.', file=sys.stderr)
+                return 1
             return 0
     except KeyboardInterrupt:
         print('ERROR: interrupted; inspect installation state', file=sys.stderr)

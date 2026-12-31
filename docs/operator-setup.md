@@ -185,6 +185,8 @@ To remove the restricted knowledge skill only while retaining the current agent 
 
 ## Trusted CBM and client readiness
 
+With no CBM binary on the host, the opt-in [pinned download](cbm-installation.md#optional-pinned-download-with-the-installer) (`install --install-cbm`) can provide `~/.local/bin/codebase-memory-mcp` first.
+
 ```bash
 run python3 -B "$CBM" doctor
 run python3 -B "$CBM" status
