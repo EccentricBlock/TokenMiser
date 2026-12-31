@@ -26,6 +26,8 @@ SKIP_GIT = 'the release commits are not available in this checkout'
 # and the final state under the plain label. Each has its own renderer snapshot.
 BETA1_SNAPSHOTS = (('1.6-Beta1-db637f2', 'db637f2031268fbcc568f7b04ee112d8f208a19a'),
                    ('1.6-Beta1', '787317258853618805277953cbc86e2c643f2f42'))
+# The 1.6-RC1 release commit.
+RC1_SNAPSHOT = ('1.6-RC1', '2715e8991e4274b05bfcd1c2d86e3ec615b6e825')
 # What main shipped: the 1.5.7.5 release, as its own installer would run it from this commit.
 MAIN_1575 = 'bacddf9a89cca4ad767426d0005c7cd3b7f0edf0'
 MAIN_OPTIONS = (('--native-only',),
@@ -88,8 +90,8 @@ class ReleaseRegistryTests(unittest.TestCase):
                         z.writestr(info, subprocess.check_output(['git', '-C', str(BASE), 'show', f'{commit}:{name}']))
                 self.assertEqual(U.RELEASES[label][1], sha256(buffer.getvalue()))
 
-    def test_beta1_snapshots_rebuild_identically_from_their_committed_revisions(self):
-        for label, commit in BETA1_SNAPSHOTS:
+    def test_1_6_snapshots_rebuild_identically_from_their_committed_revisions(self):
+        for version, label, commit in (*(('1.6-Beta1', *item) for item in BETA1_SNAPSHOTS), ('1.6-RC1', *RC1_SNAPSHOT)):
             with self.subTest(label=label):
                 try:
                     names = subprocess.check_output(['git', '-C', str(BASE), 'ls-tree', '-r', '--name-only', '-z', commit, '--', *RENDERER_PATHS],
@@ -106,7 +108,7 @@ class ReleaseRegistryTests(unittest.TestCase):
                         info.external_attr = 0o100644 << 16
                         info.create_system = 3
                         z.writestr(info, subprocess.check_output(['git', '-C', str(BASE), 'show', f'{commit}:{name}']))
-                self.assertEqual(('1.6-Beta1', sha256(buffer.getvalue()), None), U.RELEASES[label])
+                self.assertEqual((version, sha256(buffer.getvalue()), None), U.RELEASES[label])
                 self.assertEqual(buffer.getvalue(), (BASE / 'compat' / (label + '.zip')).read_bytes())
 
     def test_retired_paths_are_exactly_the_files_snapshots_shipped_and_this_release_dropped(self):
@@ -292,7 +294,7 @@ class Beta1SnapshotTests(unittest.TestCase):
             for selection in itertools.combinations(I.ROLES, size):
                 embedded = index % 2 == 1
                 index += 1
-                for label, _ in BETA1_SNAPSHOTS:
+                for label, _ in (*BETA1_SNAPSHOTS, RC1_SNAPSHOT):
                     with self.subTest(label=label, selection=selection, embedded=embedded), later_installer():
                         root = Path(self.temp.name) / 'selection'
                         root.mkdir()
@@ -317,6 +319,103 @@ class Beta1SnapshotTests(unittest.TestCase):
                     self.assertEqual(U.migrate_config('current', config, roles), (result, notes))
                     self.assertEqual(config, result)
                     self.assertEqual([], notes)
+
+
+class RC1SnapshotTests(unittest.TestCase):
+    """A 1.6-RC1 installation keeps the byte-for-byte upgrade path once the installer has moved on."""
+    setUp = helpers.InstallerTests.setUp
+    run_cli = helpers.InstallerTests.run_cli
+    OPTIONS = Beta1SnapshotTests.OPTIONS
+    tree = staticmethod(Beta1SnapshotTests.tree)
+    revision = Beta1SnapshotTests.revision
+    revision_install = Beta1SnapshotTests.revision_install
+    NOTES = (U.TASK_BACKEND_NOTE, U.MODEL_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE)
+
+    def assert_quiet(self, output):
+        """RC1 already shipped what each notice announces, and none of its settings is restricted or re-defaulted."""
+        for text in (*self.NOTES, 'set to disabled', 'now default', 'Dropped unrecognised'):
+            self.assertNotIn(text, output)
+
+    def test_the_snapshot_renders_the_release_commits_files_byte_for_byte(self):
+        label, commit = RC1_SNAPSHOT
+        folder = self.revision(commit)
+        for number, options in enumerate(self.OPTIONS):
+            with self.subTest(options=options):
+                real = self.revision_install(folder, f'real-{number}', options)
+                snapshot = Path(self.temp.name) / f'snapshot-{number}'
+                snapshot.mkdir()
+                with U.renderer(BASE, label) as old, contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(0, old.main(['install', '--target', str(snapshot), *options]))
+                self.assertEqual('1.6-RC1', json.loads((real / I.STATE).read_bytes())['release_id'])
+                self.assertEqual(self.tree(real), self.tree(snapshot))
+
+    def test_an_rc1_installation_upgrades_through_its_snapshot_and_rolls_back(self):
+        label, commit = RC1_SNAPSHOT
+        folder = self.revision(commit)
+        for number, options in enumerate(self.OPTIONS):
+            with self.subTest(options=options), later_installer():
+                root = self.revision_install(folder, f'rc1-{number}', options)
+                raw = (root / I.STATE).read_bytes()
+                with contextlib.ExitStack() as stack:
+                    chosen = U.select(BASE, root, raw, I, stack)
+                    self.assertEqual((label, 'snapshot'), (chosen.label, chosen.verification))
+                self.root = root
+                before, backup = self.tree(root), Path(self.temp.name) / f'recovery-{number}'
+                out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
+                self.assertIn(f'Upgrade: {label} -> {FUTURE}; prior ownership and bytes verified.', out)
+                self.assert_quiet(out)
+                new = json.loads((root / I.STATE).read_bytes())
+                self.assertEqual(FUTURE, new['version'])
+                self.assertEqual(json.loads(raw)['config'], new['config'])
+                self.run_cli('check')
+                self.run_cli('rollback', '--backup-dir', str(backup))
+                self.assertEqual(before, self.tree(root))
+
+    def test_an_rc1_installation_upgrades_through_its_snapshot_when_the_installer_renders_other_bytes(self):
+        # Holds both before and after the version bump: only the registered snapshot can then verify RC1.
+        render = I.render
+
+        def changed(*args, **kwargs):
+            files = render(*args, **kwargs)
+            files[AGENT] += b'\nchanged since RC1\n'
+            return files
+
+        self.root = self.revision_install(self.revision(RC1_SNAPSHOT[1]), 'moved', ('--native-only',))
+        before, backup = self.tree(self.root), Path(self.temp.name) / 'recovery'
+        with patch.object(I, 'render', changed):
+            out, _ = self.run_cli('upgrade', '--backup-dir', str(backup))
+            self.assertIn(f'Upgrade: {RC1_SNAPSHOT[0]} -> {I.RELEASE}; prior ownership and bytes verified.', out)
+            self.assert_quiet(out)
+            self.run_cli('check')
+            self.run_cli('rollback', '--backup-dir', str(backup))
+        self.assertEqual(before, self.tree(self.root))
+
+    def test_an_edited_rc1_installation_overridden_later_is_not_pinned_to_disabled_shells(self):
+        folder = self.revision(RC1_SNAPSHOT[1])
+        with later_installer():
+            self.root = self.revision_install(folder, 'edited', ('--native-only',))
+            (self.root / AGENT).write_bytes((self.root / AGENT).read_bytes() + b'\nlocal edit')
+            old = json.loads((self.root / I.STATE).read_bytes())
+            out, _ = self.run_cli('upgrade', '--ignore-hashes', '--backup-dir', str(Path(self.temp.name) / 'recovery'))
+            self.assertIn(f'source version 1.6-RC1 -> {FUTURE}', out)
+            self.assert_quiet(out)
+            new = json.loads((self.root / I.STATE).read_bytes())
+            self.assertEqual(old['config'], new['config'])
+            self.assertNotIn('shell_profiles', new['config'])
+
+    def test_rc1_configuration_meets_no_old_release_rules(self):
+        roles = list(I.ROLES)
+        configs = (dict(F.CONFIG),
+                   {**F.CONFIG, 'inherit_mcp': True, 'task_tools': ['mcp__tasks__read']},
+                   {**F.CONFIG, 'task_mcp_servers': ['tasks']})
+        for config in configs:
+            with self.subTest(config=config):
+                self.assertEqual((config, []), U.migrate_config(RC1_SNAPSHOT[0], config, roles))
+                self.assertEqual((config, []), U.migrate(RC1_SNAPSHOT[0], config, roles))
+                lenient = {'schema': 4, 'allowed': set(config), 'shell_roles': list(I.SHELL_ROLES)}
+                result, notes = U.migrate(RC1_SNAPSHOT[0], config, roles, lenient)
+                self.assertNotIn('shell_profiles', result)
+                self.assertEqual([], notes)
 
 
 class AnyVersionTests(unittest.TestCase):

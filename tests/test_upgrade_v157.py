@@ -62,8 +62,16 @@ class UpgradeTests(unittest.TestCase):
                         p = self.root/'AGENTS.md'
                         p.write_bytes(p.read_bytes()+b'\n# Added later\n')
                     before = self.snapshot()
+                    # A snapshot of the release still installed is owned as 'current' while their bytes are identical.
+                    try:
+                        I.state(self.root)
+                    except ValueError:
+                        source = label
+                    else:
+                        self.assertEqual(I.RELEASE, label)
+                        source = 'current'
                     out, _ = self.run_cli('upgrade', '--dry-run')
-                    self.assertIn(f'{label} -> {I.RELEASE}', out)
+                    self.assertIn(f'{source} -> {I.RELEASE}', out)
                     self.assertEqual(before, self.snapshot())
                     self.run_cli('upgrade'); self.run_cli('check')
                     new = self.manifest()

@@ -519,8 +519,10 @@ class InstallOutputTests(unittest.TestCase):
         self.assertNotIn('Task-Clerk shell profile is disabled', out)
 
 
-# Both states of 1.6-Beta1 already shipped every change the upgrade notices announce, so an upgrade from them prints none.
+# Both states of 1.6-Beta1, and 1.6-RC1 after them, already shipped every change the upgrade notices announce, so an
+# upgrade from them prints none.
 BETA1 = ('1.6-Beta1', '1.6-Beta1-db637f2')
+SHIPPED = (*BETA1, '1.6-RC1')
 ALL_NOTES = (U.TASK_BACKEND_NOTE, U.MODEL_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE)
 
 
@@ -536,7 +538,7 @@ class UpgradeNoticeTests(unittest.TestCase):
         for label in (*U.RELEASES, '1.5.7.4', 'unregistered 1.5.9', '1.6-Alpha1'):
             with self.subTest(label=label):
                 _, notes = U.migrate(label, config, ['task-clerk'])
-                self.assertEqual(0 if label in BETA1 else 1, notes.count(U.TASK_BACKEND_NOTE))
+                self.assertEqual(0 if label in SHIPPED else 1, notes.count(U.TASK_BACKEND_NOTE))
                 _, notes = U.migrate(label, config, ['investigator', 'reviewer'])
                 self.assertNotIn(U.TASK_BACKEND_NOTE, notes)
 
@@ -591,8 +593,8 @@ class UpgradeRelevantNoticeTests(unittest.TestCase):
             for role, wanted in expected.items():
                 with self.subTest(label=label, role=role):
                     notes = self.notes(label, [role])
-                    if label in BETA1:
-                        # Asserted absent, not skipped: Beta1 already shipped what each notice announces.
+                    if label in SHIPPED:
+                        # Asserted absent, not skipped: these releases already shipped what each notice announces.
                         self.assertEqual(set(), {n for n in ALL_NOTES if n in notes})
                         continue
                     self.assertEqual(wanted, {n for n in self.NOTES if n in notes})

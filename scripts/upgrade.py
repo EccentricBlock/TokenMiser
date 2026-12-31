@@ -59,6 +59,9 @@ RELEASES['1.5.7.5'] = ('1.5.7.5', '56c00280b2aa2e6ac4077dad8733e0d19c1d211187011
 RELEASES['1.6-Beta1-db637f2'] = ('1.6-Beta1', 'a5c7a75754aad1b656f714c535cd135878a4fe6b9a508188949f65582d684ede', None)
 RELEASES['1.6-Beta1'] = ('1.6-Beta1', '62f4b3cb4f409b3d1db9683a444ab133114b767cd5e0422717019a69343ae02f', None)
 
+# The 1.6-RC1 release commit (2715e89).
+RELEASES['1.6-RC1'] = ('1.6-RC1', 'a896ad6bf5492e94fab1318c4e234e5814a77c28a8b5135905e853aeb6ffc673', None)
+
 
 @contextmanager
 def renderer(base, label):
@@ -294,9 +297,10 @@ UPGRADE_NOTES = (({'task-clerk'}, TASK_BACKEND_NOTE),
                  ({'engineer', 'documentarian'}, SELF_REVIEW_NOTE))
 
 
-# Both states of 1.6-Beta1 already shipped every change that UPGRADE_NOTES announces, so they get none of them.
-# A manifest or --ignore-hashes upgrade from 1.6-Beta1 takes the plain label from lenient_label and is covered too.
-NOTICES_SHIPPED = frozenset({'1.6-Beta1', '1.6-Beta1-db637f2'})
+# Both states of 1.6-Beta1, and 1.6-RC1, already shipped every change that UPGRADE_NOTES announces, so they get none
+# of them. A manifest or --ignore-hashes upgrade from 1.6-Beta1 or 1.6-RC1 takes the plain label from lenient_label
+# and is covered too.
+NOTICES_SHIPPED = frozenset({'1.6-Beta1', '1.6-Beta1-db637f2', '1.6-RC1'})
 
 
 def migrate(label, config, roles, lenient=None):
@@ -338,7 +342,7 @@ def migrate_config(label, config, roles, lenient=None):
                 notes.append('Shell profiles not recorded by the old release were set to disabled for: ' + ', '.join(pinned)
                              + '. Enable inherited Bash with install.py shell-profile if intended.')
             return result, notes
-    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4', '1.5.8-RC5', '1.5.8-RC6', '1.5.7-RC1-runtime-harness-revision5', '1.5.7.1-RC1', '1.5.7.1', '1.5.7.2', '1.5.7.3', '1.5.7.4', '1.5.7.5', '1.6-Beta1-db637f2', '1.6-Beta1'):
+    if label not in ('current', '1.5.7-final', '1.5.8-RC1', '1.5.8-RC2', '1.5.8-RC3', '1.5.8-RC4', '1.5.8-RC5', '1.5.8-RC6', '1.5.7-RC1-runtime-harness-revision5', '1.5.7.1-RC1', '1.5.7.1', '1.5.7.2', '1.5.7.3', '1.5.7.4', '1.5.7.5', '1.6-Beta1-db637f2', '1.6-Beta1', '1.6-RC1'):
         if (label != '1.5.7-RC1' and 'task-clerk' in roles and not result.get('inherit_mcp', False)
                 and 'task_mcp_mode' not in result and 'task_mcp_servers' not in result):
             # Previous explicit profile had no inherited backend when task_tools was absent. A recorded
@@ -352,9 +356,9 @@ def migrate_config(label, config, roles, lenient=None):
             if label != '1.5.7-RC1' and result.get('inherit_mcp'):
                 notes.append('Previously dormant exact task tool list becomes active; use --inherit-task-mcp or an independent task profile to change it.')
             notes.append('Exact Task-Clerk tools no longer inherit code-role CBM query selections.')
-    if label not in ("current", "1.5.7.2", "1.5.7.3", "1.5.7.4", "1.5.7.5", "1.6-Beta1-db637f2", "1.6-Beta1"):
+    if label not in ("current", "1.5.7.2", "1.5.7.3", "1.5.7.4", "1.5.7.5", "1.6-Beta1-db637f2", "1.6-Beta1", "1.6-RC1"):
         notes.append("Unspecified Investigator, Reviewer and Documentarian shell profiles now default to inherited Bash; explicit profiles and host permissions are preserved.")
-    if label not in ("current", "1.5.7.4", "1.5.7.5", "1.6-Beta1-db637f2", "1.6-Beta1") and "task-clerk" in roles and "task-clerk" not in result.get("shell_profiles", {}):
+    if label not in ("current", "1.5.7.4", "1.5.7.5", "1.6-Beta1-db637f2", "1.6-Beta1", "1.6-RC1") and "task-clerk" in roles and "task-clerk" not in result.get("shell_profiles", {}):
         notes.append("Task-Clerk now defaults to inherited Bash; host permissions and backend authority are unchanged.")
     return result, notes
 
