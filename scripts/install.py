@@ -1577,9 +1577,12 @@ def main(argv=None):
                 return status, code, sum(written)
 
             def cbm_step():
-                """The opt-in CBM executable and .mcp.json entry; True when there is nothing to report as unfinished."""
+                """The opt-in CBM executable and .mcp.json entry.
+
+                Return (True when nothing is unfinished, files of the target changed, paths written outside it).
+                """
                 if cbm_setup is None:
-                    return True
+                    return True, 0, []
                 from types import SimpleNamespace
                 api = SimpleNamespace(read=read, apply=apply, unique=unique, display=display, reject_constant=reject_constant)
                 return cbm_setup.run(api, root, args.action, args.dry_run, config['server'], current_layout)
@@ -1587,13 +1590,13 @@ def main(argv=None):
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
                 status = taskmaster_step()[0]
-                cbm_ready = cbm_step()
+                cbm_ready = cbm_step()[0]
                 return int(any(a != b for _, a, b in changes) or status != 'ok' or not cbm_ready)
             if args.dry_run:
                 if args.backup_dir is not None:
                     print(f'Recovery bundle will be created at {args.backup_dir} before writes.')
                 taskmaster_step()
-                cbm_ready = cbm_step()
+                cbm_ready = cbm_step()[0]
                 print('Dry run: no files changed.')
                 return int(not cbm_ready)
             if upgrading and args.backup_dir is not None:
@@ -1604,13 +1607,19 @@ def main(argv=None):
                 count = apply(root, changes, current_layout)
             status, installer_exit, skill_count = taskmaster_step()
             count += skill_count
+            # Before the summary, which has to cover what this step writes.
+            cbm_ready, cbm_count, cbm_paths = cbm_step()
+            count += cbm_count
+            wrote = f'Outside the target, --install-cbm wrote {display(", ".join(cbm_paths))}.' if cbm_paths else ''
             if installer_exit is None:
-                outside = 'Global files untouched.'
+                outside = wrote or 'Global files untouched.'
             elif installer_exit == 0:
-                outside = "Global files were changed only by taskmaster's own installer."
+                outside = (f"Global files were changed by taskmaster's own installer. {wrote}" if wrote else
+                           "Global files were changed only by taskmaster's own installer.")
             else:    # it may have refused without writing anything
-                outside = ("Outside the target only taskmaster's installer ran; it exited "
-                           f'{installer_exit}, so see its messages for what, if anything, it changed.')
+                ran = "taskmaster's installer ran" if wrote else "Outside the target only taskmaster's installer ran"
+                outside = (f'{wrote} {ran}; it exited {installer_exit}, so see its messages for what, if anything, '
+                           'it changed.').lstrip()
             print(f'{"upgrade" if upgrading else args.action}: {count} file(s) changed. {outside} Restart harness session.')
             if status != 'ok':
                 # Exit status stays 0: TokenMiser itself is installed, and a host without access to taskmaster is supported.
@@ -1620,7 +1629,7 @@ def main(argv=None):
                     print('WARNING: the taskmaster step is incomplete (see the Taskmaster lines above). Task-Clerk\'s default backend '
                           'needs the taskmaster skill and command; unless you provide both yourself, fix this and run install again.',
                           file=sys.stderr)
-            if not cbm_step():
+            if not cbm_ready:
                 print('WARNING: TokenMiser is installed, but the CBM step is incomplete (see the CBM lines above). Fix the cause '
                       'and run install --install-cbm again.', file=sys.stderr)
                 return 1

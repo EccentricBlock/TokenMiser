@@ -603,6 +603,24 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.assertIn('it exited 1', out)
         self.assertNotIn('Register it with', out)
 
+    def test_summary_names_what_both_optional_steps_wrote(self):
+        import test_cbm_setup as cbm
+        data = cbm.archive()
+        fixture = self.temp / 'release.tar.gz'
+        fixture.write_bytes(data)
+        with open(self.src / 'scripts/cbm_setup.py', 'a') as stream:
+            stream.write(cbm.OVERRIDES % (cbm.sha(data), len(data), cbm.sha(cbm.BINARY)))
+        binary = self.home / '.local/bin/codebase-memory-mcp'
+        for status, sentence in (
+                ('0', "Global files were changed by taskmaster's own installer. Outside the target, --install-cbm wrote {}."),
+                ('1', "Outside the target, --install-cbm wrote {}. taskmaster's installer ran; it exited 1,")):
+            with self.subTest(status=status):
+                binary.unlink(missing_ok=True)
+                out = self.cli('install', '--install-cbm', FIXTURE_ARCHIVE=str(fixture), FAKE_INSTALLER_EXIT=status)
+                self.assertIn(sentence.format(binary), out)
+                self.assertNotIn('untouched', out)
+                self.assertNotIn('changed only', out)
+
     def test_the_installers_registration_advice_is_countermanded(self):
         out = self.cli('install')
         self.assertIn('skip', out[out.index('running `'):])

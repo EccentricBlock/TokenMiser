@@ -29,7 +29,14 @@ M = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(M)
 
 NAME = 'codebase-memory-mcp'
-BINARY = b'#!/bin/sh\necho fixture\n'
+# The fixture executable records how it was called; FIXTURE_CBM_EXIT makes it fail.
+BINARY = (b'#!/bin/sh\n'
+          b'printf "%s|%s|%s|%s\\n" "$*" "$PWD" "${CBM_CACHE_DIR-}" "${CBM_RUNTIME_DIR-}" >> "$HOME/cbm-calls"\n'
+          b'env > "$HOME/cbm-env"\n'
+          b'exit "${FIXTURE_CBM_EXIT:-0}"\n')
+ENTRY = {'type': 'stdio', 'command': '${HOME}/.local/bin/' + NAME, 'args': ['--ui=false'],
+         'env': {'CBM_CACHE_DIR': '.codebase-memory', 'CBM_RUNTIME_DIR': '.codebase-memory/run'}}
+DIRECTORIES = dict(ENTRY['env'])
 
 
 def archive(members=((NAME, BINARY), ('LICENSE', b'MIT\n'), ('install.sh', b'exit 9\n')), links=()):
@@ -56,7 +63,7 @@ def pins(data, binary=BINARY):
 
 class Temp(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
+        temp = tempfile.TemporaryDirectory(dir='/tmp')    # short: CBM limits the length of a project path
         self.addCleanup(temp.cleanup)
         self.temp = Path(temp.name).resolve()
         self.home = self.temp / 'home'
@@ -176,6 +183,36 @@ class BinaryTests(Temp):
             self.install(archive(), binary=b'something else')
         self.assertEqual([], self.left())
 
+    def test_created_parent_directories_are_not_group_writable(self):
+        for mask, mode in ((0o002, 0o755), (0o077, 0o700)):
+            with self.subTest(mask=oct(mask)):
+                shutil.rmtree(self.home / '.local', ignore_errors=True)
+                previous = os.umask(mask)
+                try:
+                    self.install(archive())
+                    self.assertEqual(mask, os.umask(mask))    # the process umask is put back
+                finally:
+                    os.umask(previous)
+                for directory in (self.home / '.local', self.dest.parent):
+                    self.assertEqual(mode, stat.S_IMODE(directory.stat().st_mode), directory)
+
+    def test_a_root_owned_sticky_directory_is_accepted_and_one_that_cannot_be_written_is_not(self):
+        # CBM 0.13.0 starts with /var/tmp (root, 1777) as its runtime directory, and not with /usr. Only stat calls.
+        def problems(value):
+            return M.start_problems(self.temp, {'env': {'CBM_RUNTIME_DIR': value}}, False)
+        self.assertEqual([], problems('/var/tmp'))
+        if os.getuid():
+            self.assertIn('not a directory of yours', ' '.join(problems('/usr')))
+
+    def test_a_setting_command_that_hangs_is_reported(self):
+        api = unittest.mock.Mock(display=str)
+        entry = {'command': NAME, 'args': []}
+        with patch.object(M.subprocess, 'run', side_effect=subprocess.TimeoutExpired(NAME, M.COMMAND_TIMEOUT)) as run, \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            self.assertFalse(M.web_ui(api, self.temp, NAME, entry, self.dest, sha(BINARY), False, []))
+        self.assertEqual(M.COMMAND_TIMEOUT, run.call_args.kwargs['timeout'])
+        self.assertIn('did not finish within 60 seconds', output.getvalue())
+
     def test_publish_never_replaces(self):
         source = self.temp / 'source'
         source.write_bytes(BINARY)
@@ -247,10 +284,23 @@ class CommandTests(Temp):
     def installed(self):
         return (self.target / '.claude/tokenmiser-install.json').is_file()
 
+    def calls(self):
+        log = self.home / 'cbm-calls'
+        return [line.split('|') for line in log.read_text().splitlines()] if log.exists() else []
+
+    def cbm_files(self):
+        return sorted(p.relative_to(self.target).as_posix() for p in (self.target / '.codebase-memory').rglob('*'))
+
+    def git(self, *args, cwd=None):
+        env = {'HOME': str(self.home), 'PATH': '/usr/bin:/bin', 'GIT_CONFIG_NOSYSTEM': '1'}
+        return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *args],
+                              cwd=cwd or self.target, env=env, capture_output=True, text=True, check=True,
+                              timeout=60).stdout
+
     def test_install_then_repeat_then_uninstall(self):
         output = self.cli('install', '--install-cbm')
         self.assertEqual(BINARY, self.dest.read_bytes())
-        self.assertEqual({NAME: {'type': 'stdio', 'command': '${HOME}/.local/bin/' + NAME, 'args': []}}, self.servers())
+        self.assertEqual({NAME: ENTRY}, self.servers())
         self.assertNotIn(str(self.home), self.mcp.read_text())
         self.assertEqual(1, len(self.requests()))
         self.assertIn('not on PATH', output)
@@ -271,13 +321,87 @@ class CommandTests(Temp):
 
     def test_dry_run_and_check_neither_download_nor_write(self):
         output = self.cli('install', '--install-cbm', '--dry-run')
-        self.assertIn('would download https://github.com/', output)
-        self.assertIn('would add', output)
+        for text in ('would download https://github.com/', 'would add', 'would create .codebase-memory/run/.gitkeep',
+                     'would turn the web UI off', 'Dry run: no files changed.'):
+            self.assertIn(text, output)
+        self.assertNotIn('WARNING: the CBM_RUNTIME_DIR', output)
         self.assertEqual([], list(self.target.iterdir()))
         self.cli('install')
         self.assertIn('is not installed', self.cli('check', '--install-cbm', expected=1))
         self.assertEqual([], list(self.home.iterdir()))
         self.assertFalse(self.mcp.exists())
+        self.assertFalse((self.target / '.codebase-memory').exists())
+
+    def test_a_new_entry_gets_its_directories_and_the_web_ui_is_turned_off(self):
+        output = self.cli('install', '--install-cbm')
+        self.assertEqual({NAME: ENTRY}, self.servers())
+        self.assertEqual(['.codebase-memory/.gitignore', '.codebase-memory/run', '.codebase-memory/run/.gitkeep'],
+                         self.cbm_files())
+        self.assertEqual([['config set ui_enabled false', str(self.target), *DIRECTORIES.values()]], self.calls())
+        self.assertIn('change "--ui=false" to "--ui=true"', output)
+
+    def test_the_summary_counts_and_names_what_the_cbm_step_wrote(self):
+        self.cli('install')
+        output = self.cli('install', '--install-cbm')
+        # .mcp.json, .codebase-memory/.gitignore and run/.gitkeep
+        self.assertIn(f'install: 3 file(s) changed. Outside the target, --install-cbm wrote {self.dest}. ', output)
+        self.assertNotIn('Global files untouched', output)
+        self.assertLess(output.index('CBM: '), output.index('file(s) changed'))
+        self.assertIn('install: 0 file(s) changed. Global files untouched.', self.cli('install', '--install-cbm'))
+
+    def test_the_directories_keep_the_cache_out_of_git_and_reach_a_fresh_clone(self):
+        self.git('init', '-q')
+        self.cli('install', '--install-cbm')
+        cache = self.target / '.codebase-memory'
+        for name in ('_config.db', 'project.db', 'logs/daemon.log', 'run/cbm-daemon-1/x.lock'):
+            (cache / name).parent.mkdir(parents=True, exist_ok=True)
+            (cache / name).write_bytes(b'x')
+        self.git('add', '-A')
+        self.assertEqual(['.codebase-memory/.gitignore', '.codebase-memory/run/.gitkeep'],
+                         self.git('ls-files', '.codebase-memory').split())
+        self.git('commit', '-qm', 'x')
+        clone = self.temp / 'clone'
+        self.git('clone', '-q', str(self.target), str(clone), cwd=self.temp)
+        self.assertTrue((clone / '.codebase-memory/run').is_dir())
+
+    def test_existing_files_of_the_cache_directory_are_not_replaced(self):
+        (self.target / '.codebase-memory/run').mkdir(parents=True)
+        ignore, keep = self.target / '.codebase-memory/.gitignore', self.target / '.codebase-memory/run/.gitkeep'
+        ignore.write_bytes(b'mine\n')
+        keep.write_bytes(b'also mine')
+        self.assertIn('already exists and was left as it is', self.cli('install', '--install-cbm'))
+        self.assertEqual((b'mine\n', b'also mine'), (ignore.read_bytes(), keep.read_bytes()))
+
+    def test_a_linked_cache_directory_is_refused_before_the_download(self):
+        elsewhere = self.temp / 'elsewhere'
+        elsewhere.mkdir()
+        (self.target / '.codebase-memory').symlink_to(elsewhere)
+        self.assertIn('Unsafe directory', self.cli('install', '--install-cbm', expected=1))
+        self.assertEqual([], list(elsewhere.iterdir()))
+        self.assertEqual([], self.requests())
+        self.assertFalse(self.mcp.exists())
+
+    def test_a_failed_ui_setting_leaves_the_step_incomplete(self):
+        output = self.cli('install', '--install-cbm', expected=1, FIXTURE_CBM_EXIT='3')
+        self.assertIn('could not turn the web UI off', output)
+        self.assertIn('exited 3', output)
+        self.assertIn('CBM step is incomplete', output)
+        self.assertEqual({NAME: ENTRY}, self.servers())
+
+    def test_the_longest_project_path_that_cbm_can_start_in(self):
+        # <project>/.codebase-memory/run/cbm-daemon-<uid> may take 81 bytes: CBM 0.13.0 fails at 82.
+        longest = 81 - len(f'/.codebase-memory/run/cbm-daemon-{os.getuid()}')
+        for length, expected in ((longest, 0), (longest + 1, 1)):
+            with self.subTest(length=length):
+                self.target = self.temp / ('p' * (length - len(str(self.temp)) - 1))
+                self.assertEqual(length, len(str(self.target)))
+                self.target.mkdir()
+                self.mcp = self.target / '.mcp.json'
+                (self.home / 'cbm-calls').unlink(missing_ok=True)
+                output = self.cli('install', '--install-cbm', expected=expected)
+                self.assertEqual(bool(expected), 'too long for its Unix socket' in output)
+                self.assertEqual(expected, len(self.calls()) ^ 1)
+                self.cli('check', '--install-cbm', expected=expected)
 
     def test_other_actions_refuse_the_flag(self):
         for args in (('uninstall',), ('list',), ('upgrade',), ('add', '--agents', 'reviewer')):
@@ -333,27 +457,185 @@ class CommandTests(Temp):
         self.cli('install', '--install-cbm', '--mcp-server', 'graph')
         self.assertEqual(['graph'], list(self.servers()))
 
-    def conflicting(self, **env):
+    def existing(self, command=NAME, args=(), **env):
         # The shape a harness may already have: a bare command and its own CBM directories.
-        original = json.dumps({'mcpServers': {NAME: {'type': 'stdio', 'command': NAME, 'args': [], 'env': env}}},
-                              indent=2).encode()
+        entry = {'type': 'stdio', 'command': command, 'args': list(args), 'env': env}
+        original = json.dumps({'mcpServers': {NAME: entry}}, indent=2).encode()
         self.mcp.write_bytes(original)
         return original
 
+    def test_an_existing_entry_for_this_executable_is_left_and_set_up(self):
+        for command in (NAME, '${HOME}/.local/bin/' + NAME, str(self.dest)):
+            with self.subTest(command=command):
+                shutil.rmtree(self.target / '.codebase-memory', ignore_errors=True)
+                (self.home / 'cbm-calls').unlink(missing_ok=True)
+                original = self.existing(command, **DIRECTORIES)
+                output = self.cli('install', '--install-cbm', PATH=f'{self.dest.parent}:/usr/bin:/bin')
+                self.assertEqual(original, self.mcp.read_bytes())
+                self.assertIn('runs this executable; it is left as it is', output)
+                self.assertNotIn('would add', output)
+                self.assertTrue((self.target / '.codebase-memory/run/.gitkeep').is_file())
+                self.assertEqual([['config set ui_enabled false', str(self.target), *DIRECTORIES.values()]],
+                                 self.calls())
+                # Without --ui=false in the entry, a fresh clone has no cache that holds the setting.
+                self.assertIn('config set ui_enabled true', output)
+                self.assertIn('fresh clone', output)
+                self.cli('check', '--install-cbm')
+
+    def test_check_fails_while_the_entry_cannot_start(self):
+        original = self.existing(**DIRECTORIES)
+        self.cli('install')
+        self.dest.parent.mkdir(parents=True)
+        self.dest.write_bytes(BINARY)
+        self.dest.chmod(0o755)
+        run = self.target / '.codebase-memory/run'
+        output = self.cli('check', '--install-cbm', expected=1)
+        for text in ('does not exist', f'mkdir -p -m 700 {run}', 'not on PATH'):
+            self.assertIn(text, output)
+        self.assertFalse(run.parent.exists())
+        self.assertEqual([], self.calls())
+        self.assertNotIn('not on PATH', self.cli('check', '--install-cbm', expected=1,
+                                                 PATH=f'{self.dest.parent}:/usr/bin:/bin'))
+        self.assertNotIn('WARNING: the CBM_RUNTIME_DIR', self.cli('install', '--install-cbm'))
+        self.cli('check', '--install-cbm')
+        self.assertEqual(original, self.mcp.read_bytes())
+
     def test_a_conflicting_entry_is_left_and_shown(self):
-        original = self.conflicting(CBM_CACHE_DIR='.codebase-memory', CBM_RUNTIME_DIR='.codebase-memory/run')
+        original = self.existing('/opt/bin/' + NAME, **DIRECTORIES)
         output = self.cli('install', '--install-cbm')
         self.assertEqual(original, self.mcp.read_bytes())
         self.assertEqual(BINARY, self.dest.read_bytes())
-        run = self.target / '.codebase-memory/run'
-        for text in ('left unchanged', 'existing:', 'would add:', '${HOME}', 'does not exist', f'mkdir -p -m 700 {run}',
-                     'not on PATH'):
+        for text in ('left unchanged', 'existing:', 'would add:', '${HOME}', 'web UI setting was not changed'):
             self.assertIn(text, output)
-        self.assertFalse(run.parent.exists())
-        self.cli('check', '--install-cbm')
-        self.assertNotIn('not on PATH', self.cli('check', '--install-cbm', PATH=f'{self.dest.parent}:/usr/bin:/bin'))
-        run.mkdir(parents=True)
-        self.assertNotIn('WARNING: the CBM_RUNTIME_DIR', self.cli('install', '--install-cbm'))
+        # Its directories are the target's own, so they are set up; its executable's settings are not touched.
+        self.assertTrue((self.target / '.codebase-memory/run/.gitkeep').is_file())
+        self.assertEqual([], self.calls())
+
+    def assert_not_run(self, output):
+        self.assertEqual([], self.calls())
+        self.assertIn('WARNING: the web UI was not turned off', output)
+        self.assertRegex(output, r'To do it yourself.*: cd .* config set ui_enabled false')
+
+    def test_the_setting_command_is_not_run_on_other_directories(self):
+        (self.temp / 'elsewhere').mkdir()
+        (self.temp / 'runtime').mkdir(mode=0o700)
+        own = DIRECTORIES['CBM_RUNTIME_DIR']
+        for env in ({'CBM_CACHE_DIR': '.', 'CBM_RUNTIME_DIR': own}, {'CBM_CACHE_DIR': '..'},
+                    {'CBM_CACHE_DIR': '${HOME}'}, {'CBM_CACHE_DIR': str(self.temp / 'elsewhere')},
+                    {'CBM_CACHE_DIR': '.codebase-memory/../..'}, {'CBM_CACHE_DIR': '.codebase-memory/sub'},
+                    {'CBM_CACHE_DIR': '.codebase-memory', 'CBM_RUNTIME_DIR': str(self.temp / 'runtime')}):
+            with self.subTest(env=env):
+                self.existing(**env)
+                self.assert_not_run(self.cli('install', '--install-cbm'))
+                self.assert_not_run_on_dry_run()
+
+    def assert_not_run_on_dry_run(self):
+        output = self.cli('install', '--install-cbm', '--dry-run')
+        self.assertIn('WARNING: the web UI was not turned off', output)
+        self.assertNotIn('would turn the web UI off', output)
+
+    def test_an_inherited_cache_directory_is_held_to_the_same_rule(self):
+        self.mcp.write_text(json.dumps({'mcpServers': {NAME: {'command': NAME}}}))
+        self.assert_not_run(self.cli('install', '--install-cbm', CBM_CACHE_DIR=str(self.temp / 'mine')))
+
+    def test_a_linked_cache_directory_or_database_is_not_written_through(self):
+        cache = self.target / '.codebase-memory'
+        victim = self.temp / 'victim'
+        victim.write_bytes(b'keep')
+        cache.mkdir()
+        database = cache / '_config.db'
+        for plant in (lambda: database.symlink_to(victim), lambda: os.link(victim, database),
+                      lambda: database.symlink_to(self.temp / 'absent'), lambda: database.mkdir()):
+            plant()
+            with self.subTest(mode=database.lstat().st_mode):
+                self.assert_not_run(self.cli('install', '--install-cbm'))
+                self.assertEqual(b'keep', victim.read_bytes())
+            database.rmdir() if database.is_dir() and not database.is_symlink() else database.unlink()
+        shutil.rmtree(cache)
+        (self.temp / 'elsewhere').mkdir()
+        cache.symlink_to(self.temp / 'elsewhere')
+        self.existing(CBM_CACHE_DIR='.codebase-memory')    # no runtime directory, so nothing else refuses the link
+        self.assert_not_run(self.cli('install', '--install-cbm'))
+
+    def test_the_setting_command_runs_on_the_two_expected_caches(self):
+        account = '${HOME}/.cache/' + NAME
+        (self.target / '.codebase-memory').mkdir()
+        (self.target / '.codebase-memory/_config.db').write_bytes(b'')
+        for env in ({'CBM_CACHE_DIR': '.codebase-memory'}, {'CBM_CACHE_DIR': str(self.target / '.codebase-memory')},
+                    {'CBM_CACHE_DIR': account}, {'CBM_CACHE_DIR': account, **{'CBM_RUNTIME_DIR': '.codebase-memory/run'}}):
+            with self.subTest(env=env):
+                (self.home / 'cbm-calls').unlink(missing_ok=True)
+                self.existing(**env)
+                self.cli('install', '--install-cbm')
+                self.assertEqual(1, len(self.calls()))
+
+    def test_a_world_writable_runtime_path_is_not_ready(self):
+        self.cli('install', '--install-cbm')
+        run, cache = self.target / '.codebase-memory/run', self.target / '.codebase-memory'
+        # As CBM 0.13.0 does: group bits are accepted, and it sets its cache directory to 0700 itself.
+        for directory, mode, expected in ((run, 0o775, 0), (run, 0o770, 0), (run, 0o777, 1), (run, 0o702, 1),
+                                          (run, 0o1777, 1), (run, 0o500, 1), (cache, 0o777, 0),
+                                          (self.target, 0o777, 1)):
+            with self.subTest(directory=directory.name, mode=oct(mode)):
+                previous = stat.S_IMODE(directory.stat().st_mode)
+                directory.chmod(mode)
+                try:
+                    output = self.cli('check', '--install-cbm', expected=expected)
+                finally:
+                    directory.chmod(previous)
+                self.assertEqual(bool(expected), 'cannot start' in output, output)
+
+    def test_an_install_on_an_unusable_runtime_directory_is_incomplete(self):
+        (self.target / '.codebase-memory/run').mkdir(parents=True)
+        (self.target / '.codebase-memory/run').chmod(0o777)
+        output = self.cli('install', '--install-cbm', expected=1)
+        self.assertIn('is world-writable', output)
+        self.assertEqual([], self.calls())
+
+    def test_a_bare_name_is_claimed_only_when_path_leads_to_this_executable(self):
+        other = self.temp / 'bin'
+        other.mkdir()
+        (other / NAME).write_bytes(b'#!/bin/sh\n')
+        (other / NAME).chmod(0o755)
+        local = f'{self.dest.parent}:/usr/bin:/bin'
+        for path, env, claimed in ((local, {}, True), ('/usr/bin:/bin', {}, False), (f'{other}:{local}', {}, False),
+                                   (local, {'PATH': str(other)}, False)):
+            with self.subTest(path=path, env=env):
+                self.existing(**env, **DIRECTORIES)
+                output = self.cli('install', '--install-cbm', PATH=path)
+                self.assertEqual(claimed, 'runs this executable' in output, output)
+                self.assertEqual(not claimed, 'PATH decides' in output, output)
+                self.assertIn('left as it is', output)
+                self.assertNotIn('would add', output)
+
+    def test_nothing_else_of_a_shared_entry_reaches_the_executable(self):
+        self.existing(TOKENMISER_FIXTURE_FOREIGN='from-the-file', LD_LIBRARY_PATH='/nonexistent', **DIRECTORIES)
+        self.cli('install', '--install-cbm')
+        seen = (self.home / 'cbm-env').read_text()
+        self.assertIn('CBM_CACHE_DIR=.codebase-memory\n', seen)
+        self.assertNotIn('from-the-file', seen)
+        self.assertNotIn('LD_LIBRARY_PATH', seen)
+
+    def test_an_entry_elsewhere_with_a_missing_runtime_directory_is_incomplete(self):
+        self.existing(CBM_RUNTIME_DIR='elsewhere/run')
+        output = self.cli('install', '--install-cbm', expected=1)
+        self.assertIn('does not exist', output)
+        self.assertIn('CBM step is incomplete', output)
+        self.assertFalse((self.target / 'elsewhere').exists())
+        self.assertFalse((self.target / '.codebase-memory').exists())
+        self.assertEqual([], self.calls())
+
+    def test_an_entry_with_the_default_directories_has_the_ui_setting_written_to_the_account_cache(self):
+        self.mcp.write_text(json.dumps({'mcpServers': {NAME: {'command': NAME}}}))
+        output = self.cli('install', '--install-cbm')
+        self.assertEqual([['config set ui_enabled false', str(self.target), '', '']], self.calls())
+        self.assertIn(f'{self.dest}, {self.home}/.cache/{NAME}. ', output)
+        self.assertFalse((self.target / '.codebase-memory').exists())
+
+    def test_an_entry_that_asks_for_the_web_ui_keeps_it(self):
+        self.existing(args=['--ui=true'], **DIRECTORIES)
+        self.assertIn('the web UI stays on', self.cli('install', '--install-cbm'))
+        self.assertEqual([], self.calls())
 
     def test_the_runtime_warning_is_only_for_a_missing_directory(self):
         self.cli('install')
@@ -366,10 +648,11 @@ class CommandTests(Temp):
                               ('${XDG_RUNTIME_DIR}/cbm', False), ('absent', True), (str(self.temp / 'absent'), True),
                               ('${HOME}/absent', True)):
             with self.subTest(value=value):
-                self.conflicting(CBM_RUNTIME_DIR=value)
-                self.assertEqual(warned, 'does not exist' in self.cli('check', '--install-cbm'))
+                self.existing(CBM_RUNTIME_DIR=value)
+                output = self.cli('check', '--install-cbm', expected=int(warned))
+                self.assertEqual(warned, 'does not exist' in output)
 
-    def test_environment_and_header_values_are_never_printed(self):
+    def test_only_the_cbm_directories_of_an_entry_are_printed(self):
         secret = 'sk-do-not-print'
         for entry in ({'command': NAME, 'env': {'API_TOKEN': secret}},
                       {'type': 'http', 'url': 'https://example.invalid', 'headers': {'Authorization': secret}},
@@ -378,8 +661,15 @@ class CommandTests(Temp):
                 self.mcp.write_text(json.dumps({'mcpServers': {NAME: entry}}))
                 output = self.cli('install', '--install-cbm')
                 self.assertNotIn(secret, output)
-                self.assertIn('left unchanged', output)
-        self.assertIn('"API_TOKEN": "<redacted>"', M.shown({'env': {'API_TOKEN': secret}}))
+                self.assertRegex(output, 'left (unchanged|as it is)')
+        printed = M.shown({'env': {'API_TOKEN': secret, 'CBM_CACHE_DIR': '.codebase-memory',
+                                   'CBM_RUNTIME_DIR': '/run/x', 'XDG_CACHE_HOME': secret},
+                           'headers': {'CBM_CACHE_DIR': secret}})
+        self.assertEqual({'env': {'API_TOKEN': '<redacted>', 'CBM_CACHE_DIR': '.codebase-memory',
+                                  'CBM_RUNTIME_DIR': '/run/x', 'XDG_CACHE_HOME': '<redacted>'},
+                          'headers': {'CBM_CACHE_DIR': '<redacted>'}}, json.loads(printed))
+        self.assertEqual({'env': {'CBM_CACHE_DIR': '<redacted>'}},
+                         json.loads(M.shown({'env': {'CBM_CACHE_DIR': [secret]}})))
 
     def test_no_second_cbm_entry_under_another_name(self):
         original = json.dumps({'mcpServers': {'graph': {'command': '/opt/bin/' + NAME}}}).encode()

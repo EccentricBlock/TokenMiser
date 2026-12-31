@@ -44,6 +44,12 @@ The lock excludes cooperating installers, not hostile writers. Files are replace
 - Planning range/record/JSON limit: narrow the corpus or increase bounded page size; preserve partial gaps, then reconcile independently. Never submit a FIFO, symlink or oversized ledger.
 - Advanced-tier authority absent: return a decision request with prior attempts and next check; do not spend Opus tokens by assuming that being a parent grants approval.
 
+## CBM download (`--install-cbm`)
+
+- **`secure daemon endpoint could not be created`.** The `CBM_RUNTIME_DIR` directory is missing or world-writable, or its path is too long for a Unix socket. `install.py check --install-cbm` names a missing directory and a long path; see [start-up limits](cbm-installation.md#optional-pinned-download-with-the-installer).
+- **The graph is empty.** Nothing is indexed automatically: [index a repository](cbm-installation.md#index-before-use).
+- **Leftover temporary files.** A run killed by SIGTERM or SIGKILL cannot clean up. It can leave `~/.local/bin/.tokenmiser-cbm-*` (a copy of the executable) and a `tokenmiser-cbm-*` directory in `$TMPDIR` or `/tmp` (the downloaded archive). Nothing reads them. Delete them once no installer is running, after checking that they are yours, then run `install --install-cbm` again.
+
 ## CBM host provisioning
 
 Use [CBM operations and recovery](cbm-operations.md) for trusted status, native lifecycle, configuration collisions and safe removal. For an executable/path or optional capability failure, inspect native output; no version or permission preflight is required. Never change repository permissions, delete caches or force takeover. Old inactive unapproved staging may be detached with the explicit `transition --confirm`; approved or modified staging needs original owning recovery/removal. Hardened leases, compatibility and intent recovery are still documented for `--hardened` users.

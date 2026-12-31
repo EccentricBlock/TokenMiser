@@ -19,7 +19,7 @@
 | `skills/tokenmiser-tasks/` | Main-thread workflow skill and its three references; rendered only with the `tasks` group, from the skills directory rather than `templates/` |
 | `SKILL.md`, `references/` | Explicit chat management and progressive command references |
 | `scripts/cbm.py` | Public CBM dispatch and retained hardened control plane |
-| `scripts/cbm_setup.py` | `install.py --install-cbm` only: the pinned CBM version, sizes and SHA-256, the download, binary publication and the `.mcp.json` entry; loaded by `install.py` only for that option. To move the pin, take the digests from both the GitHub asset digests and `checksums.txt`, hash the extracted executables, and recheck the entry against the new release |
+| `scripts/cbm_setup.py` | `install.py --install-cbm` only: the pinned CBM version, sizes and SHA-256, the download, binary publication, the `.mcp.json` entry, the `.codebase-memory` set-up files and the web UI setting; loaded by `install.py` only for that option. To move the pin, take the digests from both the GitHub asset digests and `checksums.txt`, hash the extracted executables, and recheck the entry, the web UI setting, the start-up limits and the socket path limit against the new release ([last observations](runtime-validation.md#2026-12-31-cbm-0130-observations---install-cbm)) |
 | `scripts/cbm_trusted.py` | Trusted/external native integration, advisory inventory, client merge, startup and staged transition |
 | `templates/delegation.md` | Shared role routing (including unavailable-role map), handoff and incident policy |
 | `templates/runtime-skill.md` | Both explicit investigation commands |

@@ -15,21 +15,53 @@ python3 -B "$INSTALLER" install --target "$HARNESS" --install-cbm
 python3 -B "$INSTALLER" check --target "$HARNESS" --install-cbm               # no download, no writes
 ```
 
-- **What is fetched.** Upstream [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) (MIT) v0.13.0, the static `linux-amd64-portable` or `linux-arm64-portable` archive. The static build was chosen because the other amd64 build of this release needs glibc 2.43. Other systems and architectures are refused before anything is written.
-- **Checks.** HTTPS only, including redirects; a 30-second timeout on each socket operation, and a 900-second limit that is checked only between reads, so the total time can exceed it; the archive must have the pinned size and SHA-256 before it is opened; only the `codebase-memory-mcp` member is extracted, and it must have its own pinned SHA-256. The pins are in `scripts/cbm_setup.py`. They show that the file is the one the pins were taken from, not that upstream is trustworthy; the upstream signature bundles are not verified. Nothing from the archive is executed, including its `install.sh`.
-- **Binary.** Installed as `~/.local/bin/codebase-memory-mcp`, mode 0755. A file already there with the pinned content counts as installed; anything else, including a link or another version, is never overwritten, and `.mcp.json` is then left alone too. A world-writable or foreign-owned `~/.local/bin` is refused.
+- **What is fetched.** Upstream [DeusData/codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) (MIT) v0.13.0, the static `linux-amd64-portable` or `linux-arm64-portable` archive (x86_64 or arm64 hosts). The static build was chosen because the other amd64 build of this release needs glibc 2.43. Other systems and architectures are refused before anything is written.
+- **Checks.** HTTPS only, including redirects; a 30-second timeout on each socket operation, and a 900-second limit that is checked only between reads, so the total time can exceed it; the archive must have the pinned size and SHA-256 before it is opened; only the `codebase-memory-mcp` member is extracted, and it must have its own pinned SHA-256. The pins are in `scripts/cbm_setup.py`. They show that the file is the one the pins were taken from, not that upstream is trustworthy; the upstream signature bundles are not verified. The archive's `install.sh` is never run. The verified executable is run only for the [web UI setting](#web-ui).
+- **Binary.** Installed as `~/.local/bin/codebase-memory-mcp`, mode 0755; directories created for it are not group-writable. A file already there with the pinned content counts as installed; anything else, including a link or another version, is never overwritten, and `.mcp.json` is then left alone too. A world-writable or foreign-owned `~/.local/bin` is refused.
 - **`.mcp.json`.** When the target has no entry under the configured registration name (`codebase-memory-mcp` unless `--mcp-server` says otherwise), this one is added and the other content is kept (indentation, line endings and the final newline too; other layout is normalised):
 
   ```json
-  {"type": "stdio", "command": "${HOME}/.local/bin/codebase-memory-mcp", "args": []}
+  {"type": "stdio", "command": "${HOME}/.local/bin/codebase-memory-mcp", "args": ["--ui=false"],
+   "env": {"CBM_CACHE_DIR": ".codebase-memory", "CBM_RUNTIME_DIR": ".codebase-memory/run"}}
   ```
 
-  `.mcp.json` is usually committed and shared, so the entry holds no account path and sets no CBM directory: CBM uses its own per-user cache and runtime locations, shared by all projects. Each person who uses the file needs the binary at that path. An identical entry is left as it is. A different one is never changed; the installer prints both, showing only the names of `env` and `headers` entries (other fields, such as `args` and `url`, are printed as written). An entry under another name that already runs `codebase-memory-mcp` gets no duplicate. A linked, invalid or unexpected `.mcp.json` is left unchanged and stops the step before any download.
-- **Existing entry with a runtime directory.** CBM 0.13.0 does not start when `CBM_RUNTIME_DIR` names a directory that does not exist, relative or absolute (a relative one resolves against the project directory). An existing directory works, as does an empty value. A very long path also fails, because of the Unix socket length limit. When a differing entry names a missing directory, the installer says so and gives the `mkdir -p -m 700` command. It does not create it: the path comes from an entry that is not TokenMiser's and can point anywhere. Values with variables other than `${HOME}` are not checked.
-- **PATH.** An entry or command that names only `codebase-memory-mcp` needs `~/.local/bin` on the `PATH` of the process that starts it; the installer says when it is not on its own.
-- **Result and removal.** If the step fails, the TokenMiser files stay installed, the command exits 1 and you can run it again. `uninstall` leaves the binary and the entry: the binary serves every project of the account and the entry is in a shared file. Remove them by hand. The step neither starts CBM nor indexes anything.
+  `.mcp.json` is usually committed and shared, so the entry holds no account path. The two directories are relative to the project, so each checkout has its own cache and daemon. Each person who uses the file needs the binary at that path.
+- **An existing entry is never edited.** An identical one is reported as present. One that runs this executable (a path to the pinned content) or names it bare (`codebase-memory-mcp`) is reported as left as it is. For a bare name the installer says it runs this executable only when its own `PATH` leads there and the entry sets no `PATH`; otherwise `PATH` decides. For any other, the installer prints it and the entry it would have added. It shows only the names of `env` and `headers` entries, except the values of `CBM_CACHE_DIR` and `CBM_RUNTIME_DIR`; other fields, such as `args` and `url`, are printed as written. An entry under another name that already runs `codebase-memory-mcp` gets no duplicate. A linked, invalid or unexpected `.mcp.json` is left unchanged and stops the step before any download.
+- **Cache directory.** When the entry, new or existing, has `CBM_RUNTIME_DIR` at the target's `.codebase-memory/run`, `install` creates `run/.gitkeep` and `.codebase-memory/.gitignore`, each only if absent. CBM does not create `run/` and does not start without it; `.gitkeep` carries it into fresh clones. The `.gitignore` keeps everything in `.codebase-memory` out of Git except itself and `run/.gitkeep`. Commit both. A `.gitignore` you already have there is left as it is, so check that it excludes the cache. If your other ignore rules exclude `.codebase-memory/`, add an exception, or fresh clones lack `run/`. Anything else you want to commit from that directory needs `git add -f`. A linked `.codebase-memory` is refused.
+- **Start-up limits.** CBM 0.13.0 does not start when `CBM_RUNTIME_DIR` names a directory that does not exist (a relative one resolves against the project directory) or that you cannot write to, or when it or a directory above it is world-writable (a root-owned sticky directory such as `/tmp` is accepted, and so are group-writable ones). It also does not start when the runtime path is too long for a Unix socket: with the directories above and a four-digit user ID, the resolved project path can be at most 44 characters. Relative values and symbolic links do not help. CBM itself then says only `secure daemon endpoint could not be created`. For any of these, the installer warns, reports the step as incomplete and `check` exits 1. Use a shorter project path, or set `CBM_RUNTIME_DIR` in the entry to a short directory of mode 0700. For an entry elsewhere that names a missing directory, it gives the `mkdir -p -m 700` command and does not create it. Values with variables other than `${HOME}` are not checked.
+- **PATH.** An entry or command that names only `codebase-memory-mcp` needs `~/.local/bin` on the `PATH` of the process that starts it. The installer prints a notice when `~/.local/bin` is not on its own `PATH`.
+- **Result and removal.** If the step fails, the TokenMiser files stay installed, the command exits 1 and you can run it again. `uninstall` leaves the binary, the entry and `.codebase-memory`: the binary serves every project of the account and the entry is in a shared file. Remove them by hand.
 
-The hardened control plane refuses a binary below a group- or world-writable directory, which `~/.local` is on some hosts with umask 0002.
+### Web UI
+
+CBM 0.13.0 serves a graph web UI on `127.0.0.1:9749` by default, without being asked. The setting is stored in each cache directory. `install --install-cbm` turns it off in two ways: the entry it writes has `--ui=false`, and it runs `codebase-memory-mcp config set ui_enabled false` (60-second timeout) on the cache of the entry in effect, new or existing, when that entry runs the pinned executable or names it bare.
+
+The command runs only when all of these hold, after resolving links: the cache is the target's own `.codebase-memory` or the default `~/.cache/codebase-memory-mcp`; `CBM_RUNTIME_DIR`, if set, is the target's `.codebase-memory/run`; and `_config.db` in the cache is absent or a regular file with a single link. Otherwise the installer says why, prints the command for you to run after checking the paths, and leaves the setting alone.
+
+To turn it on again, change `--ui=false` to `--ui=true` in the entry's `args` and restart the client. For an entry without the argument, run the `config set ui_enabled true` command that the installer prints.
+
+Not covered:
+
+- **Fresh clone.** It has no cache, so with the written entry the UI still listens for about a second on the first start, until the argument takes effect. `codebase-memory-mcp cli` and `daemon start` take no such argument: run there before any client session, for example by an indexing script, they serve the UI, `daemon start` until a client session with `--ui=false` or `daemon stop`. Run `install --install-cbm` in the clone first to close both.
+- **Existing entry without `--ui=false`.** The UI is off only in caches where `install --install-cbm` ran. A fresh clone serves it until then.
+- **Entries the installer does not change:** another executable, a cache or runtime directory other than those above, a CBM directory named with a variable other than `${HOME}`, a linked `_config.db`, `--ui=true` in `args`, or an entry that cannot start. The installer says which applies.
+
+`check` runs nothing, so it does not verify the setting.
+
+### Index before use
+
+The graph has no content until a repository is indexed; `auto_index` is off by default. After restarting the harness session, ask the agent to index an authorised repository with `index_repository`, or run it yourself with the directories of the entry:
+
+```bash
+cd "$HARNESS" && CBM_CACHE_DIR=.codebase-memory CBM_RUNTIME_DIR=.codebase-memory/run \
+  "$HOME/.local/bin/codebase-memory-mcp" cli index_repository --repo-path /absolute/path/to/repository --mode fast
+```
+
+### Keep it apart from `cbm.py`
+
+This download and the [trusted integration](#trusted-host-installation-default-when-enabled) of `cbm.py` are separate. `cbm.py status` covers only the latter and reports `"installed": false` after a successful `--install-cbm`. Do not run `cbm.py install` on top of this entry: it records its own environment and expects a client entry that matches it.
+
+The hardened control plane refuses a binary below a group- or world-writable directory, which `~/.local` is on some hosts with umask 0002. The installer does not change existing directories.
 
 ## Trusted-host installation (default when enabled)
 

@@ -83,6 +83,8 @@ python3 -B "$TM/scripts/capabilities.py" status --target "$HARNESS"
 
 `check` exits 1 while Task-Clerk is selected and the `taskmaster` skill or command is missing (see below); `check --no-taskmaster` checks TokenMiser's files only.
 
+**Writes outside the target.** A default install selects Task-Clerk, so it also clones the `taskmaster` submodule into the TokenMiser checkout if needed and runs taskmaster's per-user installer, which writes `~/.local/share/taskmaster/install/` (or under `$XDG_DATA_HOME`), `~/.local/bin/taskmaster` and the `uv` cache, and may download packages; `--no-taskmaster` skips this. `--install-cbm`, off by default, downloads `~/.local/bin/codebase-memory-mcp` and runs it once to turn its web UI off; for an existing entry without its own cache directory that setting is written in `~/.cache/codebase-memory-mcp`. `--dry-run` previews both.
+
 Review the preview before applying. Adjust `TM` to the actual skill path (`.claude/skills/tokenmiser` for a physical Claude-only layout). Fresh defaults: all twelve definitions inherit host-available MCP tools and user skills, with no TokenMiser server or skill identity allowlist. Known role-incompatible native tools are excluded; no host permissions are granted. Permission mode is `default`, no Investigator turn cap, and the Claude-specific delegation rule is used. On Linux/macOS/WSL, inherited Glob/Grep may be absent; see [extension policy](docs/extensions.md) for the operator-controlled search restoration and optional explicit named profiles. Existing selections are preserved during upgrades unless explicitly changed; use `--inherit-mcp --inherit-task-mcp` to adopt broad inheritance. Choose `--update-agents-md` only for a harness loading that file. Restart Claude Code; inspect `/agents` and `/mcp`.
 
 Optional user-global Glob/Grep preapproval: `python3 -B "$INSTALLER" global-search --allow-global-search --dry-run` (apply without `--dry-run`). This does not restore omitted tools; see [extension policy](docs/extensions.md#optional-user-global-search-approval).
@@ -119,7 +121,7 @@ python3 -B "$TM/scripts/cbm.py" status
 python3 -B "$TM/scripts/cbm.py" client-config
 ```
 
-If CBM is not installed, `install.py install --target PATH --install-cbm` downloads the pinned v0.13.0 release (Linux x86_64 or arm64), verifies its SHA-256, installs it to `~/.local/bin` and adds a `.mcp.json` entry when the target has none. See [what it does and does not do](docs/cbm-installation.md#optional-pinned-download-with-the-installer).
+If CBM is not installed, `install.py install --target PATH --install-cbm` downloads the pinned v0.13.0 release (Linux x86_64 or arm64), verifies its SHA-256, installs it to `~/.local/bin` and adds a `.mcp.json` entry when the target has none, with a cache per repository and the web UI off. [Index a repository](docs/cbm-installation.md#index-before-use) before expecting graph results. See [what it does and does not do](docs/cbm-installation.md#optional-pinned-download-with-the-installer).
 
 [CBM setup](docs/cbm-installation.md) · [Integration](docs/codebase-memory-mcp.md). Register the server in Claude Code; index only authorised projects. Use host inheritance (default) or `--all-mcp-tools` with the verified server name for explicit query selection. Neither registers nor starts CBM. Explicit CBM selection does not change Task-Clerk backend selection or skill access.
 

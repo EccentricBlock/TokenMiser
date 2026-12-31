@@ -69,7 +69,7 @@ All harness operations accept `--target PATH` (an existing authorised harness di
 | `--legacy-inherit-task-mcp` / `--all-task-mcp-servers` | Alias for `--inherit-task-mcp` / experimental global selector |
 | `install --dry-run` | Print exact file actions and resolved selection without writing |
 | `--no-taskmaster` | Leave the `taskmaster` skill and command alone: no submodule clone, skill copy, removal or command install. `TOKENMISER_NO_TASKMASTER=1` (no other value) does the same; see [what the installer sets up](operator-setup.md#what-the-installer-sets-up) |
-| `--install-cbm` | `install` or `check` only. Download the pinned CBM release (network), verify it, install it to `~/.local/bin` and add an absent `.mcp.json` entry; `check` and `--dry-run` download and write nothing; `uninstall` leaves both. See [pinned download](cbm-installation.md#optional-pinned-download-with-the-installer) |
+| `--install-cbm` | `install` or `check` only. Download the pinned CBM release (network), verify it, install it to `~/.local/bin`, add an absent `.mcp.json` entry and the `.codebase-memory` set-up files, and turn CBM's web UI off; `check` and `--dry-run` download and write nothing; `uninstall` leaves all of it. See [pinned download](cbm-installation.md#optional-pinned-download-with-the-installer) |
 | `check` | Static integrity/desired-state comparison; optional install configuration flags select expected state |
 | `uninstall --dry-run` / `uninstall` | Preview/remove unchanged owned files and marked block; leave unrelated files/settings and empty directories |
 | `permissions` | Print a JSON permission fragment; does not grant it |
@@ -105,7 +105,7 @@ harness/
     └── tokenmiser-install.json
 ```
 
-Installer source and existing unit-of-work agents are not managed outputs. Harness lifecycle never changes global configuration, `.mcp.json`, settings, hooks, indexes, dependencies or Beads state, with two exceptions. When Task-Clerk is selected it may clone the `taskmaster` submodule and run taskmaster's own per-user installer, and it keeps a separate record of the skill copy ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)). With the explicit `--install-cbm` option it installs CBM in `~/.local/bin` and adds an absent entry to the target's `.mcp.json` ([pinned download](cbm-installation.md#optional-pinned-download-with-the-installer)). Separate explicit `global-search --allow-global-search` can merge user-global search approval; see [extension policy](extensions.md#optional-user-global-search-approval). The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. Use explicit `upgrade` for earlier installations (see [in-place upgrade](#in-place-upgrade-preferred)); otherwise the exact owning installer and clean replacement are required. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
+Installer source and existing unit-of-work agents are not managed outputs. Harness lifecycle never changes global configuration, `.mcp.json`, settings, hooks, indexes, dependencies or Beads state, with two exceptions. When Task-Clerk is selected it may clone the `taskmaster` submodule and run taskmaster's own per-user installer, and it keeps a separate record of the skill copy ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)). With the explicit `--install-cbm` option it installs CBM in `~/.local/bin`, adds an absent entry to the target's `.mcp.json`, creates absent files in `.codebase-memory` and sets CBM's `ui_enabled` to false ([pinned download](cbm-installation.md#optional-pinned-download-with-the-installer)). Separate explicit `global-search --allow-global-search` can merge user-global search approval; see [extension policy](extensions.md#optional-user-global-search-approval). The manifest binds layout, role closure, inheritance mode, optional selected query tools, cap and file hashes to this release; it is not a cryptographic trust anchor. Retain the unmodified release installer to uninstall it. Use explicit `upgrade` for earlier installations (see [in-place upgrade](#in-place-upgrade-preferred)); otherwise the exact owning installer and clean replacement are required. Back up unrelated and modified files; the installer deliberately refuses drift rather than adopting it.
 
 ## MCP and LSP
 
@@ -246,7 +246,7 @@ This does not remove the installer skill itself, existing permissions, indexes o
 
 ## Optional host CBM integration
 
-Use the separate [CBM installation guide](cbm-installation.md); normal project installation never changes host configuration (only the explicit `--install-cbm` option installs the binary and adds a `.mcp.json` entry). Native acceptance is not yet complete. Preserve existing version and cache, no takeover or automatic upgrade.
+Use the separate [CBM installation guide](cbm-installation.md); normal project installation never changes host configuration (only the explicit `--install-cbm` option installs the binary, adds a `.mcp.json` entry and changes CBM's web UI setting). Native acceptance is not yet complete. Preserve existing version and cache, no takeover or automatic upgrade.
 
 ## Managed delegation anchor (v1.1.1)
 

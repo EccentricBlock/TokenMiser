@@ -426,6 +426,8 @@ class TrustedCBMTests(unittest.TestCase):
             self.assertFalse(result['installed'])
             self.assertFalse(result['legacy_present'])
             self.assertIn('plan --binary', result['next_action'])
+            # "installed": false must not read as "no CBM": the pinned download of install.py is not recorded here.
+            self.assertIn('install.py --install-cbm', result['covers'])
         self.assertIn('plan --binary', self.cli('client-config', expected=1))
         self.assertFalse(self.state.exists())
         # A leftover legacy unit alone must not lead to a misleading fresh-install recommendation.
