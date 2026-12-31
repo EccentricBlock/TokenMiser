@@ -257,4 +257,4 @@ Recording is opt-in and independently owned. See [recorder](recorder.md) for hoo
 
 See [knowledge architecture](knowledge-architecture.md) and [limitations](limitations.md).
 
-See [read-only shell](readonly-shell.md) for v1.6-RC1 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.6-RC2 profile configuration, policy observations and current qualification limitations.

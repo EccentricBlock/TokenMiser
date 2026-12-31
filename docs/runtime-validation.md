@@ -249,6 +249,12 @@ Use the [routing protocol](specialist-routing.md) and authored case objectives w
 
 The runtime-harness candidate is incomplete. L01–L06 are not run; the fake CLI does not qualify Claude, CBM, gateway, or IDE behaviour. See [evaluation harness](evaluation-harness.md).
 
+## 1.6-RC2 record
+
+The 1.6-RC2 record is offline tests only. No live qualification of 1.6-RC2 has been run.
+
+Offline checks on 2026-12-31, on the release candidate before its commit, with `python3 -B -m unittest discover -s tests` (umask `022`): 1584 tests, no failures or errors, 9 skipped, so those are unrun. Eight need unprivileged user namespaces, which this host lacks. One pinned-fingerprint check in `tests/test_spawn_rights_independent.py` was skipped because this checkout has no `.git` directory. `uvx ruff@0.17.8 check .` passed. A default 1.6-RC1 installation made by the installer at commit 2715e89, in a disposable directory, upgraded to 1.6-RC2 and rolled back to identical files. A Python audit hook saw no subprocess or socket use by the upgrade or the rollback.
+
 ## 1.6-RC1 record
 
 The 1.6-RC1 record is offline tests only. No live qualification of 1.6-RC1 has been run. The [2026-12-30 live trials](#2026-12-30-live-trials) ran on 1.6-Beta1 candidates, not on 1.6-RC1.
