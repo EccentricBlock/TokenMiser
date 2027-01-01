@@ -1,6 +1,6 @@
 # Experimental runtime harness — incomplete candidate
 
-Release identity `1.6-RC2`. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
+Release identity `1.6-RC3`. This is a partial implementation of the runtime-harness amendment, not a completed or qualified release. Do not deploy into a live harness until the outstanding offline and live gates are resolved.
 
 ## Ownership and rollback
 

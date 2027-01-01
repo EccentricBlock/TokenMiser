@@ -9,6 +9,7 @@ Before making changes capture the command/cwd, requested target, `--version`, ac
 | Unsafe directory / alias | `ls -ld .claude .claude/agents .claude/skills .agents .agents/agents .agents/skills`; inspect `readlink` for the two permitted aliases. Physical target dirs must exist. Do not replace links or disable safety checks. |
 | Unsafe or oversized configuration | Inspect path, file type, hard-link count, size, physical parent and ownership. Only ordinary single-link config files up to 16 MiB are supported. Linked `AGENTS.md` is refused for conflict inspection. Do not force adoption. |
 | Foreign installation / version | An action other than `install` or `upgrade` refuses an installation of another release, names the installed version and prints the command to run. `install` upgrades an older one itself (see [in-place upgrade](user-guide.md#in-place-upgrade-preferred)); for a newer one, use its own installer or downgrade deliberately with `upgrade`. An older `investigator` installation must be uninstalled with its own installer first. Preserve custom edits and reconcile manually; foreign ownership is refused. |
+| `Manifest does not match current release configuration` | The installation was rendered by another build of the same version number, for example before a template changed. `install` and `check` refuse it. Run `upgrade` (preview with `--dry-run`), which checks the files against the installation's own manifest, then `install` for the skill steps. |
 | Upgrade: no managed installation | No `.claude/tokenmiser-install.json` manifest is present. Upgrade does not create one; check the target with `list` and `check`, then use `install` only for a fresh harness. |
 | Upgrade: files do not match | The refusal lists each file that is missing or differs from the manifest's checksum, and prints the override command. Restore the unchanged bytes from authoritative source, or back up the edits and reconcile with the owner. `--ignore-hashes` with `--backup-dir` is the explicit overwrite path, on `upgrade` only; preview it first, since it prints each file it will replace or delete. |
 | Upgrade: no agent selection | The manifest records no agent groups. Add `--agents` naming the groups the installation uses; they must own every listed file. |
@@ -25,7 +26,8 @@ Before making changes capture the command/cwd, requested target, `--version`, ac
 | Managed block conflict | Inspect marker count, surrounding Markdown fences/comments and existing delegation instructions. Search for `<!-- TOKENMISER — AGENT DELEGATION -->` and the paired `tokenmiser:begin` / `tokenmiser:end` delimiters. v1.1.1 rejects orphaned markers and verbatim current-release rules (with line numbers), not ordinary mentions of named agents or delegation. Do not add the anchor manually. Review semantic policy overlaps separately. Preserve original bytes; use original installer or operator-approved reconciliation, never strip unrelated content. |
 | Managed layout changed | Restore original physical/alias layout or have operator reconcile from backup. Do not edit manifest to pretend ownership. |
 | Workspace lock held | Another cooperating installer is running. Identify and allow it to finish; no lock file to delete. Do not run a second process to bypass. |
-| Check returns 1 | Missing installed state or requested configuration differs. Inspect preview; use the same explicit target and arguments. |
+| Check returns 1 | Missing installed state, requested configuration differs, a `taskmaster` or `git-workflows` skill or the `taskmaster` command is missing or stale, or, with `--install-cbm`, CBM is not ready. Inspect preview; use the same explicit target and arguments. |
+| Exit status of `install` | 0 even when the `taskmaster` or `git-workflows` step is incomplete: read the `WARNING` lines. 1: the CBM step of `--install-cbm` is incomplete. 2: invalid input, conflict or error. 130: interrupted. |
 | Agent missing or wrong model | Restart session; inspect `/agents`, `/tasks`, `/doctor`, actual provider/client/model overrides and nested Agent restrictions. Do not assume file presence = active agent. |
 | AGENTS.md ignored | Verify effective instruction loading with `/memory` and actual nested invocation. Use `--claude-rule` or reviewed existing loader; avoid duplicate rules. |
 | MCP missing/denied | `claude mcp list`, `/mcp`, confirm exact registration and query names, verify permissions and index. Use native-only or approved subset; do not widen access. |
@@ -48,7 +50,7 @@ The lock excludes cooperating installers, not hostile writers. Files are replace
 
 - **`secure daemon endpoint could not be created`.** The `CBM_RUNTIME_DIR` directory is missing or world-writable, or its path is too long for a Unix socket. `install.py check --install-cbm` names a missing directory and a long path; see [start-up limits](cbm-installation.md#optional-pinned-download-with-the-installer).
 - **The graph is empty.** Nothing is indexed automatically: [index a repository](cbm-installation.md#index-before-use).
-- **Leftover temporary files.** A run killed by SIGTERM or SIGKILL cannot clean up. It can leave `~/.local/bin/.tokenmiser-cbm-*` (a copy of the executable) and a `tokenmiser-cbm-*` directory in `$TMPDIR` or `/tmp` (the downloaded archive). Nothing reads them. Delete them once no installer is running, after checking that they are yours, then run `install --install-cbm` again.
+- **Leftover temporary files.** A run killed by SIGKILL, or a power loss, cannot clean up (SIGTERM, SIGHUP, SIGQUIT and Ctrl-C do). It can leave `~/.local/bin/.tokenmiser-cbm-*` (a copy of the executable) and a `tokenmiser-cbm-*` directory in `$TMPDIR` or `/tmp` (the downloaded archive). Nothing reads them. Delete them once no installer is running, after checking that they are yours, then run `install --install-cbm` again.
 
 ## CBM host provisioning
 
@@ -58,10 +60,27 @@ Use [CBM operations and recovery](cbm-operations.md) for trusted status, native 
 
 Use [management](management.md) for command mapping. For a container use `discover` or an explicit `register`/`index` request; trusted mode accepts non-Git roots and linked worktrees where the native build supports them. Discovery does not index. If a collection name conflicts, explicitly remove the old advisory record. If a Task-Clerk brief naming Linear lacks tools, inspect [MCP configuration and diagnosis](extensions.md#diagnose-and-correct-task-backend-access), explicitly required server selection, effective host permissions and a fresh-session read-only backend invocation. For the default `taskmaster` backend, see [Task-Clerk blocked on taskmaster](#task-clerk-blocked-on-taskmaster). Never grant wildcard tools to make CBM work.
 
+## bd and Dolt download
+
+The taskmaster step of `install` [downloads a missing `bd` or `dolt`](operator-setup.md#bd-and-dolt) if you agree or pass `--install-tools`.
+
+- **`not downloaded: this is not an interactive terminal`.** Nothing could be asked, for example in CI, a pipe or an agent's shell. Pass `--install-tools`, or install the tools yourself.
+- **`not downloaded: you answered no`.** Run `install` again and answer `y`.
+- **`not downloaded: the taskmaster source is not available`.** Fix the clone first; see the line above it.
+- **`not downloaded: uv, which taskmaster needs to build its runtime, was not found`.** Install `uv`, put it on PATH and run `install` again.
+
+- **`ERROR: ... was not installed`.** The line gives the cause, such as no network or a checksum that differs from the pin. That tool was not installed and the rest of the installation is in place. Fix the cause and run `install` again. The download needs about 250 MB free in `$TMPDIR` or `/tmp`.
+- **Installed, but not found on PATH.** Add `~/.local/bin` to PATH, also for the Bash that Task-Clerk uses, and run `install` again.
+- **`is not the pinned ...; it was not overwritten`.** Another file is at `~/.local/bin/bd` or `dolt` and is not found on PATH. Put the directory on PATH to use it, or move it away and run `install` again.
+- **`usage metrics of ... were not turned off`.** The installation is complete; the line gives the cause, such as a settings file in your home that cannot be read or written. Fix it and run the command the line prints, or see [usage metrics](operator-setup.md#usage-metrics-of-bd-and-dolt).
+- **`bd` fails to start.** bd 1.5.1 needs glibc 2.34 or later. Install a `bd` that runs on the host and put it on PATH ahead of this one.
+- **Leftover temporary files.** A run killed by SIGKILL, or a power loss, can leave `~/.local/bin/.tokenmiser-bd-*` or `.tokenmiser-dolt-*` and a `tokenmiser-bd-*` or `tokenmiser-dolt-*` directory in `$TMPDIR` or `/tmp`. Nothing reads them. Delete them once no installer is running, after checking that they are yours.
+
 ## Task-Clerk blocked on taskmaster
 
 A brief with the default backend returns `Status: blocked` when the `taskmaster` command cannot be used. Read the reason in the result, then check the cause against this list. Do not switch to Linear unless the brief names it.
 
+- **`install` says the installer succeeded, but `taskmaster` is not on PATH.** Add `~/.local/bin` to PATH, also for the Bash that Task-Clerk uses, and run `install` again.
 - **Command not found, or version below v0.1.0-RC1.** Install or update `taskmaster` and confirm its PATH from inside the session that runs Task-Clerk. See [operator setup](operator-setup.md#task-clerk-backend-taskmaster).
 - **The `taskmaster` skill is not available, or its reference card cannot be read.** Task-Clerk checks for both with the version check and returns `blocked` without them. Run `install` again and read the `Taskmaster:` lines: they name a failed clone, a `.claude/skills/taskmaster` that TokenMiser does not own and will not overwrite, or a missing prerequisite ([what the installer sets up](operator-setup.md#what-the-installer-sets-up)). Restart the session afterwards.
 - **`install` reports that `skills/taskmaster` is not a complete checkout, or that the clone failed.** TokenMiser does not repair an incomplete checkout. Move `skills/taskmaster` aside (keep it if it holds work; staged changes are reset) and run `install` again. If git then reports that the submodule data is broken, also move the directory the message names, under TokenMiser's git directory, aside; it holds any local commits made in the submodule.
@@ -78,9 +97,11 @@ A brief with the default backend returns `Status: blocked` when the `taskmaster`
 
 ## Taskmaster refuses a document
 
-`taskmaster` refuses board commands, and documents passed with `--file`, `--description-file`, `--acceptance-file` or `--text-file`, when group or others can write them, or when they sit below a directory that is owned by someone other than you or root, or that group or others can write. The refusal may say only that the input is invalid. Common causes:
+`taskmaster` refuses board commands, and documents passed with `--file`, `--description-file`, `--acceptance-file` or `--text-file`, when group or others can write them, or when they sit below a directory that is owned by someone other than you or root, or that group or others can write. For a document the refusal may be only `INVALID_INPUT` with `"details": []`, which names no path. Common causes:
 
-- A document written under a permissive umask such as `0007`, which makes new files group-writable. Run `chmod 600` on the document and rerun the step. The Write tool follows the umask.
+- A document written under a permissive umask such as `0002` (the default for many Linux user accounts) or `0007`, which makes new files group-writable. Run `chmod 600` on the document and rerun the step. The Write tool follows the umask.
+- A handoff directory created under such a umask, by the Write tool or a plain `mkdir` (mode `0775`). Agents create these directories owner-only (mode `0700`), one level at a time; for an existing one the owner runs `chmod go-w DIR`.
+- A writable configuration directory, `$XDG_CONFIG_HOME/taskmaster` (default `~/.config/taskmaster`), or a writable directory above it, such as a `0775` `~/.config`. Every board command then fails; `install` and `check` warn about it. A `config.toml` there must not be group-writable either.
 - A writable directory above `.tokenmiser/` or above the checkout, or a `.git` directory left writable by group by `git init` under a loose umask. Mode `0700` on `.tokenmiser/` does not help while a directory above it is writable.
 
 To find the directories, run this from the checkout root. It is the [set-up command](task-workflow.md#set-up-command):

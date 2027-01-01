@@ -1,3 +1,5 @@
 .codebase-memory
 scratchpad/
 skills/taskmaster.aside*
+skills/git-workflow.aside*
+__pycache__/

@@ -28,10 +28,12 @@ MAIN_OPTIONS = (('--native-only',),
                 ('--agents', 'reviewer', 'task-clerk', '--max-turns', '19', '--mcp-server', 'graph-local', '--mcp-tools', 'trace_path',
                  '--task-tools', 'mcp__tasks__read', '--update-agents-md'),
                 ('--agents', 'investigator', '--native-only', '--claude-rule'))
-# Releases that already had what the upgrade notices announce: both states of 1.6-Beta1 and the 1.6-RC1 release commit.
+RC2_COMMIT = '4ab42509a1b1b877964bc1378a37a6ffbffb47f3'    # what main merged as 1.6-RC2
+# Releases that already had what the upgrade notices announce: both states of 1.6-Beta1, the 1.6-RC1 release commit and 1.6-RC2.
 QUIET_RELEASES = (('1.6-Beta1', 'db637f2031268fbcc568f7b04ee112d8f208a19a'),
                   ('1.6-Beta1', '787317258853618805277953cbc86e2c643f2f42'),
-                  ('1.6-RC1', '2715e8991e4274b05bfcd1c2d86e3ec615b6e825'))
+                  ('1.6-RC1', '2715e8991e4274b05bfcd1c2d86e3ec615b6e825'),
+                  ('1.6-RC2', RC2_COMMIT))
 PINNED = {r: 'disabled' for r in ('investigator', 'reviewer', 'reviewer-advanced', 'documentarian', 'task-clerk')}
 
 
@@ -73,7 +75,7 @@ class ReleaseRulesTests(unittest.TestCase):
         configs = (dict(F.CONFIG),
                    {**F.CONFIG, 'inherit_mcp': True, 'task_tools': ['mcp__tasks__read']},
                    {**F.CONFIG, 'task_mcp_servers': ['tasks']})
-        for version in ('1.6-Beta1', '1.6-RC1', I.VERSION):
+        for version in ('1.6-Beta1', '1.6-RC1', '1.6-RC2', I.VERSION):
             for config in configs:
                 with self.subTest(version=version, config=config):
                     lenient = {'schema': 4, 'allowed': set(config), 'shell_roles': list(I.SHELL_ROLES)}
@@ -128,7 +130,7 @@ class RealReleaseTests(unittest.TestCase):
         self.assertEqual(before, self.tree(root))
         return output
 
-    def test_installations_of_beta1_and_rc1_upgrade_quietly_by_install_and_by_upgrade(self):
+    def test_installations_of_beta1_rc1_and_rc2_upgrade_quietly_by_install_and_by_upgrade(self):
         for number, (version, commit) in enumerate(QUIET_RELEASES):
             for index, options in enumerate((*MAIN_OPTIONS, ('--agents', 'tasks', 'engineer', '--native-only'))):
                 action = ('install', 'upgrade')[index % 2]
@@ -166,6 +168,28 @@ class RealReleaseTests(unittest.TestCase):
         self.assertEqual(after, self.tree(self.root))
         self.run_cli('rollback', '--backup-dir', str(backup))
         self.assertEqual(before, self.tree(self.root))
+
+
+    def test_a_real_rc2_install_is_upgraded_by_plain_install_and_an_edited_file_is_refused(self):
+        # 1.6-RC2 and the build after it once shared one version string, so plain install did not move RC2 forward.
+        folder = self.release(RC2_COMMIT)
+        root = self.release_install(folder, 'rc2', ())
+        self.root = root
+        self.assertEqual('1.6-RC2', json.loads((root / I.STATE).read_bytes())['version'])
+        edited = root / I.ENGINEER
+        original = edited.read_bytes()
+        edited.write_bytes(original + b'my edit\n')
+        before = self.tree(root)
+        _, err = self.run_cli('install', expected=2)
+        self.assertIn(f'{I.ENGINEER} (modified)', err)
+        self.assertEqual(before, self.tree(root))
+        edited.write_bytes(original)
+        out, _ = self.run_cli('install')
+        self.assertIn('Upgrade: 1.6-RC2 -> 1.6-RC3.', out)
+        new = json.loads((root / I.STATE).read_bytes())
+        self.assertEqual(('1.6-RC3', '1.6-RC3'), (new['version'], new['release_id']))
+        self.assertEqual(self.tree(self.release_install(BASE, 'fresh-rc3', ())), self.tree(root))
+        self.run_cli('check')
 
 
 class InstallOverOlderReleaseTests(unittest.TestCase):
@@ -254,6 +278,21 @@ class InstallOverOlderReleaseTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(0, I.main(command[3:]))
         self.run_cli('check')
+
+    def test_uninstall_and_list_of_an_older_installation_do_not_send_the_user_to_a_full_install(self):
+        self.installed()
+        before = self.snapshot()
+        for action in ('uninstall', 'list'):
+            with self.subTest(action=action):
+                _, err = self.run_cli(action, expected=2)
+                self.assertIn(f'Use the {action} of 1.6-RC1\'s own installer', err)
+                command = shlex.split(err.split('without downloads or clones: ', 1)[1].strip())
+                self.assertEqual(['python3', '-B', str(BASE / 'scripts/install.py'), 'install', '--no-taskmaster',
+                                  '--no-git-workflow', '--target', str(self.root)], command)
+                self.assertEqual(before, self.snapshot())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, I.main(command[3:]))
+        self.run_cli('list')
 
     def test_a_differing_agents_md_block_needs_a_backup_and_the_printed_command_asks_for_one(self):
         self.installed(agents_md=True)

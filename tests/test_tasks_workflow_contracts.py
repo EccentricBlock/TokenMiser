@@ -776,6 +776,18 @@ class SetUpTests(unittest.TestCase):
             with self.subTest(file=rel):
                 self.assertIn('chmod 600', read(rel))
 
+    def test_every_writer_of_a_document_for_taskmaster_creates_its_directory_owner_only(self):
+        # Under umask 0002 the Write tool leaves a new directory group-writable, and taskmaster refuses what is below it.
+        for rel in ('templates/coordinator.md', 'templates/engineer.md', 'templates/diagnostics.md', 'templates/documentarian.md',
+                    'skills/tokenmiser-tasks/SKILL.md', 'skills/tokenmiser-tasks/references/planning.md',
+                    'skills/tokenmiser-tasks/references/execution.md'):
+            with self.subTest(file=rel):
+                self.assertIn('`mkdir -m 700`', read(rel))
+        # An agent that may be without Bash is told who creates the directory then.
+        for rel in ('templates/engineer.md', 'templates/diagnostics.md', 'templates/documentarian.md'):
+            with self.subTest(no_bash=rel):
+                self.assertIn('without Bash that can run it, ask your requester to create the directory before you write', read(rel))
+
     def test_chmod_is_asked_only_for_documents_passed_to_taskmaster(self):
         coordinator = squash(read('templates/coordinator.md'))
         self.assertIn('run `chmod 600` as soon as you write each file you will pass to `taskmaster` (comment text, a blocker\'s description and acceptance)', coordinator)
@@ -977,7 +989,8 @@ class ProducerTests(unittest.TestCase):
         self.assertIn('without Bash, return the text to your requester to post', text)
         config = {**HOST, 'shell_profiles': {'documentarian': 'inherited'}}
         inherited = squash(I.render(config)['.claude/agents/documentarian.md'].decode('utf-8'))
-        self.assertIn('writes limited to approved documentation and your own handoff and comment files (`chmod 600` on the comment file is allowed)', inherited)
+        self.assertIn('writes limited to approved documentation and your own handoff and comment files (`chmod 600` on the comment file, and '
+                      '`mkdir -m 700` for a missing handoff directory, are allowed)', inherited)
         self.assertNotIn('writes limited to approved documentation.', inherited)
 
     def test_the_engineer_is_told_when_to_commission_the_documentarian(self):

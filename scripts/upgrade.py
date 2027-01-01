@@ -57,13 +57,16 @@ def command(current, root, action, *options):
     return shlex.join(['python3', '-B', str(current.BASE / 'scripts/install.py'), action, *options, '--target', str(root)])
 
 
-def other_release(current, root, version, embedded):
+def other_release(current, root, version, embedded, action):
     """Why an action stops on an installation that another release wrote, and the command that moves it forward."""
     order = direction(version, current.VERSION)
     # The other release's AGENTS.md block may differ from this one's, which needs a recovery bundle, so suggest one.
     options = ('--backup-dir', '/absolute/new-directory') if embedded else ()
     head = f'TokenMiser {version} is installed here and this installer is {current.VERSION}; nothing was changed. '
     if order == 'older':
+        if action in ('list', 'uninstall'):    # neither needs what a full install downloads and clones
+            return (head + f"Use the {action} of {version}'s own installer, or upgrade it first without downloads or clones: "
+                    + command(current, root, 'install', '--no-taskmaster', '--no-git-workflow', *options))
         return head + 'Upgrade it first: ' + command(current, root, 'install', *options)
     relation = 'The installed release is newer' if order == 'newer' else 'The two versions cannot be ordered'
     return (head + f'{relation}, so install will not replace it. Use the installer of {version}, or replace it deliberately with: '
@@ -155,7 +158,7 @@ UPGRADE_NOTES = (({'task-clerk'}, TASK_BACKEND_NOTE),
 # release) is unknown, so add each release to KNOWN_RELEASES when the version moves past it.
 SHELL_OFF = frozenset({'1.5.5', '1.5.6', '1.5.7', '1.5.8', '1.5.7.1'})  # no default Bash for read-only roles
 TASK_SHELL_OFF = SHELL_OFF | {'1.5.7.2', '1.5.7.3'}                    # no default Bash for Task-Clerk
-NOTICES_SHIPPED = frozenset({'1.6-Beta1', '1.6-RC1'})                  # already had what UPGRADE_NOTES announces
+NOTICES_SHIPPED = frozenset({'1.6-Beta1', '1.6-RC1', '1.6-RC2'})       # already had what UPGRADE_NOTES announces
 KNOWN_RELEASES = TASK_SHELL_OFF | NOTICES_SHIPPED | {'1.5.7.4', '1.5.7.5'}
 OLD_PROFILES = frozenset({'1.5.5', '1.5.6'})                           # explicit selection had no task backend
 

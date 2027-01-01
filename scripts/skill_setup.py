@@ -42,14 +42,14 @@ def git_output(folder, *args):
 
 
 class Terminated(KeyboardInterrupt):
-    """A terminating signal arrived while git ran."""
+    """A terminating signal arrived under trapped_signals()."""
 
 
 @contextlib.contextmanager
 def trapped_signals():
     """Turn SIGTERM, SIGHUP and SIGQUIT into an exception so that clean-up runs, then deliver the signal as before.
 
-    git runs in its own process group, so it would not receive them itself.
+    Used around git, which runs in its own process group and would not receive them itself, and around downloads.
     """
     received, previous = [], {}
 
@@ -199,6 +199,11 @@ class Skill:
                 raise ValueError(f'Unexpected file name in the {self.product} skill source: {name}')
             result[name] = api.read(base, f'{self.source}/{name}')
         return result
+
+    def obtainable(self, base):
+        """True when the source is there, or clone() has what it needs to try to fetch it."""
+        state = self.source_state(base / self.source)
+        return state == 'ready' or (state == 'empty' and (base / '.git').exists() and shutil.which('git') is not None)
 
     def clone(self, api, base, dry_run, timeout=CLONE_TIMEOUT):
         """Make the submodule source present, at the pinned commit; only a missing or empty one is touched."""

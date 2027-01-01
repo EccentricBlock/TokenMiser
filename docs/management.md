@@ -36,7 +36,7 @@ Append `--target /absolute/harness-root` (the actual authorised root) to every i
 
 ## Clean-release replacement
 
-For a different product release, retain its original skill and use [explicit upgrade/recovery](user-guide.md#clean-replacement-and-recovery) for an earlier installation. The upgrade refuses what it cannot verify; the original owning installer is the fallback. `--ignore-hashes` overwrites edited managed files and needs explicit operator approval. CBM and knowledge are independent; this release does not change the trusted CBM component version or knowledge schema, so do not detach an existing integration or recreate its store merely to replace the agent installer. For a deliberately authorised legacy CBM transition or removal see [operations](cbm-operations.md). Preserve native binary, cache, graphs and unrelated settings.
+For a different product release, retain its original skill and run `install`, which upgrades an earlier installation ([upgrade and recovery](user-guide.md#clean-replacement-and-recovery)). The upgrade refuses what it cannot verify; the original owning installer is the fallback. `--ignore-hashes` overwrites edited managed files and needs explicit operator approval. CBM and knowledge are independent; this release does not change the trusted CBM component version or knowledge schema, so do not detach an existing integration or recreate its store merely to replace the agent installer. For a deliberately authorised legacy CBM transition or removal see [operations](cbm-operations.md). Preserve native binary, cache, graphs and unrelated settings.
 
 ## Optional sub-agent recorder
 
@@ -53,6 +53,6 @@ Engineer selection bundles Engineer-Advanced (explicit approval only, from the p
 
 For schema-4 ownership and upgrade rollback details, see [evaluation harness](evaluation-harness.md#ownership-and-rollback).
 
-See [read-only shell](readonly-shell.md) for v1.6-RC2 profile configuration, policy observations and current qualification limitations.
+See [read-only shell](readonly-shell.md) for v1.6-RC3 profile configuration, policy observations and current qualification limitations.
 
 For shell-profile management, migration from RC1, and effective vs requested authority, see [shell profiles](readonly-shell.md). Deactivate using the owning release before replacing active guarded hooks.

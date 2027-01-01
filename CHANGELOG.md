@@ -1,5 +1,21 @@
 # TokenMiser changelog
 
+## 1.6-RC3
+
+Release candidate. Native runtime qualification has not been run: see the [record for this build](docs/runtime-validation.md#16-rc3-record).
+
+1.6-RC2 is the build merged at 4ab4250. Later builds no longer share its version string, so `install` upgrades a 1.6-RC2 installation by itself; edited or missing managed files are still named and refused, and the upgrade prints none of the release notices. As `upgrade` requires, deactivate an active read-only shell guard with the old source first, because `install.py` is one of the files it is bound to. The read-only shell policy version stays 1.6-Beta1.
+
+Relative to 1.6-RC2, this release:
+
+- The `taskmaster` step can install `bd` and Dolt, which 1.6-RC2 did not. When `bd` or `dolt` is not on PATH, `install` asks `[Y]/n` before writing anything; `--install-tools` answers yes, and without an interactive terminal and that flag nothing is downloaded. Nothing is offered when the `taskmaster` source is not available, Python is too old or `uv` is missing with no runtime installed, and the download follows the clone. On a yes each is downloaded from the pinned beads v1.5.1 or Dolt v2.9.1 release (Linux x86_64 or arm64), checked against its size and SHA-256, and only the executable is installed in `~/.local/bin`, before the prerequisite check. A present one is never replaced, `--dry-run` and `check` download nothing, `uninstall` leaves both, and a failed download leaves the rest of the installation in place with the taskmaster warning. These versions are newer than taskmaster's evidence (bd 1.4.0-rc.4, Dolt 2.8.0); see [what was checked](docs/operator-setup.md#bd-and-dolt). The download code is shared with `--install-cbm`.
+- Turns usage metrics off for your user in each `bd` or Dolt it has just downloaded, with the tool's own command (`bd metrics off`, `dolt config --global --add metrics.disabled true`), and prints the command that turns them back on. A tool that was already there is not run or changed. A failure is reported and does not fail the installation. The settings do not reach a run with another HOME, so taskmaster switches metrics off itself, both in its own `bd` runs and in its installer's `bd version` and `dolt version` checks. See [usage metrics](docs/operator-setup.md#usage-metrics-of-bd-and-dolt).
+- Reports the `taskmaster` step as incomplete when `taskmaster` is still not on PATH after its installer succeeds.
+- `install` and `check` also warn when a directory on the way to taskmaster's configuration directory would be refused, and note a umask that leaves group write on.
+- The producer agents, Coordinator and the `tokenmiser-tasks` skill create a directory for a document passed to `taskmaster` owner-only (`mkdir -m 700`), and the skill's references name `--acceptance-file` among the refused documents.
+- For `list` and `uninstall` of an older installation, the refusal names the old release's own action, or an `install` with `--no-taskmaster --no-git-workflow`.
+- For an existing CBM `.mcp.json` entry that names the command bare, the output says that the client needs `~/.local/bin` on its PATH. A terminating signal during the CBM, `bd` or Dolt download removes the partial files.
+
 ## 1.6-RC2
 
 Release candidate. Native runtime qualification has not been run: the record for this release is offline tests only.

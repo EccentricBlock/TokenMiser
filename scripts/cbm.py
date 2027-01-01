@@ -49,7 +49,7 @@ def verify_binary(contract):
         raise ValueError('local executable changed since staging; coordinate native revalidation and clean provisioning')
 
 
-def extract_binary(archive,target):
+def extract_binary(archive,target,name='codebase-memory-mcp'):
     """Copy only the executable from an operator-trusted local release archive."""
     archive=checked(Path(archive));target=checked(Path(target));before=file_identity(archive)
     if target.exists() or not target.parent.is_dir():raise ValueError('new target in existing private directory required')
@@ -58,9 +58,9 @@ def extract_binary(archive,target):
         with os.fdopen(fd,'wb') as out,os.fdopen(os.open(archive,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as src,tarfile.open(fileobj=src,mode='r|*') as tar:
             for member in tar:
                 count+=1;total+=member.size
-                name=Path(member.name)
-                if count>1000 or total>2*MAX_BINARY or member.size<0 or member.size>MAX_BINARY or name.is_absolute() or '..' in name.parts or any(ord(c)<32 for c in member.name) or not (member.isfile() or member.isdir()):raise ValueError('unsafe or oversized archive member')
-                if member.isfile() and name.name=='codebase-memory-mcp':
+                path=Path(member.name)
+                if count>1000 or total>2*MAX_BINARY or member.size<0 or member.size>MAX_BINARY or path.is_absolute() or '..' in path.parts or any(ord(c)<32 for c in member.name) or not (member.isfile() or member.isdir()):raise ValueError('unsafe or oversized archive member')
+                if member.isfile() and path.name==name:
                     if found:raise ValueError('ambiguous executable in archive')
                     found=True
                     with tar.extractfile(member) as inp:shutil.copyfileobj(inp,out)
