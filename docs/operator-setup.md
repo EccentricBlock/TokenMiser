@@ -119,7 +119,7 @@ Both tools send usage metrics by default. Straight after it downloads one, Token
 | Dolt run with your home directory: `version`, `init`, `status`, `sql`, `log`, `commit`, `gc`, `sql-server` | No metrics sent |
 | Dolt started by bd (shared server mode: `version`, `config`, `init`, `sql-server`) | No metrics sent; with Dolt's setting on, `version` and `sql-server` each sent |
 | bd run by `taskmaster`: `backend info`, `project create`, `ticket create`, `ticket list`, embedded | No metrics sent, but not because of your setting: `taskmaster` gives bd a temporary home and sets `BD_DISABLE_METRICS=1` itself. Those commands did not run `dolt` |
-| `taskmaster`'s installer, checking `bd version` and `dolt version` | **Not covered.** It gives each an empty temporary home and no opt-out, and both started `send-metrics` (connections were blocked for the observation). TokenMiser runs that installer on each `install` that has its prerequisites |
+| `taskmaster`'s installer, checking `bd version` and `dolt version` | No metrics sent, but not because of your setting: each check gets an empty temporary home, and the installer sets the tools' opt-out variables itself, which also stops Dolt's release check. TokenMiser runs that installer on each `install` that has its prerequisites |
 
 Any other run with a different home directory, such as a container, a CI job or `sudo`, does not see your settings either. `taskmaster` server mode, bd's proxied-server mode, a server left running for long, remote operations and arm64 were not observed. With metrics off, `dolt version` still asks for the latest Dolt release; that is not a usage metric, and TokenMiser leaves it.
 
