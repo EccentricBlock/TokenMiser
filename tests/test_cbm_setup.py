@@ -10,7 +10,9 @@ import io
 import json
 import os
 from pathlib import Path
+import resource
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -179,6 +181,39 @@ class BinaryTests(Temp):
                 self.install(data)
             self.assertEqual([], self.left())
 
+    def test_a_terminating_signal_during_a_download_leaves_nothing_behind(self):
+        scratch = self.temp / 'tmp'
+        scratch.mkdir(mode=0o700)
+        child = '''
+import importlib.util, signal, sys
+spec = importlib.util.spec_from_file_location('cbm', sys.argv[1])
+M = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(M)
+
+class Response:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read1(self, size):
+        signal.raise_signal(int(sys.argv[2]))
+        return b''
+
+M.open_url = lambda url: Response()
+M.install_binary('amd64', M.destination())
+'''
+        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+            with self.subTest(signal=sig.name):
+                done = subprocess.run([sys.executable, '-B', '-c', child, str(BASE / 'scripts/cbm_setup.py'), str(int(sig))],
+                                      env={'HOME': str(self.home), 'TMPDIR': str(scratch), 'PATH': '/usr/bin:/bin'},
+                                      capture_output=True, text=True, timeout=60,
+                                      preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (0, 0)))
+                self.assertEqual(-sig, done.returncode, done.stderr)    # still dies of the signal
+                self.assertEqual([], list(scratch.iterdir()))
+                self.assertEqual([], self.left())
+
     def test_an_executable_other_than_the_pinned_one_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'differs from the pinned'):
             self.install(archive(), binary=b'something else')
@@ -338,6 +373,11 @@ class CommandTests(Temp):
         self.assertEqual(BINARY, self.dest.read_bytes())
         self.assertEqual({NAME: ENTRY}, self.servers())
         self.cli('check', '--install-cbm')
+
+    def test_local_bin_written_differently_in_path_is_still_on_path(self):
+        out = self.cli('install', '--install-cbm', PATH=f'{self.home}//.local/bin/:/usr/bin:/bin')
+        self.assertNotIn('is not on PATH', out)
+        self.assertIn('is not on PATH', self.cli('install', '--install-cbm'))
 
     def test_without_the_flag_nothing_of_cbm_is_touched(self):
         self.cli('install')
@@ -633,6 +673,15 @@ class CommandTests(Temp):
                 self.assertEqual(not claimed, 'PATH decides' in output, output)
                 self.assertIn('left as it is', output)
                 self.assertNotIn('would add', output)
+
+    def test_a_bare_name_is_told_what_the_client_needs_on_its_path(self):
+        advice = f'the client that starts it needs {self.dest.parent} on its own PATH'
+        for command, told in ((NAME, True), ('${HOME}/.local/bin/' + NAME, False)):
+            with self.subTest(command=command):
+                self.existing(command, **DIRECTORIES)
+                output = self.cli('install', '--install-cbm', PATH=f'{self.dest.parent}:/usr/bin:/bin')
+                self.assertEqual(told, advice in output, output)
+                self.assertEqual(told, f'"command": "${{HOME}}/.local/bin/{NAME}" avoids that' in output, output)
 
     def test_nothing_else_of_a_shared_entry_reaches_the_executable(self):
         self.existing(TOKENMISER_FIXTURE_FOREIGN='from-the-file', LD_LIBRARY_PATH='/nonexistent', **DIRECTORIES)

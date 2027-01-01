@@ -14,8 +14,8 @@ import tempfile
 import unicodedata
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.6-RC2'
-DISPLAY_RELEASE = '1.6-RC2'
+VERSION = '1.6-RC3'
+DISPLAY_RELEASE = '1.6-RC3'
 RELEASE_ID = DISPLAY_RELEASE
 RELEASE = RELEASE_ID
 PRODUCT = 'TokenMiser'
@@ -630,7 +630,7 @@ def render_shell_authority(template, body, profile, config):
         inherited='Use bounded inherited Bash for `taskmaster` commands (one command per call, no pipes or redirects). Separately, use inline authored programs, pipelines and suitable CLI tools only on supplied task data or legitimately acquired local task data files; these never invoke `taskmaster`. Never query the board\'s storage, and never run `bd` or Dolt, even to read. Edit no files. No general filesystem discovery; use only the backend the brief names.'
     else:
         authority={'disabled':'no Bash, command execution, ','inherited':'no '}[effective]
-        inherited='Use bounded inherited Bash for own-role retrieval and authorised documentation generation/validation; writes limited to approved documentation and your own handoff and comment files (`chmod 600` on the comment file is allowed).'
+        inherited='Use bounded inherited Bash for own-role retrieval and authorised documentation generation/validation; writes limited to approved documentation and your own handoff and comment files (`chmod 600` on the comment file, and `mkdir -m 700` for a missing handoff directory, are allowed).'
         checks=('Run authorised local documentation generators, link/fence/diagram validators and scoped retrieval; only approved prose outputs may change. Inspect scripts and effects first; no production builds, tests, dependency installs or unapproved network checks. Report actual commands/results; never claim unrun checks.' if effective=='inherited' else 'Do not claim command-based validation without actual evidence; request parent-run deterministic checks and record actual supplied results only.')
         body=body.replace('@SHELL_DOC_CHECKS@',checks)
     if effective=='inherited':fallback=inherited+' Host permissions and role authority apply; no confinement guarantee.'
@@ -1139,6 +1139,9 @@ def main(argv=None):
     parser.add_argument('--no-taskmaster', action='store_true',
                         help='Leave the taskmaster skill and command alone: no bd or Dolt download, submodule clone, skill copy, removal or command install '
                              '(TOKENMISER_NO_TASKMASTER=1 does the same)')
+    parser.add_argument('--install-tools', action='store_true',
+                        help='install/add only: when bd or Dolt is not on PATH, download the pinned release into ~/.local/bin '
+                             'without asking (a terminal is asked first; elsewhere nothing is downloaded without this)')
     parser.add_argument('--no-git-workflow', action='store_true',
                         help='Leave the git-workflows skill alone: no submodule clone, skill copy or removal '
                              '(TOKENMISER_NO_GIT_WORKFLOW=1 does the same)')
@@ -1166,6 +1169,8 @@ def main(argv=None):
             raise ValueError('--ignore-hashes is valid only with the upgrade action')
         if args.ignore_hashes and args.backup_dir is None:
             raise ValueError('--ignore-hashes requires --backup-dir: the recovery bundle is the only way to get local edits back')
+        if args.install_tools and args.action not in ('install', 'add'):
+            raise ValueError('--install-tools is valid only with the install or add action')
         cbm_setup = None
         if args.install_cbm:
             if args.action not in ('install', 'check'):
@@ -1247,7 +1252,7 @@ def main(argv=None):
                     # install upgrades an older installation itself; nothing else touches another release's files.
                     upgrade = upgrade_module()
                     if args.action != 'install' or upgrade.direction(other.version, VERSION) != 'older':
-                        raise ValueError(upgrade.other_release(upgrade_api(), root, other.version, other.embedded)) from other
+                        raise ValueError(upgrade.other_release(upgrade_api(), root, other.version, other.embedded, args.action)) from other
                     upgrading = True
                 else:
                     if args.backup_dir is not None:
@@ -1585,6 +1590,14 @@ def main(argv=None):
                 return loaded, api, written
 
             tool_paths = []    # bd and dolt the taskmaster step installed outside the target
+            tool_answer = None    # whether to download bd and dolt, settled before anything is written
+
+            def taskmaster_skipped():
+                return args.no_taskmaster or os.environ.get('TOKENMISER_NO_TASKMASTER') == '1'
+
+            def taskmaster_unchanged():
+                # add and remove of other groups leave it alone: only newly selecting or deselecting Task-Clerk counts.
+                return requested_action in ('add', 'remove') and 'task-clerk' in roles and 'task-clerk' in (owned_roles(owned) or [])
 
             def taskmaster_step():
                 """The Task-Clerk group's taskmaster skill and command.
@@ -1592,12 +1605,9 @@ def main(argv=None):
                 Return (status, its installer's exit status or None, files of the target changed).
                 """
                 selected = 'task-clerk' in roles
-                skipped = args.no_taskmaster or os.environ.get('TOKENMISER_NO_TASKMASTER') == '1'
-                # add and remove of other groups leave it alone: only newly selecting or deselecting Task-Clerk counts.
-                unchanged = requested_action in ('add', 'remove') and selected and 'task-clerk' in (owned_roles(owned) or [])
-                if requested_action == 'shell-profile' or unchanged:
+                if requested_action == 'shell-profile' or taskmaster_unchanged():
                     return 'ok', None, 0
-                if skipped:
+                if taskmaster_skipped():
                     if selected:
                         print('Taskmaster: skill and command step skipped (--no-taskmaster or TOKENMISER_NO_TASKMASTER).')
                     return 'ok', None, 0
@@ -1606,7 +1616,8 @@ def main(argv=None):
                         print('NOTICE: upgrade does not set up the taskmaster skill or command; run install to add or refresh them.')
                     return 'ok', None, 0
                 taskmaster, api, written = skill_step('taskmaster_setup')
-                status, code = taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout, tool_paths)
+                status, code = taskmaster.run(api, BASE, root, args.action, args.dry_run, selected, current_layout, tool_paths,
+                                              tool_answer)
                 return status, code, sum(written)
 
             def git_workflow_step():
@@ -1635,6 +1646,15 @@ def main(argv=None):
                 api = SimpleNamespace(read=read, apply=apply, unique=unique, display=display, reject_constant=reject_constant)
                 return cbm_setup.run(api, root, args.action, args.dry_run, config['server'], current_layout)
 
+            # Ask about bd and dolt now, while nothing has been written, and only where the taskmaster step installs.
+            if (requested_action in ('install', 'add') and 'task-clerk' in roles and not taskmaster_skipped()
+                    and not taskmaster_unchanged()):
+                taskmaster, api_tools, _ = skill_step('taskmaster_setup')
+                try:
+                    tool_answer = taskmaster.offer(api_tools, BASE, args.dry_run, args.install_tools)
+                except KeyboardInterrupt:
+                    print('\nInterrupted; nothing was changed.', file=sys.stderr)
+                    return 130
             if args.action == 'check':
                 print('Static file check only; runtime behaviour is not verified.')
                 status = taskmaster_step()[0]
@@ -1674,7 +1694,9 @@ def main(argv=None):
                 ran = "taskmaster's installer ran" if wrote else "Outside the target only taskmaster's installer ran"
                 outside = (f'{wrote} {ran}; it exited {installer_exit}, so see its messages for what, if anything, '
                            'it changed.').lstrip()
-            print(f'{"upgrade" if requested_action == "upgrade" else args.action}: {count} file(s) changed. {outside} Restart harness session.')
+            # Flushed so that, piped, the warnings on stderr below follow the lines on stdout they refer to.
+            print(f'{"upgrade" if requested_action == "upgrade" else args.action}: {count} file(s) changed. {outside} Restart harness session.',
+                  flush=True)
             if status != 'ok':
                 # Exit status stays 0: TokenMiser itself is installed, and a host without access to taskmaster is supported.
                 if args.action == 'uninstall' or 'task-clerk' not in roles:

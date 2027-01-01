@@ -519,9 +519,9 @@ class InstallOutputTests(unittest.TestCase):
         self.assertNotIn('Task-Clerk shell profile is disabled', out)
 
 
-# Both states of 1.6-Beta1, and 1.6-RC1 after them, already shipped every change the upgrade notices announce, so an
+# Both states of 1.6-Beta1, and 1.6-RC1 and 1.6-RC2 after them, already shipped every change the upgrade notices announce, so an
 # upgrade from them prints none.
-SHIPPED = ('1.6-Beta1', '1.6-RC1')
+SHIPPED = ('1.6-Beta1', '1.6-RC1', '1.6-RC2')
 ALL_NOTES = (U.TASK_BACKEND_NOTE, U.MODEL_NOTE, U.COMMAND_LIST_NOTE, U.SELF_REVIEW_NOTE)
 
 
@@ -545,7 +545,7 @@ class UpgradeNoticeTests(unittest.TestCase):
                 _, notes = migrate(label, config, ['investigator', 'reviewer'])
                 self.assertNotIn(U.TASK_BACKEND_NOTE, notes)
 
-    def test_migrate_prints_no_upgrade_notice_for_beta1_or_rc1_and_leaves_other_notices_alone(self):
+    def test_migrate_prints_no_upgrade_notice_for_beta1_rc1_or_rc2_and_leaves_other_notices_alone(self):
         for label in SHIPPED:
             with self.subTest(label=label):
                 self.assertEqual([], migrate(label, {**F.CONFIG}, list(I.ROLES))[1])

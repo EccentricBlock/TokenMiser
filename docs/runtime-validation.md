@@ -263,6 +263,17 @@ Observed with the pinned `linux-amd64-portable` executable (archive and executab
 - `config set` left the targets of symlinks planted at `_config.db-journal`, `-wal` and `-shm` unchanged.
 - With `.codebase-memory/run` as the runtime directory, a resolved project path of 44 characters starts and 45 fails with `secure daemon endpoint could not be created`, for relative, absolute and symlinked values. A long project path with a short runtime directory starts. That is at most 81 bytes for `<runtime>/cbm-daemon-<uid>`; other user ID lengths were not run.
 
+## 1.6-RC3 record
+
+No live qualification of 1.6-RC3 has been run: no Claude Code session loaded this build. The checks below were made on 2027-01-01 on Linux 7.0 x86_64 with Python 3.14.4, on the release candidate before its commit.
+
+- Offline suite, `python3 -B -m unittest discover -s tests` (umask `022`, temporary `HOME`): 1670 tests, no failures or errors, 9 skipped, so those are unrun. Eight need unprivileged user namespaces, which this host lacks; one pinned-fingerprint check in `tests/test_spawn_rights_independent.py` needs a `.git` directory, which this checkout lacks. The installer-step and release-upgrade tests (`tests/test_taskmaster_setup.py` and the release classes of `tests/test_upgrade_any_version.py`) also passed under umask `002`.
+- `uvx ruff@0.17.8 check .`: passed.
+- Upgrade: an installation made by the installer at commit 4ab4250 (1.6-RC2) was upgraded by plain `install` to files equal to a fresh 1.6-RC3 installation, and was refused, by name and unchanged, while one managed file was edited. This is a test in `tests/test_upgrade_any_version.py`; it is skipped without git history.
+- Downloads: `install --install-tools` in a temporary `HOME` downloaded the pinned `bd` 1.5.1 and Dolt 2.9.1 from GitHub, installed both and turned their usage metrics off; afterwards `bd version` and `dolt version` started no `send-metrics` process. taskmaster's installer was deliberately not run in that check.
+- Usage metrics: the commands, files and coverage in [operator setup](operator-setup.md#usage-metrics-of-bd-and-dolt) were observed with the same releases, including the gap in taskmaster's installer checks. The `taskmaster` commands there ran from the submodule source with a runtime built from its lock file, not from an installed command.
+- Not run: taskmaster's installer as part of this build's `install`, a live Claude Code session, arm64, `taskmaster` server mode and `--install-cbm` against the real release (its [observations](#2026-12-31-cbm-0130-observations---install-cbm) are from 2026-12-31).
+
 ## 1.6-RC2 record
 
 The 1.6-RC2 record is offline tests only. No live qualification of 1.6-RC2 has been run.

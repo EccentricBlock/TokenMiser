@@ -6,20 +6,24 @@ The real submodule, HOME and network are never used: the copied sources' only wa
 replaced by FIXTURE_RELEASES, and without it every download fails as if offline.
 """
 import contextlib
+import fcntl
 import hashlib
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
+import pty
 import re
 import resource
+import select
 import shutil
 import signal
 import subprocess
 import sys
 import tarfile
 import tempfile
+import termios
 import time
 from types import SimpleNamespace
 import unittest
@@ -62,13 +66,24 @@ def open_url(url):
 """
 PIN_OVERRIDE = """
 
-if os.environ.get('FIXTURE_MACHINE'):
-    import platform
-    platform.machine = lambda: os.environ['FIXTURE_MACHINE']
+import platform
+platform.machine = lambda: os.environ.get('FIXTURE_MACHINE', 'x86_64')    # never the machine the tests run on
+if os.environ.get('FIXTURE_NO_PYTHON'):
+    interpreter = lambda: None
 TOOLS = {name: (version, url, {arch: %r[name] for arch in ('amd64', 'arm64')})
          for name, (version, url, _) in globals().get('TOOLS', {}).items()}
+METRICS_TIMEOUT = float(os.environ.get('FIXTURE_METRICS_TIMEOUT', '60'))
 """
-TOOL_BINARY = {name: f'#!/bin/sh\n# fixture release of {name}\nexit 0\n'.encode() for name in ('bd', 'dolt')}
+# The fixture release records how it is run: name, umask, working directory and arguments.
+TOOL_BINARY = {name: f"""#!/bin/sh
+# fixture release of {name}
+echo "{name}|$(umask)|$PWD|$*" >> "$HOME/tool-calls"
+if [ "$FIXTURE_TOOL_HANGS" = {name} ]; then exec /bin/sleep 30; fi
+if [ "$FIXTURE_TOOL_FAILS" = {name} ]; then echo "{name}: fixture cannot write the setting" >&2; exit 1; fi
+exit 0
+""".encode() for name in ('bd', 'dolt')}
+METRICS_OFF = {'bd': 'metrics off', 'dolt': 'config --global --add metrics.disabled true'}
+METRICS_ON = {'bd': 'metrics on', 'dolt': 'config --global --unset metrics.disabled'}
 ARCHIVES = {'bd': ('beads_1.5.1_linux_{}.tar.gz', 'bd'), 'dolt': ('dolt-linux-{}.tar.gz', 'dolt-linux-amd64/bin/dolt')}
 
 
@@ -164,6 +179,11 @@ class TaskmasterSetupTests(unittest.TestCase):
 
     def local(self, name):
         return self.home / '.local/bin' / name
+
+    def tool_calls(self):
+        """(name, umask, working directory, arguments) of every run of a recording bd or dolt."""
+        log = self.home / 'tool-calls'
+        return [tuple(line.split('|', 3)) for line in log.read_text().splitlines()] if log.exists() else []
 
     def remove_tools(self, *names):
         for name in names or ('bd', 'dolt'):
@@ -632,13 +652,56 @@ class TaskmasterSetupTests(unittest.TestCase):
         git(self.target, 'init', '-q', f'--separate-git-dir={self.temp / "elsewhere.git"}')
         self.assertIn('is not named .git', self.cli('install'))
 
+    def test_a_command_still_not_on_path_after_the_installer_is_incomplete(self):
+        (self.bin / 'taskmaster').unlink()
+        out = self.cli('install', PATH=f'{self.bin}{os.pathsep}{self.git_only()}')
+        self.assertEqual([['--global']], self.calls())
+        self.assertIn(f'`taskmaster` is not on PATH: add {self.home / ".local/bin"} to PATH', out)
+        self.assertIn('WARNING: the taskmaster step is incomplete', out)
+
+    def test_a_writable_ancestor_of_the_config_directory_is_warned_about(self):
+        self.assertNotIn('Taskmaster: WARNING', self.cli('install'))
+        elsewhere = self.temp / 'config-home'
+        for folder, extra in ((self.home / '.config', {}), (elsewhere, {'XDG_CONFIG_HOME': str(elsewhere)})):
+            folder.mkdir()
+            folder.chmod(0o775)    # taskmaster/ itself need not exist: its ancestors are walked first
+            for action in (('install', '--dry-run'), ('install',), ('check',)):
+                with self.subTest(folder=folder.name, action=action):
+                    out = self.cli(*action, **extra)
+                    self.assertIn(f'Taskmaster: WARNING: {folder} is group- or world-writable', out)
+                    self.assertIn('`taskmaster` refuses board commands', out)
+            self.assertEqual(0o775, folder.stat().st_mode & 0o777)
+            folder.chmod(0o755)
+            self.assertNotIn('Taskmaster: WARNING', self.cli('check', **extra))
+        self.assertIn('XDG_CONFIG_HOME is not an absolute path', self.cli('check', XDG_CONFIG_HOME='relative'))
+
+    def test_a_umask_that_leaves_group_write_on_is_noted(self):
+        for mask, noted in ((0o002, True), (0o007, True), (0o022, False), (0o077, False)):
+            for action in ('install', 'check'):
+                with self.subTest(mask=oct(mask), action=action):
+                    previous = os.umask(mask)
+                    try:
+                        out = self.cli(action)
+                    finally:
+                        os.umask(previous)
+                    self.assertEqual(noted, f'Taskmaster: NOTE: the umask here is {mask:04o}' in out, out)
+
+    def test_piped_output_keeps_the_final_warning_after_the_lines_it_refers_to(self):
+        done = subprocess.run([sys.executable, str(self.src / 'scripts/install.py'), 'install', '--target', str(self.target)],
+                              env=self.env(FAKE_INSTALLER_EXIT='1'), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, timeout=60)
+        self.assertEqual(0, done.returncode, done.stdout)
+        warning = done.stdout.index('WARNING: the taskmaster step is incomplete')
+        self.assertLess(done.stdout.index('its installer exited 1'), warning)
+        self.assertLess(done.stdout.index('file(s) changed'), warning)
+
     # ------------------------------------------------------------------ installing bd and Dolt
 
     def test_missing_bd_and_dolt_are_installed_and_the_command_follows(self):
         self.remove_tools()
         previous = os.umask(0o002)
         try:
-            out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+            out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
         finally:
             os.umask(previous)
         self.assertEqual(['beads_1.5.1_linux_amd64.tar.gz', 'dolt-linux-amd64.tar.gz'], self.downloads())
@@ -654,20 +717,20 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.assertNotIn('WARNING: the taskmaster step', out)
         self.assertNotIn('Global files untouched', out)
         self.assertIn(f'the taskmaster step installed {self.local("bd")}, {self.local("dolt")}.', out)
-        out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
         self.assertEqual(2, len(self.downloads()))
         self.assertNotIn('the taskmaster step installed', out)
 
     def test_a_tool_on_path_is_never_replaced(self):
         self.tool('bd', 0o775)    # untrusted, but present
-        out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
         self.assertEqual([], self.downloads())
         self.assertFalse(self.local('bd').exists())
         self.assertIn(f'{self.bin / "bd"} is group- or world-writable', out)
 
     def test_only_the_missing_tool_is_installed(self):
         self.remove_tools('dolt')
-        self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
         self.assertEqual(['dolt-linux-amd64.tar.gz'], self.downloads())
         self.assertEqual([['--global']], self.calls())
 
@@ -676,7 +739,7 @@ class TaskmasterSetupTests(unittest.TestCase):
         path = f'{self.home}//.local/bin/{os.pathsep}{self.path(local=False)}'
         for action in (('install', '--dry-run'), ('install',)):
             with self.subTest(action=action):
-                out = self.cli(*action, PATH=path, FIXTURE_RELEASES=str(self.releases))
+                out = self.cli(*action, '--install-tools', PATH=path, FIXTURE_RELEASES=str(self.releases))
                 self.assertNotIn('is not on PATH, so', out)
                 self.assertNotIn('unmet prerequisites', out)
                 self.assertIn('would run `' if '--dry-run' in action else 'running `', out)
@@ -684,17 +747,17 @@ class TaskmasterSetupTests(unittest.TestCase):
 
     def test_installed_outside_path_is_said_and_not_downloaded_again(self):
         self.remove_tools()
-        out = self.cli('install', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        out = self.cli('install', '--install-tools', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
         self.assertIn(f'{self.local("x").parent} is not on PATH', out)
         self.assertIn('`bd` not found on PATH', out)
         self.assertIn('WARNING: the taskmaster step is incomplete', out)
         self.assertEqual([], self.calls())
-        out = self.cli('install', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        out = self.cli('install', '--install-tools', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
         self.assertIn(f'{self.local("bd")} is already the pinned bd 1.5.1', out)
         self.assertIn(f'{self.local("dolt")} is already the pinned dolt 2.9.1', out)
         self.assertEqual(2, len(self.downloads()))
         self.local('bd').chmod(0o644)
-        self.assertIn(f'chmod 755 {self.local("bd")}', self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases)))
+        self.assertIn(f'chmod 755 {self.local("bd")}', self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases)))
         self.assertEqual(2, len(self.downloads()))
 
     def test_another_file_in_local_bin_is_never_overwritten(self):
@@ -702,7 +765,7 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.local('bd').parent.mkdir(parents=True)
         self.local('bd').write_bytes(b'mine\n')
         self.local('dolt').symlink_to(self.temp / 'nowhere')
-        out = self.cli('install', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        out = self.cli('install', '--install-tools', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
         self.assertEqual(([], b'mine\n'), (self.downloads(), self.local('bd').read_bytes()))
         self.assertTrue(self.local('dolt').is_symlink())
         self.assertFalse((self.temp / 'nowhere').exists())
@@ -720,7 +783,7 @@ class TaskmasterSetupTests(unittest.TestCase):
                 if served is not None:
                     archive.write_bytes(served)
                 self.local('dolt').unlink(missing_ok=True)
-                out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+                out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
                 self.assertIn('ERROR: bd 1.5.1 was not installed', out)
                 self.assertIn(message, out)
                 self.assertIn('`bd` not found on PATH', out)
@@ -734,10 +797,11 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.remove_tools()
         out = self.cli('install', '--dry-run', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
         for name in ('bd', 'dolt'):
-            self.assertIn('would download https://github.com/', out)
             self.assertIn(f'install it as {self.local(name)}', out)
-        self.assertNotIn('`bd` not found', out)
-        self.assertIn('would run `', out)
+        self.assertNotIn('[Y]/n', out)
+        out = self.cli('install', '--dry-run', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertIn('would download https://github.com/', out)
+        self.assertNotIn('would ask', out)
         self.cli('check', expected=1, PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
         self.assertEqual([], self.downloads())
         self.assertEqual([], list(self.home.iterdir()))
@@ -748,7 +812,7 @@ class TaskmasterSetupTests(unittest.TestCase):
 
     def test_uninstall_leaves_bd_and_dolt_and_says_so(self):
         self.remove_tools()
-        self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
         out = self.cli('uninstall', PATH=self.path())
         self.assertIn(f'left in place: {self.local("bd")}, {self.local("dolt")}', out)
         for name in ('bd', 'dolt'):
@@ -759,13 +823,13 @@ class TaskmasterSetupTests(unittest.TestCase):
         self.remove_tools()
         for args, env in ((('--no-taskmaster',), {}), ((), {'TOKENMISER_NO_TASKMASTER': '1'}), (('--agents', 'reviewer'), {})):
             with self.subTest(args=args, env=env):
-                self.cli('install', *args, PATH=self.path(), FIXTURE_RELEASES=str(self.releases), **env)
+                self.cli('install', '--install-tools', *args, PATH=self.path(), FIXTURE_RELEASES=str(self.releases), **env)
                 self.assertEqual([], self.downloads())
                 self.assertFalse((self.home / '.local').exists())
 
     def test_an_unsupported_machine_is_told_and_the_rest_proceeds(self):
         self.remove_tools()
-        out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases), FIXTURE_MACHINE='riscv64')
+        out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases), FIXTURE_MACHINE='riscv64')
         self.assertIn('only for Linux on x86_64 or arm64', out)
         self.assertIn('riscv64', out)
         self.assertEqual([], self.downloads())
@@ -786,6 +850,331 @@ class TaskmasterSetupTests(unittest.TestCase):
                 self.assertRegex(archive_sha, r'\A[a-f0-9]{64}\Z')
                 self.assertRegex(binary_sha, r'\A[a-f0-9]{64}\Z')
                 self.assertGreater(size, 10 ** 7)
+
+    # ------------------------------------------------------------------ usage metrics of downloaded tools
+
+    def test_downloaded_tools_have_their_metrics_turned_off_and_the_way_back_is_printed(self):
+        self.remove_tools()
+        previous = os.umask(0o002)
+        try:
+            out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        finally:
+            os.umask(previous)
+        calls = self.tool_calls()
+        self.assertEqual([(name, METRICS_OFF[name]) for name in ('bd', 'dolt')], [(c[0], c[3]) for c in calls])
+        for name, mask, folder, _ in calls:
+            self.assertEqual('0022', mask, name)    # what the tool creates is not group-writable
+            self.assertFalse(Path(folder).exists(), folder)    # a directory of its own, removed afterwards
+            self.assertNotIn(Path(folder), (self.home, self.target, self.src, Path.cwd()))
+        for name in ('bd', 'dolt'):
+            self.assertIn(f'turned off the usage metrics of {name} for your user', out)
+            self.assertIn(f'run `{self.local(name)} {METRICS_ON[name]}`', out)
+            self.assertLess(out.index(f'turned off the usage metrics of {name}'), out.index('running `'))
+        self.assertIn('~/.config/bd/config.yaml', out)
+        self.assertIn('~/.dolt/config_global.json', out)
+        self.assertIn('checks `bd version` and `dolt version` with an empty temporary HOME', out)
+        # The next run downloads nothing and leaves whatever the user has set since.
+        out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual(calls, self.tool_calls())
+        self.assertNotIn('the usage metrics of', out)
+
+    def test_dolt_root_path_is_where_the_dolt_setting_is_said_to_be(self):
+        self.remove_tools('dolt')
+        root = self.temp / 'dolt-root'
+        out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases),
+                       DOLT_ROOT_PATH=str(root))
+        self.assertIn(f'kept in {root}/.dolt/config_global.json', out)
+        self.assertIn('checks `dolt version` with', out)
+        self.assertNotIn('`bd version`', out)
+
+    def test_a_setting_that_cannot_be_made_is_said_and_does_not_fail_the_install(self):
+        self.remove_tools()
+        for label, env, reason in (('exit status', {'FIXTURE_TOOL_FAILS': 'bd'}, 'it exited 1: bd: fixture cannot write the setting'),
+                                   ('hang', {'FIXTURE_TOOL_HANGS': 'bd', 'FIXTURE_METRICS_TIMEOUT': '1'}, 'timed out')):
+            with self.subTest(label):
+                self.reset()
+                out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases), **env)
+                self.assertIn('WARNING: the usage metrics of bd were not turned off', out)
+                self.assertIn(reason, out)
+                self.assertIn(f'treat them as on. To turn them off, run `{self.local("bd")} metrics off`', out)
+                self.assertNotIn('turned off the usage metrics of bd', out)
+                self.assertIn('turned off the usage metrics of dolt', out)    # the other is unaffected
+                self.assertNotIn('`bd version`', out)
+                self.assertEqual([['--global']], self.calls())
+                self.assertEqual(SKILL, self.installed())
+                self.assertNotIn('WARNING: the taskmaster step', out)
+                self.assertTrue(self.local('bd').is_file())
+                self.assert_core_installed()
+
+    def test_only_a_tool_downloaded_by_this_run_has_its_metrics_turned_off(self):
+        # On PATH already, whether or not --install-tools is given.
+        for name in ('bd', 'dolt'):
+            (self.bin / name).write_bytes(TOOL_BINARY[name])
+        self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual(([], []), (self.tool_calls(), self.downloads()))
+        # The pinned executable already in ~/.local/bin, but not on PATH.
+        self.reset()
+        self.remove_tools()
+        self.local('x').parent.mkdir(parents=True)
+        for name in ('bd', 'dolt'):
+            self.local(name).write_bytes(TOOL_BINARY[name])
+            self.local(name).chmod(0o755)
+        out = self.cli('install', '--install-tools', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        self.assertIn('is already the pinned bd', out)
+        self.assertEqual(([], []), (self.tool_calls(), self.downloads()))
+        self.assertNotIn('the usage metrics of', out)
+
+    def test_installed_outside_path_still_has_metrics_turned_off(self):
+        self.remove_tools()
+        self.cli('install', '--install-tools', PATH=self.path(local=False), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual(['bd', 'dolt'], [c[0] for c in self.tool_calls()])
+
+    def test_dry_run_no_download_and_no_consent_run_no_tool(self):
+        self.remove_tools()
+        for args in (('--dry-run',), ('--dry-run', '--install-tools')):
+            out = self.cli('install', *args, PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+            for name in ('bd', 'dolt'):
+                self.assertIn(f'turn its usage metrics off with `{self.local(name)} {METRICS_OFF[name]}`', out)
+            self.assertNotIn('turned off', out)
+        self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))    # no terminal, no flag
+        self.terminal(b'n\n')
+        self.assertEqual([], self.tool_calls())
+        # A download that fails leaves nothing to run.
+        self.reset()
+        self.cli('install', '--install-tools', PATH=self.path())
+        self.assertEqual([], self.tool_calls())
+
+    # ------------------------------------------------------------------ asking before a download
+
+    def test_a_dry_run_previews_what_the_real_run_would_do_with_or_without_a_terminal(self):
+        self.remove_tools()
+        env = {'PATH': self.path(), 'FIXTURE_RELEASES': str(self.releases)}
+        # Without a terminal or --install-tools nothing would be downloaded, so the installer would not run.
+        preview = self.cli('install', '--dry-run', **env)
+        self.assertIn('would not be downloaded, because this is not an interactive terminal', preview)
+        self.assertIn('with --install-tools it would download https://github.com/', preview)
+        self.assertNotIn('would ask before downloading', preview)
+        self.assertNotIn('would run `', preview)
+        real = self.cli('install', **env)
+        for line in ('- `bd` not found on PATH', '- `dolt` not found on PATH', "taskmaster's installer was not run"):
+            self.assertIn(line, preview)
+            self.assertIn(line, real)
+        self.assertEqual(([], []), (self.calls(), self.downloads()))
+        # In a terminal the real run asks, so the preview says so and goes on as after a yes.
+        self.reset()
+        preview = self.terminal(args=('install', '--dry-run'))
+        self.assertIn('would ask before downloading https://github.com/', preview)
+        self.assertIn('would run `', preview)
+        self.assertNotIn('`bd` not found', preview)
+        self.assertEqual([], self.downloads())
+
+    def terminal(self, *answers, args=('install',), src=None, expected=0, path=None, **env):
+        """Run the installer on a pseudo-terminal of its own, typing the next answer at each [Y]/n.
+
+        Return the output. self.at_prompt holds what was written when the first question appeared.
+        """
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        argv = [sys.executable, '-B', str((src or self.src) / 'scripts/install.py'), *args, '--target', str(self.target)]
+        env = self.env(PATH=path or self.path(), FIXTURE_RELEASES=str(self.releases), **env)
+
+        def own_terminal():
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+            fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+        output, answered, self.at_prompt = b'', 0, None
+        with subprocess.Popen(argv, env=env, stdin=slave, stdout=slave, stderr=slave, start_new_session=True,
+                              preexec_fn=own_terminal) as child:
+            os.close(slave)
+            try:
+                deadline = time.monotonic() + 60
+                while True:
+                    self.assertLess(time.monotonic(), deadline, output)
+                    if select.select([master], [], [], 0.1)[0]:
+                        try:
+                            chunk = os.read(master, 65536)
+                        except OSError:    # the child closed its end
+                            break
+                        if not chunk:
+                            break
+                        output += chunk
+                    if output.count(b'[Y]/n ') > answered:
+                        if self.at_prompt is None:
+                            self.at_prompt = (list(self.target.iterdir()), list(self.home.iterdir()))
+                        self.assertLess(answered, len(answers), output)    # one question too many
+                        os.write(master, answers[answered])
+                        answered += 1
+                status = child.wait(timeout=30)
+            finally:
+                child.kill()
+        text = output.decode().replace('\r\n', '\n')
+        self.assertEqual((expected, len(answers)), (status, answered), text)
+        return text
+
+    def reset(self):
+        """Back to a host without the tools and a target without TokenMiser."""
+        shutil.rmtree(self.target)
+        self.target.mkdir()
+        self.target.chmod(0o755)
+        shutil.rmtree(self.home)
+        self.home.mkdir()
+        self.home.chmod(0o755)
+
+    def test_enter_or_yes_installs_and_nothing_is_written_before_the_answer(self):
+        self.remove_tools()
+        for answer in (b'\n', b'y\n', b'YES\n'):
+            with self.subTest(answer=answer):
+                self.reset()
+                out = self.terminal(answer)
+                self.assertEqual(([], []), self.at_prompt)
+                question = out[:out.index('[Y]/n') + 5]
+                for expected in ('bd 1.5.1', 'dolt 2.9.1', str(self.local('bd')), str(self.local('dolt')), 'MB',
+                                 'send usage metrics by default', 'TokenMiser turns these off for your user'):
+                    self.assertIn(expected, question)
+                for name in ('bd', 'dolt'):
+                    self.assertEqual(TOOL_BINARY[name], self.local(name).read_bytes())
+                self.assertEqual(2, len(self.downloads()))
+                self.assertEqual([['--global']], self.calls())
+
+    def test_no_and_end_of_input_skip_the_tools_and_install_the_rest(self):
+        self.remove_tools()
+        for answer in (b'n\n', b'No\n', b'\x04'):
+            with self.subTest(answer=answer):
+                self.reset()
+                out = self.terminal(answer)
+                self.assertEqual(([], []), (self.downloads(), self.calls()))
+                self.assertFalse((self.home / '.local').exists())
+                self.assertIn('`bd` not found on PATH', out)
+                self.assertIn('WARNING: the taskmaster step is incomplete', out)
+                self.assertEqual(SKILL, self.installed())
+                self.assert_core_installed()
+
+    def test_any_other_answer_asks_again(self):
+        self.remove_tools()
+        self.terminal(b'maybe\n', b'yess\n', b'n\n')
+        self.assertEqual([], self.downloads())
+
+    def test_ctrl_c_at_the_question_changes_nothing(self):
+        self.remove_tools()
+        out = self.terminal(b'\x03', expected=130)
+        self.assertIn('Interrupted; nothing was changed.', out)
+        self.assertNotIn('Traceback', out)
+        self.assertEqual(([], [], []), (list(self.target.iterdir()), list(self.home.iterdir()), self.calls()))
+
+    def test_only_the_missing_tool_is_named(self):
+        self.remove_tools('dolt')
+        out = self.terminal(b'\n')
+        question = out[out.index('Taskmaster:'):out.index('[Y]/n')]
+        self.assertIn('dolt 2.9.1', question)
+        self.assertNotIn('bd 1.5.1', question)
+        self.assertEqual(['dolt-linux-amd64.tar.gz'], self.downloads())
+
+    def test_adding_task_clerk_asks_too(self):
+        self.remove_tools()
+        self.cli('install', '--agents', 'reviewer', PATH=self.path())
+        self.terminal(b'n\n', args=('add', '--agents', 'task-clerk'))
+        self.assertEqual([], self.downloads())
+
+    def test_no_question_when_there_is_nothing_to_offer(self):
+        # Present tools.
+        self.terminal()
+        self.reset()
+        self.remove_tools()
+        for label, args, env in (('flag', ('install', '--install-tools'), {}),
+                                 ('opt-out', ('install', '--no-taskmaster'), {}),
+                                 ('unselected', ('install', '--agents', 'reviewer'), {}),
+                                 ('old Python', ('install',), {'FIXTURE_NO_PYTHON': '1'}),
+                                 ('old Python, flag', ('install', '--install-tools'), {'FIXTURE_NO_PYTHON': '1'}),
+                                 ('unsupported machine', ('install',), {'FIXTURE_MACHINE': 'riscv64'}),
+                                 ('dry run', ('install', '--dry-run'), {})):
+            with self.subTest(label):
+                self.reset()
+                self.terminal(args=args, **env)
+                self.assertEqual(2 if label == 'flag' else 0, len(self.downloads()))
+        self.reset()
+        self.local('bd').parent.mkdir(parents=True)
+        for name in ('bd', 'dolt'):
+            self.local(name).write_bytes(b'mine\n')
+        self.terminal(path=self.path(local=False))
+        self.assertEqual([], self.downloads())
+
+    def test_check_upgrade_and_uninstall_never_ask(self):
+        self.remove_tools()
+        self.cli('install', PATH=self.path())
+        self.terminal(args=('check',))
+        self.terminal(args=('upgrade',))
+        self.terminal(args=('uninstall',))
+        self.assertEqual([], self.downloads())
+        for action in ('check', 'upgrade', 'uninstall'):
+            with self.subTest(action=action):
+                out = self.cli(action, '--install-tools', expected=2, PATH=self.path())
+                self.assertIn('--install-tools is valid only with the install or add action', out)
+
+    def test_without_the_taskmaster_source_nothing_is_offered_or_downloaded(self):
+        self.remove_tools()
+        outer = self.temp / 'archive'
+        shutil.copytree(self.src, outer, ignore=shutil.ignore_patterns('.git*', 'taskmaster'))
+        for args in (('install',), ('install', '--install-tools')):
+            with self.subTest(args=args):
+                self.reset()
+                self.terminal(args=args, src=outer)
+                self.assertEqual([], self.downloads())
+        self.reset()
+        out = self.cli('install', '--install-tools', src=outer, PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertIn('the taskmaster source is not available', out)
+        self.assertEqual([], self.downloads())
+
+    def test_a_failed_clone_downloads_nothing(self):
+        self.remove_tools()
+        clone = self.unpopulated()
+        self.origin.rename(self.temp / 'unreachable')
+        path = f'{self.path()}{os.pathsep}{SYSTEM_PATH}'    # `git submodule` is a script that needs the system's tools
+        out = self.terminal(b'\n', src=clone, path=path)
+        self.assertIn('clone failed', out)
+        self.assertIn('the taskmaster source is not available', out)
+        self.assertEqual([], self.downloads())
+        (self.temp / 'unreachable').rename(self.origin)
+        out = self.terminal(b'\n', src=clone, path=path)    # once it can be cloned, the download follows the clone
+        self.assertLess(out.index('clone needed: running'), out.index('downloading https://'))
+        self.assertEqual(2, len(self.downloads()))
+
+    def test_nothing_is_offered_or_downloaded_while_uv_is_missing_and_no_runtime_is_installed(self):
+        self.remove_tools('bd', 'dolt', 'uv')
+        self.terminal()    # no question
+        self.reset()
+        out = self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertIn('`bd` is not on PATH and is not downloaded: uv', out)
+        self.assertEqual(([], []), (self.downloads(), self.calls()))
+        self.write(self.home / '.local/share/taskmaster/install/install.py', b'')    # uv only builds the runtime
+        self.cli('install', '--install-tools', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertEqual(2, len(self.downloads()))
+
+    def test_without_a_terminal_nothing_is_asked_or_downloaded(self):
+        self.remove_tools()
+        out = self.cli('install', PATH=self.path(), FIXTURE_RELEASES=str(self.releases))
+        self.assertNotIn('[Y]/n', out)
+        self.assertIn('not an interactive terminal', out)
+        self.assertIn('--install-tools', out)
+        self.assertIn('WARNING: the taskmaster step is incomplete', out)
+        self.assertEqual(([], []), (self.downloads(), self.calls()))
+        self.assert_core_installed()
+        # A terminal for the input alone is not enough: the question would not be seen.
+        self.reset()
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        done = subprocess.run([sys.executable, '-B', str(self.src / 'scripts/install.py'), 'install', '--target', str(self.target)],
+                              env=self.env(PATH=self.path(), FIXTURE_RELEASES=str(self.releases)), stdin=slave,
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertNotIn('[Y]/n', done.stdout)
+        self.assertEqual([], self.downloads())
+        # Nor with standard input closed altogether, where Python has no sys.stdin.
+        done = subprocess.run([sys.executable, '-B', str(self.src / 'scripts/install.py'), 'install', '--target', str(self.target)],
+                              env=self.env(PATH=self.path(), FIXTURE_RELEASES=str(self.releases)),
+                              preexec_fn=lambda: os.close(0), capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn('not an interactive terminal', done.stdout)
+        self.assertEqual([], self.downloads())
 
     # ------------------------------------------------------------------ truthful output
 

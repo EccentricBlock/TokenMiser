@@ -84,6 +84,11 @@ def destination(name=NAME):
     return home / '.local/bin' / name
 
 
+def on_path(directory):
+    """True when PATH leads to the directory, however the entry is written (a trailing slash, a link)."""
+    return os.path.realpath(directory) in (os.path.realpath(d) for d in os.get_exec_path() if os.path.isabs(d))
+
+
 def preflight():
     """Refuse an unsupported host before the installer writes anything."""
     architecture()
@@ -177,13 +182,15 @@ def install_release(url, target, size, archive_sha, binary_sha, tag):
     if scripts not in sys.path:
         sys.path.append(scripts)
     from cbm import extract_binary  # the archive member rules of the CBM control plane
+    from skill_setup import trapped_signals
 
     with no_group_write():    # cbm_trusted refuses a binary below a group-writable directory
         target.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     info = target.parent.stat()
     if info.st_uid != os.getuid() or info.st_mode & 0o002:
         raise ValueError(f'{target.parent} is not owned by this user or is world-writable; nothing installed')
-    with tempfile.TemporaryDirectory(prefix=f'tokenmiser-{tag}-') as temp:
+    # A terminating signal removes the partial files and is then delivered.
+    with trapped_signals(), tempfile.TemporaryDirectory(prefix=f'tokenmiser-{tag}-') as temp:
         work = Path(temp).resolve()
         download(url, work / 'archive.tar.gz', size, archive_sha)
         extract_binary(work / 'archive.tar.gz', work / target.name, target.name)
@@ -483,6 +490,9 @@ def run(api, root, action, dry_run, server, layout):
             say(api, f'installed {VERSION} as {target}')
         for note in notes:
             say(api, note() if callable(note) else note)
+        if isinstance(entry, dict) and entry.get('command') == NAME:
+            say(api, f'"{name}" names the command bare, so the client that starts it needs {target.parent} on its own PATH, which '
+                     f'may differ from this one; "command": "{ENTRY["command"]}" avoids that')
         if action == 'check':
             if adding:
                 say(api, f'{MCP} has no "{server}" entry')
@@ -512,7 +522,7 @@ def run(api, root, action, dry_run, server, layout):
                     ready = web_ui(api, root, name, entry, target, sha256, dry_run, outside)
                 else:
                     say(api, 'the web UI setting was not changed; run install --install-cbm again once CBM can start')
-        if str(target.parent) not in os.get_exec_path():
+        if not on_path(target.parent):
             say(api, f'NOTICE: {target.parent} is not on PATH; an entry or command that names only `{NAME}` will not find it')
         say(api, f'uninstall leaves the executable (shared by all projects), the {MCP} entry and {CACHE_DIR} in place')
         return ready, changed, outside
